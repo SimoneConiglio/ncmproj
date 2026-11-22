@@ -1,0 +1,10 @@
+Constant stress patch test (uniaxial sigma_zz), max relative stress error [%], n=5, coarse master
+interface      method                none          rigid         affine   rigid+static  affine+static
+flat           RL-RBF             1.5e+01        1.5e+01        1.4e+01        5.8e+00        2.1e-10
+flat           WRM/Mortar         2.0e-10        1.9e-10        1.9e-10        2.0e-10        2.0e-10
+flat           Internodes         1.3e+02        8.5e+00        1.0e+01        8.5e+00        1.9e-10
+flat           WACA               9.0e+00        9.0e+00        6.4e+00        7.7e+00        2.1e-10
+curved R=25    RL-RBF             1.4e+01        1.4e+01        3.1e+01        4.6e+00        3.0e+01
+curved R=25    WRM/Mortar         1.6e+00        1.6e+00        2.9e+01        2.5e+00        2.9e+01
+curved R=25    Internodes         1.6e+02        1.0e+01        2.9e+01        1.0e+01        3.3e+01
+curved R=25    WACA               9.6e+00        9.6e+00        2.8e+01        9.5e+00        2.9e+01

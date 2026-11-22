@@ -1,0 +1,114 @@
+r"""Two-sided (kinematic + static) correction: a priori patch test.
+
+A constant stress state is reproduced exactly by the tied problem iff
+
+* **rows** (kinematics): every affine (or rigid) field passes through Π21,
+  :math:`(\Pi_{21})_{k_2} A_{k_2}^T = b_{k_2}^T` (see
+  :mod:`ncmproj.moment_correction`);
+* **columns** (statics): the consistent nodal forces of every constant stress
+  are mapped onto each other by the force operator,
+  :math:`\Pi_{21}^T F_{\Gamma_2} = F_{\Gamma_1}`, with
+  :math:`F_{\Gamma_s}[\,3i+d, s] = \int N_i (\sigma_s n)_d\, d\Gamma`
+  (6 unit stresses).  On a flat interface this is :math:`\Pi_{21}^T S_2 1 = S_1 1`.
+
+The corrected operator is the closest one (Frobenius norm) satisfying both
+sets:  :math:`\Pi = \Pi_0 + \Delta`, :math:`\Delta = C^T y`,
+:math:`C C^T y = d`.  The row block of :math:`CC^T` is block diagonal, so the
+system is reduced to a Schur complement on the column multipliers
+(size :math:`6 \cdot 3 n_1`).  When the two surfaces do not coincide
+(geometric inconsistency) the two sets are slightly incompatible; the
+pseudo-inverse then returns the least-squares compromise.
+"""
+import numpy as np
+
+from .moment_correction import affine_constraint_matrix, constraint_matrix
+
+
+def kinematic_basis(x, level):
+    """Fields reproduced by the row conditions, as columns (3n x 6 or 12)."""
+    n = len(x)
+    B = []
+    for d in range(3):
+        e = np.zeros(3); e[d] = 1.0
+        B.append(np.tile(e, n))
+    if level == "affine":
+        for d in range(3):
+            for m in range(3):
+                v = np.zeros((n, 3)); v[:, d] = x[:, m]
+                B.append(v.ravel())
+    else:
+        for w in np.eye(3):
+            B.append(np.cross(w, x).ravel())
+    return np.array(B).T
+
+
+def _row_matrix(x_master, xj, level, L):
+    if level == "affine":
+        return affine_constraint_matrix(x_master, xj, L)
+    A = constraint_matrix(x_master, xj)
+    A[3:] /= L
+    return A
+
+
+def patch_correction(Pi, master, slave, level="affine", act_master=None, act_slave=None,
+                     rcond=1e-10):
+    """Closest Π (3n_s x 3n_m) satisfying row (``level``: 'rigid'/'affine')
+    and column (constant-traction) conditions.
+
+    ``master``/``slave`` are :class:`~ncmproj.interface.Surface`; ``act_*`` are
+    boolean masks of the interface nodes kept in Π (default: all).
+    """
+    am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
+    as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
+    xm, xs = master.x[am], slave.x[as_]
+    dm = np.repeat(am, 3); ds = np.repeat(as_, 3)
+    F1, F2 = master.traction_forces()[dm], slave.traction_forces()[ds]
+    fs = np.abs(F1).max()
+    F1, F2 = F1 / fs, F2 / fs
+    # Compatibility: rows give Pi B1 = B2, hence (Pi^T F2)^T B1 = F2^T B2.
+    # Shift the master target minimally so that F1^T B1 = F2^T B2 (the work of
+    # constant tractions on the reproduced fields); the shift is the
+    # geometric inconsistency of the two surfaces and vanishes if Γ1 = Γ2.
+    B1, B2 = kinematic_basis(xm, level), kinematic_basis(xs, level)
+    F1 = F1 + B1 @ np.linalg.pinv(B1.T @ B1) @ (F2.T @ B2 - F1.T @ B1).T
+    Pi0 = np.asarray(Pi, float)
+    N2, N1 = Pi0.shape
+    L = np.ptp(xm, axis=0).max() or 1.0
+    q = 12 if level == "affine" else 6
+    b = np.zeros((q, 3)); b[:3] = np.eye(3)
+
+    # per slave node: A_j, D_j^+, P_j = A^T D^+ A
+    As, Dp = [], []
+    S = np.kron(F2.T @ F2, np.eye(N1))
+    for j, xj in enumerate(xs):
+        A = _row_matrix(xm, xj, level, L)
+        D = np.linalg.pinv(A @ A.T, rcond=rcond)
+        As.append(A); Dp.append(D)
+        Fj = F2[3 * j:3 * j + 3]
+        S -= np.kron(Fj.T @ Fj, A.T @ D @ A)
+
+    dc = (F1.T - F2.T @ Pi0)                                   # (6, N1)
+    rhs = dc.ravel().copy()
+    zr = np.zeros((N2, q))
+    for r in range(N2):
+        j, d = divmod(r, 3)
+        dr = b[:, d] - As[j] @ Pi0[r]
+        zr[r] = Dp[j] @ dr
+        rhs -= np.outer(F2[r], As[j].T @ zr[r]).ravel()
+    yc = np.linalg.lstsq(S, rhs, rcond=rcond)[0].reshape(6, N1)
+    Pi = Pi0.copy()
+    for r in range(N2):
+        j, d = divmod(r, 3)
+        g = F2[r] @ yc
+        yr = zr[r] - Dp[j] @ (As[j] @ g)
+        Pi[r] += As[j].T @ yr + g
+    return Pi
+
+
+def static_residual(Pi, master, slave, act_master=None, act_slave=None):
+    """max |Π^T F_Γ2 - F_Γ1| / max |F_Γ1| (0 = constant tractions transfer exactly)."""
+    am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
+    as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
+    F1 = master.traction_forces()[np.repeat(am, 3)]
+    F2 = slave.traction_forces()[np.repeat(as_, 3)]
+    return np.abs(Pi.T @ F2 - F1).max() / np.abs(F1).max()

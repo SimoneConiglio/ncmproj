@@ -22,6 +22,7 @@ proposed in the paper, solves the coupled problem, and evaluates the paper's err
 | Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `operators.internodes_q` |
 | **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `operators.waca` |
 | **A priori moment correction** (eq. 70–77) | `moment_correction.moment_correction` |
+| Extension: two-sided patch-test correction | `patch_correction.patch_correction`, `benchmark.patch_test` |
 | Extension: affine (kinematic patch test) correction, dynamics | `moment_correction.kinematic_correction`, `dynamics`, `dynamic_benchmark` |
 | Reduced systems (eq. 23, 61, 69) | `coupling.solve_tied` |
 | Error measures E_R, E_M, E_c, E_d, E_U, E_S, E_σ (eq. 78–83) | `metrics` |
@@ -156,6 +157,64 @@ a rigid and an affine velocity field.
 In statics the affine level gives stresses similar to the rigid correction (see the
 `(affine corr.)` rows in `results/summary_config*.txt`). Its benefit is kinematic: exact
 kinetic energy and inertia for every constant-strain-rate motion of the interface.
+
+## Extension: a priori patch test (two-sided correction)
+
+The coupling cannot cancel the stress error a priori in general, because part of that
+error is each subdomain's own discretisation error. It can, however, add **zero** error
+for constant stress states. This requires two dual conditions on Π21:
+
+- **Rows (kinematics):** every affine (or rigid) field passes through Π. This is the
+  correction described above.
+- **Columns (statics):** constant tractions transfer exactly, `Π21ᵀ F_Γ2 = F_Γ1`, where
+  `F_Γs[3i+d, s] = ∫ N_i (σ_s n)_d dΓ` for the 6 unit stress states. On a flat interface
+  this reduces to `Π21ᵀ S2 1 = S1 1`.
+
+WRM/Mortar satisfies the column condition by construction (`Πᵀ M2 1 = M21ᵀ 1 = S1 1`),
+which explains its accurate stresses. The row-only corrections break this property, which
+is why WRM's stresses got worse with the affine correction. RL-RBF and WACA don't satisfy
+it. `patch_correction(Pi, master, slave, level)` computes the closest operator, in the
+Frobenius norm, that satisfies both sets at once. The row block of the system is block
+diagonal, so the solve reduces to a Schur complement of size 18·n_master.
+
+**Geometric limit.** By the divergence theorem, the work of a constant σ on an affine field
+`Gx` differs between the two faceted surfaces by `σ:G × (volume between Γ1ʰ and Γ2ʰ)`.
+- **Rigid fields** (G antisymmetric): σ:G = 0, so `rigid+static` is always compatible.
+- **Affine fields:** `affine+static` can be satisfied exactly only when Γ1ʰ = Γ2ʰ, which
+  is Puso's patch-test obstruction for curved non-conforming interfaces.
+
+**Constant-stress patch test** (`results/patch_test.txt`). Uniaxial σ_zz on the free
+column, coarse master, n = 5. Values are the maximum stress error over all Gauss points (%):
+
+| Interface | Method | none | rigid | affine | rigid+static | affine+static |
+|---|---|---|---|---|---|---|
+| flat | RL-RBF | 15 | 15 | 14 | 5.8 | **2e-10** |
+| flat | WRM/Mortar | 2e-10 | 2e-10 | 2e-10 | 2e-10 | 2e-10 |
+| flat | Internodes | 130 | 8.5 | 10 | 8.5 | **2e-10** |
+| flat | WACA | 9.0 | 9.0 | 6.4 | 7.7 | **2e-10** |
+| curved | RL-RBF | 14 | 14 | 31 | **4.6** | 30 |
+| curved | WRM/Mortar | 1.6 | 1.6 | 29 | 2.5 | 29 |
+| curved | Internodes | 160 | 10 | 29 | 10 | 33 |
+| curved | WACA | 9.6 | 9.6 | 28 | 9.5 | 29 |
+
+**Benchmarks, bending-traction, configuration (1), max von Mises error E_σ (%):**
+
+| Method | none | rigid | affine | rigid+static | affine+static |
+|---|---|---|---|---|---|
+| RL-RBF | 79 | 12.1 | 11.5 | 13.1 | 12.5 |
+| WRM/Mortar | 1.62 | 1.52 | 2.63 | **1.42** | 2.61 |
+| Internodes | 34 | 34 | 34 | **4.8** | 6.5 |
+| WACA | 95 | 8.6 | 9.7 | 9.5 | 10.3 |
+
+**Summary:**
+- **Flat interface:** affine+static makes every method pass the patch test exactly.
+- **Curved interface:** exact affine reproduction is harmful, because the facetings
+  enclose different volumes. Rigid+static is the right level there.
+- **WRM:** rigid+static fixes its degradation and gives the best stresses of all.
+- **Internodes:** rigid+static, which also corrects Π, cuts its stress error by 7×.
+- **WACA:** almost unchanged, since its error is dominated by curvature.
+- **Configuration (2):** the levels barely differ, because the lower plate's own
+  discretisation error dominates (`results/summary_config2.txt`).
 
 ## Differences from the paper
 

@@ -79,3 +79,22 @@ class Surface:
         best = d.argmin(axis=1)
         r = np.arange(len(p))
         return cand[r, best], N[r, best], d[r, best]
+
+    def traction_forces(self):
+        """Consistent nodal forces of the 6 unit constant stress states
+        (Voigt: xx, yy, zz, xy, yz, xz): ``F[3i+d, s] = int N_i (sigma_s n)_d dΓ``
+        with the area normal ``x_xi x x_eta`` (same orientation on both sides
+        for faces ordered counter-clockwise seen from +z). Shape (3n, 6)."""
+        V = [(0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2)]
+        X = self.x[self.quads]
+        F = np.zeros((self.n, 3, 6))
+        for xi in GAUSS_QUAD:
+            N, dN = quad_shape(xi)
+            nA = np.cross(np.einsum("qai,a->qi", X, dN[:, 0]), np.einsum("qai,a->qi", X, dN[:, 1]))
+            for s_, (a, b) in enumerate(V):
+                t = np.zeros((len(X), 3))
+                t[:, a] += nA[:, b]
+                if a != b:
+                    t[:, b] += nA[:, a]
+                np.add.at(F[:, :, s_], self.quads.ravel(), (N[None, :, None] * t[:, None, :]).reshape(-1, 3))
+        return F.reshape(-1, 6)

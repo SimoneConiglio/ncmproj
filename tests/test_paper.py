@@ -122,3 +122,29 @@ def test_dynamic_conservation(level):
         assert r["dH"] > 1e-3
     if level == "affine":
         assert r["Ek_affine"] < 1e-10
+
+
+from dataclasses import replace
+from ncmproj.patch_correction import patch_correction, static_residual
+
+
+def test_patch_correction_both_sides_flat():
+    S1, S2 = surf(4, radius=None), surf(10, radius=None)
+    P = patch_correction(expand(rbf(S2, S1)), S1, S2, "affine")
+    assert static_residual(P, S1, S2) < 1e-10
+    assert reproduction_error(P, S1.x, S2.x, "affine") < 1e-10
+
+
+def test_rigid_static_compatible_on_curved():
+    S1, S2 = surf(4), surf(10)
+    P = patch_correction(expand(wrm(S2, S1)), S1, S2, "rigid")
+    assert reproduction_error(P, S1.x, S2.x, "rigid") < 1e-10
+    assert static_residual(P, S1, S2) < 1e-2      # only edge-strip inconsistency left
+
+
+@pytest.mark.parametrize("method", ["RL-RBF", "WACA", "Internodes"])
+def test_constant_stress_patch_test_flat(method):
+    from ncmproj.benchmark import patch_test
+    flat = replace(small, radius=float("inf"))
+    assert patch_test(method, 3, "2", None, flat) > 1e-3
+    assert patch_test(method, 3, "2", "affine+static", flat) < 1e-8

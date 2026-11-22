@@ -30,6 +30,7 @@ from . import fem, metrics
 from .coupling import Subdomain, interface_residual, solve_tied
 from .interface import Surface
 from .moment_correction import kinematic_correction
+from .patch_correction import patch_correction
 from .operators import esf, expand, internodes_q, rbf, waca, wrm
 
 METHODS = ("RL-RBF", "WRM/Mortar", "Internodes", "WACA")
@@ -101,23 +102,64 @@ def _level(corrected):
     return corrected or None
 
 
-LABEL = {None: "", "rigid": " (corrected)", "affine": " (affine corr.)"}
+LABEL = {None: "", "rigid": " (corrected)", "affine": " (affine corr.)",
+         "rigid+static": " (rigid+static)", "affine+static": " (affine+static)"}
+LEVELS = (None, "rigid", "affine", "rigid+static", "affine+static")
+_TIE_CACHE = {}
 
 
 def tie(method, S1, S2, a1, a2, master, corrected):
     """Interface operators for a method. Returns (Pi, Q) at DOF level,
-    Pi mapping master -> slave active interface DOFs."""
+    Pi mapping master -> slave active interface DOFs (memoized)."""
     level = _level(corrected)
+    key = (method, id(S1), id(S2), master, level)
+    if key in _TIE_CACHE:
+        return _TIE_CACHE[key]
     (Ss, Sm, As, Am) = (S2, S1, a2, a1) if master == "1" else (S1, S2, a1, a2)
+
+    def fix(P):
+        if not level:
+            return P
+        if level.endswith("+static"):
+            return patch_correction(P, Sm, Ss, level.split("+")[0], Am, As)
+        return kinematic_correction(P, Sm.x[Am], Ss.x[As], level)
+
     Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
     Q = None
     if method == "Internodes":
-        Q = expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)])
-        if level:
-            Q = kinematic_correction(Q.T, Sm.x[Am], Ss.x[As], level).T
-    elif level:
-        Pi = kinematic_correction(Pi, Sm.x[Am], Ss.x[As], level)
+        Q = fix(expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)]).T).T
+        if level and level.endswith("+static"):   # kinematic rows on Pi as well
+            Pi = kinematic_correction(Pi, Sm.x[Am], Ss.x[As], level.split("+")[0])
+    else:
+        Pi = fix(Pi)
+    _TIE_CACHE[key] = (Pi, Q)
     return Pi, Q
+
+
+def patch_test(method, n, master="2", corrected=None, cfg=CONFIG1, sigma_zz=30.25):
+    """Constant stress patch test: uniaxial sigma_zz on the free column
+    (3-2-1 supports). Returns max relative stress error (%) over all Gauss
+    points of both subdomains."""
+    m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
+    m_lo, K_lo, S2 = _domain(cfg, "lower", n)
+    tol = 0.25 * min(S1.element_size(), S2.element_size())
+    a1, a2 = other_tol(S1, S2, tol), other_tol(S2, S1, tol)
+    sig = np.zeros((3, 3)); sig[2, 2] = sigma_zz
+    f_up = fem.stress_load(m_up, m_up.face("zmax"), sig, +1.0)
+    f_lo = fem.stress_load(m_lo, m_lo.face("zmin"), sig, -1.0)
+    nx = m_lo.shape[0]
+    A, B, C = 0, nx, (nx + 1) * nx          # bottom corners (-a,-a), (a,-a), (-a,a)
+    fixed = [3 * A, 3 * A + 1, 3 * A + 2, 3 * B + 1, 3 * B + 2, 3 * C + 2]
+    up = Subdomain(K_up, f_up, S1.global_nodes[a1])
+    lo = Subdomain(K_lo, f_lo, S2.global_nodes[a2], fixed)
+    Pi, Q = tie(method, S1, S2, a1, a2, master, corrected)
+    (Mm, Ms) = (up, lo) if master == "1" else (lo, up)
+    u_m, u_s = solve_tied(Mm, Ms, Pi, Q)
+    u_up, u_lo = (u_m, u_s) if master == "1" else (u_s, u_m)
+    s = np.vstack([fem.gauss_stresses(m_up, u_up, cfg.E, cfg.nu),
+                   fem.gauss_stresses(m_lo, u_lo, cfg.E, cfg.nu)])
+    ref = np.array([0, 0, sigma_zz, 0, 0, 0.0])
+    return 100 * np.abs(s - ref).max() / sigma_zz
 
 
 def run(method, n, master="1", load="pure traction", corrected=False, cfg=CONFIG1):
@@ -182,7 +224,7 @@ def reference(load, cfg=CONFIG1):
 
 
 def benchmark(ns=None, methods=METHODS, masters=("1", "2"),
-              loads=tuple(LOADS), cfg=CONFIG1, corrections=(None, "rigid", "affine")):
+              loads=tuple(LOADS), cfg=CONFIG1, corrections=LEVELS):
     ns = cfg.n_values if ns is None else ns
     rows = []
     m_up = _domain(cfg, "upper", cfg.n_upper)[0]
@@ -231,8 +273,8 @@ def main(argv=None):
     p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
     p.add_argument("--masters", nargs="+", default=["1", "2"], choices=["1", "2"])
     p.add_argument("--loads", nargs="+", default=list(LOADS), choices=list(LOADS))
-    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine"],
-                   choices=["none", "rigid", "affine"])
+    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static"],
+                   choices=["none", "rigid", "affine", "rigid+static", "affine+static"])
     p.add_argument("--flat", action="store_true", help="flat interface instead of spherical")
     p.add_argument("--csv", help="write all results to this CSV file")
     a = p.parse_args(argv)

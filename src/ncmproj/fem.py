@@ -151,3 +151,20 @@ def traction_load(mesh, quads, traction):
         for c in range(3):
             np.add.at(f, 3 * quads + c, traction[c] * a[:, None] * N[None, :])
     return f
+
+
+def stress_load(mesh, quads, sigma, sign=1.0):
+    """Nodal loads of a constant stress on a face: ``int N sigma n dA`` with
+    ``n = sign * (x_xi x x_eta)/|.|`` (quads counter-clockwise from +z,
+    so ``sign=+1`` is +z-ish, ``-1`` for a bottom face)."""
+    from .interface import quad_shape, GAUSS_QUAD
+    f = np.zeros(mesh.ndof)
+    X = mesh.nodes[quads]
+    sig = np.asarray(sigma, float)
+    for xi in GAUSS_QUAD:
+        N, dN = quad_shape(xi)
+        nA = sign * np.cross(np.einsum("qai,a->qi", X, dN[:, 0]), np.einsum("qai,a->qi", X, dN[:, 1]))
+        t = nA @ sig.T
+        for c in range(3):
+            np.add.at(f, 3 * quads + c, t[:, c:c + 1] * N[None, :])
+    return f
