@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ncmproj"
-version = "0.1.0"
-description = "Load/displacement projection between non-conforming meshes: Weighted Average Continuity Approach and Moment Correction New"
+version = "0.2.0"
+description = "Tying non-matching FE meshes: Weighted Average Continuity Approach (WACA) and a priori Moment Correction (Coniglio, Gogu, Morlier 2018)"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.22", "scipy>=1.8"]

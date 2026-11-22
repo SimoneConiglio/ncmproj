@@ -1,12 +1,17 @@
-"""ncmproj: projection of loads between non-conforming meshes in structural mechanics."""
-from .waca import WeightedAverageContinuity, wendland_c2, inverse_distance
-from .moment_correction import MomentCorrectionNew, local_moment_correction
-from .element import ElementProjection
-from .metrics import resultant, moment_about, transfer_report
+"""ncmproj: tying non-matching finite element meshes.
 
-__all__ = [
-    "WeightedAverageContinuity", "MomentCorrectionNew", "ElementProjection",
-    "local_moment_correction", "wendland_c2", "inverse_distance",
-    "resultant", "moment_about", "transfer_report",
-]
-__version__ = "0.1.0"
+Reproduces Coniglio, Gogu & Morlier, "Weighted Average Continuity Approach and
+Moment Correction: new strategies for non-consistent mesh projection in
+structural mechanics", Arch. Comput. Methods Eng. (2018),
+doi:10.1007/s11831-018-9285-0.
+"""
+from .interface import Surface
+from .operators import expand, rbf, esf, wrm, mortar_mass, waca, internodes_q, wendland
+from .moment_correction import moment_correction, moment_balance_residual
+from .coupling import Subdomain, solve_tied, interface_residual
+from . import fem, metrics
+
+__all__ = ["Surface", "expand", "rbf", "esf", "wrm", "mortar_mass", "waca",
+           "internodes_q", "wendland", "moment_correction", "moment_balance_residual",
+           "Subdomain", "solve_tied", "interface_residual", "fem", "metrics"]
+__version__ = "0.2.0"

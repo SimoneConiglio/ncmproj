@@ -1,31 +1,44 @@
-"""Conservation metrics for load transfer."""
+"""Error measures of the paper (eq. 78-83), all in percent."""
 import numpy as np
 
 
-def resultant(forces):
-    """Total force vector (3,)."""
-    return np.asarray(forces, float).sum(axis=0)
+def _sum_and_moment(r, x):
+    R = r.reshape(-1, 3)
+    return R.sum(axis=0), np.cross(x, R).sum(axis=0)
 
 
-def moment_about(points, forces, ref=(0.0, 0.0, 0.0), moments=None):
-    """Total moment of point forces (and optional nodal moments) about ``ref``."""
-    r = np.asarray(points, float) - np.asarray(ref, float)
-    m = np.cross(r, np.asarray(forces, float)).sum(axis=0)
-    if moments is not None:
-        m = m + np.asarray(moments, float).sum(axis=0)
-    return m
+def resultant_error(r1, r2):
+    """E_R (eq. 78)."""
+    R1, _ = _sum_and_moment(r1, np.zeros((len(r1) // 3, 3)))
+    R2, _ = _sum_and_moment(r2, np.zeros((len(r2) // 3, 3)))
+    return 100 * np.linalg.norm(R1 + R2) / np.linalg.norm(R1)
 
 
-def transfer_report(src_pts, src_f, tgt_pts, tgt_f, ref=None):
-    """Absolute/relative force and moment errors of a transfer."""
-    if ref is None:
-        ref = np.asarray(src_pts, float).mean(axis=0)
-    Fs, Ft = resultant(src_f), resultant(tgt_f)
-    Ms, Mt = moment_about(src_pts, src_f, ref), moment_about(tgt_pts, tgt_f, ref)
-    nF, nM = np.linalg.norm(Fs), np.linalg.norm(Ms)
-    return {
-        "force_error": float(np.linalg.norm(Ft - Fs)),
-        "moment_error": float(np.linalg.norm(Mt - Ms)),
-        "force_rel_error": float(np.linalg.norm(Ft - Fs) / nF) if nF > 0 else 0.0,
-        "moment_rel_error": float(np.linalg.norm(Mt - Ms) / nM) if nM > 0 else 0.0,
-    }
+def moment_error(r1, x1, r2, x2):
+    """E_M (eq. 78), moments about the origin."""
+    _, M1 = _sum_and_moment(r1, x1)
+    _, M2 = _sum_and_moment(r2, x2)
+    return 100 * np.linalg.norm(M1 + M2) / np.linalg.norm(M1)
+
+
+def compliance_error(r1, u1, r2, u2):
+    """E_c (eq. 79): residual work at the interface."""
+    return 100 * abs((r1 @ u1 + r2 @ u2) / (r1 @ u1))
+
+
+def displacement_gap(u1, u2, pi12, pi21):
+    """E_d (eq. 80) with DOF-level Π12 (Γ2->Γ1) and Π21 (Γ1->Γ2)."""
+    return 100 * (np.linalg.norm(u1 - pi12 @ u2) / (2 * np.linalg.norm(u1))
+                  + np.linalg.norm(u2 - pi21 @ u1) / (2 * np.linalg.norm(u2)))
+
+
+def displacement_error(u, u_ref):
+    """E_U (eq. 81): mean nodal relative displacement error on Γ1."""
+    U, Ur = u.reshape(-1, 3), u_ref.reshape(-1, 3)
+    return 100 * np.mean(np.linalg.norm(U - Ur, axis=1) / np.linalg.norm(Ur, axis=1))
+
+
+def stress_errors(vm, vm_ref):
+    """(E_S, E_sigma) (eq. 82-83): mean and max relative von Mises error."""
+    e = np.abs(vm - vm_ref) / np.abs(vm_ref)
+    return 100 * e.mean(), 100 * e.max()

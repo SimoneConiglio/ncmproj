@@ -1,0 +1,77 @@
+import numpy as np
+import pytest
+
+from ncmproj import (Surface, esf, expand, internodes_q, moment_balance_residual,
+                     moment_correction, rbf, waca, wrm)
+from ncmproj.benchmark import Config1, run
+
+
+def surf(n, radius=15.0, a=5.0, z0=20.0, jitter=0.0):
+    x = np.linspace(-a, a, n + 1)
+    X, Y = np.meshgrid(x, x)
+    X, Y = X.ravel(), Y.ravel()
+    Z = z0 + (np.sqrt(radius ** 2 - X ** 2 - Y ** 2) - radius if radius else 0 * X)
+    nid = lambda i, j: i + (n + 1) * j
+    quads = [[nid(i, j), nid(i + 1, j), nid(i + 1, j + 1), nid(i, j + 1)]
+             for j in range(n) for i in range(n)]
+    return Surface(np.c_[X, Y, Z], quads)
+
+
+@pytest.fixture(scope="module")
+def pair():
+    return surf(10), surf(4)  # Γ1 fine (master), Γ2 coarse (slave)
+
+
+@pytest.mark.parametrize("name", ["rbf", "esf", "wrm", "waca"])
+def test_resultant_condition_eq22(pair, name):
+    S1, S2 = pair
+    P = {"rbf": lambda: rbf(S2, S1), "esf": lambda: esf(S2, S1),
+         "wrm": lambda: wrm(S2, S1), "waca": lambda: waca(rbf(S2, S1), S2, S1)}[name]()
+    assert np.allclose(P.sum(axis=1), 1.0, atol=1e-6)
+
+
+def test_waca_identity_on_matching_meshes():
+    S = surf(5)
+    assert np.allclose(waca(np.eye(S.n), S, S), np.eye(S.n))
+    assert np.allclose(esf(S, S), np.eye(S.n), atol=1e-8)
+
+
+def test_moment_correction_eq75(pair):
+    S1, S2 = pair
+    Pi = expand(rbf(S2, S1))
+    assert moment_balance_residual(Pi, S1.x, S2.x) > 1e-6
+    Pc = moment_correction(Pi, S1.x, S2.x)
+    assert moment_balance_residual(Pc, S1.x, S2.x) < 1e-9
+    # closest admissible operator: correcting twice changes nothing
+    assert np.allclose(moment_correction(Pc, S1.x, S2.x), Pc)
+
+
+def test_internodes_q_moment_correction(pair):
+    S1, S2 = pair
+    Q = expand(internodes_q(rbf(S1, S2), S1, S2))
+    Qc = moment_correction(Q.T, S1.x, S2.x).T
+    assert moment_balance_residual(Qc.T, S1.x, S2.x) < 1e-9
+
+
+small = Config1(n_upper=4, nz_upper=3, nz_lower=4)
+
+
+@pytest.mark.parametrize("method", ["RL-RBF", "WRM/Mortar", "WACA"])
+@pytest.mark.parametrize("master", ["1", "2"])
+def test_elimination_conserves_force_and_work(method, master):
+    r, _, _ = run(method, 3, master, "bending-traction", False, small)
+    assert r["E_R"] < 1e-5 and r["E_c"] < 1e-6
+    rc, _, _ = run(method, 3, master, "bending-traction", True, small)
+    assert rc["E_R"] < 1e-8 and rc["E_M"] < 1e-8 and rc["E_c"] < 1e-8
+
+
+def test_internodes_corrected_balances_moments():
+    r, _, _ = run("Internodes", 3, "1", "bending-traction", False, small)
+    rc, _, _ = run("Internodes", 3, "1", "bending-traction", True, small)
+    assert r["E_R"] > 1e-4
+    assert rc["E_R"] < 1e-8 and rc["E_M"] < 1e-8
+
+
+def test_conforming_tie_is_exact():
+    r, _, _ = run("ESF", 4, "1", "bending-traction", False, small)
+    assert r["E_d"] < 1e-8 and r["E_M"] < 1e-8

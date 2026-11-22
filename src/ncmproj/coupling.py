@@ -1,0 +1,73 @@
+r"""Two-subdomain tying with non-matching interfaces.
+
+Elimination methods (RBF, ESF, WRM/Mortar, WACA) solve the symmetric reduced
+system of eq. (23)/(69): with :math:`u = T q` where the slave interface DOFs
+are :math:`u_{Γ_s} = Π\, u_{Γ_m}`, :math:`K_r = T^T K T`, :math:`f_r = T^T f`.
+
+Internodes (eq. 61) uses the same kinematics but balances the interface
+forces with :math:`Q` instead of :math:`Π^T`: :math:`K_r = L^T K T` where
+``L`` equals ``T`` with the slave block replaced by :math:`Q^T`.
+"""
+import numpy as np
+from scipy.sparse import bmat, csr_matrix, identity, lil_matrix
+from scipy.sparse.linalg import spsolve
+
+
+class Subdomain:
+    def __init__(self, K, f, iface_nodes, fixed_dofs=()):
+        self.K = csr_matrix(K)
+        self.f = np.asarray(f, float)
+        self.iface_nodes = np.asarray(iface_nodes, int)
+        self.fixed = np.asarray(fixed_dofs, int)
+
+    @property
+    def ndof(self):
+        return self.K.shape[0]
+
+    @property
+    def iface_dofs(self):
+        return (3 * self.iface_nodes[:, None] + np.arange(3)).ravel()
+
+
+def solve_tied(master, slave, Pi, Q=None):
+    """Solve the tied problem.
+
+    Parameters
+    ----------
+    master, slave : :class:`Subdomain` (interface nodes ordered like the
+        corresponding :class:`~ncmproj.interface.Surface`).
+    Pi : (3 n_s, 3 n_m) DOF-level operator, ``u_slave_iface = Pi u_master_iface``.
+    Q : optional (3 n_m, 3 n_s) Internodes force operator. If given, the
+        interface balance is ``r_m + Q r_s = 0`` (non-symmetric system).
+
+    Returns ``(u_master, u_slave)`` full displacement vectors.
+    """
+    nm, ns = master.ndof, slave.ndof
+    K = bmat([[master.K, None], [None, slave.K]]).tocsr()
+    f = np.r_[master.f, slave.f]
+    s_if = nm + slave.iface_dofs
+    m_if = master.iface_dofs
+    fixed = np.r_[master.fixed, nm + slave.fixed].astype(int)
+    indep = np.setdiff1d(np.arange(nm + ns), np.r_[s_if, fixed])
+    col = -np.ones(nm + ns, int); col[indep] = np.arange(len(indep))
+
+    def build(block):
+        T = lil_matrix((nm + ns, len(indep)))
+        T[indep, np.arange(len(indep))] = 1.0
+        T = T.tocsr()
+        B = lil_matrix((nm + ns, len(indep)))
+        rows, cols = np.nonzero(block)
+        B[s_if[rows], col[m_if[cols]]] = block[rows, cols]
+        return T + B.tocsr()
+
+    T = build(np.asarray(Pi))
+    L = T if Q is None else build(np.asarray(Q).T)
+    Kr = (L.T @ K @ T).tocsc()
+    q = spsolve(Kr, L.T @ f)
+    u = T @ q
+    return u[:nm], u[nm:]
+
+
+def interface_residual(sub, u):
+    """Interface internal force (residual) vector r_Γ (3 n_iface,)."""
+    return (sub.K @ u - sub.f)[sub.iface_dofs]
