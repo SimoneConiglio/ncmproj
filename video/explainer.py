@@ -77,8 +77,8 @@ class Explainer(Scene):
         self.add_sound(str(AUDIO / "intro1.wav"))
         self.play(Write(title), run_time=1.5)
         self.play(FadeIn(sub, shift=UP * 0.2))
-        top = layered_block(-3, 3, 0.25, 2.2, 9, 4, MASTER).shift(UP * 0.6)
-        bot = layered_block(-3, 3, -2.2, 2.2, 4, 3, SLAVE).shift(DOWN * 0.6)
+        top = layered_block(-3, 3, 0.25, 2.2, 4, 3, MASTER).shift(UP * 0.6)
+        bot = layered_block(-3, 3, -2.2, 2.2, 9, 4, SLAVE).shift(DOWN * 0.6)
         self.wait(max(DUR["intro1"] - 2.5 - 2.0, 0))
         self.play(FadeOut(title), FadeOut(sub), Create(top), Create(bot), run_time=2)
         self.wait(0.3)
@@ -86,8 +86,8 @@ class Explainer(Scene):
         l2 = Text("Ω₂", color=SLAVE, font_size=36).move_to([3.7, -1.8, 0])
         self.beat("intro2", top.animate.shift(DOWN * 0.6), bot.animate.shift(UP * 0.6),
                   FadeIn(l1), FadeIn(l2), run_time=2.5)
-        n1 = iface_nodes(-3, 3, 10, 0.25, MASTER)
-        n2 = iface_nodes(-3, 3, 5, 0.25, SLAVE, r=0.1)
+        n1 = iface_nodes(-3, 3, 5, 0.25, MASTER, r=0.1)
+        n2 = iface_nodes(-3, 3, 10, 0.25, SLAVE)
         q = Text("?", font_size=90, color=ACCENT).move_to([0, 1.7, 0])
         self.beat("intro3", FadeIn(n1), FadeIn(n2), Write(q), run_time=2)
         self.clear_all()
@@ -96,16 +96,16 @@ class Explainer(Scene):
     def master_slave(self):
         y0 = -0.6
         curve = FunctionGraph(lambda x: y0 + cap(x), x_range=[-4.5, 4.5], color=GREY_B)
-        m = iface_nodes(-4.5, 4.5, 10, y0, MASTER)
-        s = iface_nodes(-4.5, 4.5, 4, y0 - 0.25, SLAVE, r=0.11)
-        lm = Text("master Γ₁", font_size=28, color=MASTER).next_to(curve, UP).shift(LEFT * 3.5 + UP * 0.2)
-        ls = Text("slave Γ₂", font_size=28, color=SLAVE).next_to(curve, DOWN).shift(RIGHT * 3.5 + DOWN * 0.4)
+        m = iface_nodes(-4.5, 4.5, 4, y0, MASTER, r=0.11)
+        s = iface_nodes(-4.5, 4.5, 10, y0 - 0.25, SLAVE)
+        lm = Text("master Γ₁ (coarse)", font_size=28, color=MASTER).next_to(curve, UP).shift(LEFT * 3.5 + UP * 0.2)
+        ls = Text("slave Γ₂ (fine)", font_size=28, color=SLAVE).next_to(curve, DOWN).shift(RIGHT * 3.5 + DOWN * 0.4)
         self.add_sound(str(AUDIO / "ms1.wav"))
         self.play(Create(curve), FadeIn(m), FadeIn(lm), run_time=1.5)
         self.play(FadeIn(s), FadeIn(ls), run_time=1)
-        target = s[1]
+        target = s[4]
         arrows = VGroup(*[Arrow(m[i].get_center(), target.get_center(), buff=0.1, stroke_width=3,
-                                color=ACCENT, max_tip_length_to_length_ratio=0.15) for i in (2, 3, 4)])
+                                color=ACCENT, max_tip_length_to_length_ratio=0.15) for i in (1, 2)])
         self.play(LaggedStart(*[GrowArrow(a) for a in arrows], lag_ratio=0.3), run_time=1.5)
         self.wait(max(DUR["ms1"] - 4, 0) + 0.3)
         eq = MathTex(r"\mathbf u_{\Gamma_2}", "=", r"\boldsymbol\Pi_{21}", r"\mathbf u_{\Gamma_1}", font_size=60).to_edge(UP)
@@ -132,9 +132,9 @@ class Explainer(Scene):
         # node to segment: gap between fine master polyline and coarse slave chords
         xs_m = np.linspace(-1.6, 1.6, 9); xs_s = np.linspace(-1.6, 1.6, 3)
         f = lambda x: 0.35 * np.sin(2.2 * x)
-        pm = VMobject(color=MASTER).set_points_as_corners([[x + x_n, f(x), 0] for x in xs_m])
-        ps = VMobject(color=SLAVE).set_points_as_corners([[x + x_n, f(x), 0] for x in xs_s])
-        dots = VGroup(*[Dot([x + x_n, f(x), 0], color=SLAVE, radius=0.08) for x in xs_s])
+        pm = VMobject(color=SLAVE).set_points_as_corners([[x + x_n, f(x), 0] for x in xs_m])
+        ps = VMobject(color=MASTER).set_points_as_corners([[x + x_n, f(x), 0] for x in xs_s])
+        dots = VGroup(*[Dot([x + x_n, f(x), 0], color=MASTER, radius=0.08) for x in xs_s])
         gap = Text("gaps", font_size=24, color=BAD).move_to([x_n, -0.9, 0])
         t1 = panel("node-to-segment", MASTER, x_n)
         s1 = Text("RBF, ESF\ncheap", font_size=24, line_spacing=0.8).move_to([x_n, -2, 0])
@@ -230,8 +230,8 @@ class Explainer(Scene):
 
     # ------------------------------------------------------------------
     def results(self):
-        top = layered_block(-1.5, 1.5, 0.0, 1.5, 6, 6, MASTER)
-        bot = layered_block(-1.5, 1.5, -2.6, 2.6, 3, 7, SLAVE)
+        top = layered_block(-1.5, 1.5, 0.0, 1.5, 3, 3, MASTER)
+        bot = layered_block(-1.5, 1.5, -2.6, 2.6, 6, 10, SLAVE)
         geo = VGroup(top, bot).scale(0.9).to_edge(LEFT, buff=1.2)
         arrows = VGroup(*[Arrow(UP * 0.6, ORIGIN, buff=0, color=WHITE, stroke_width=3).move_to(top.get_top() + RIGHT * x + UP * 0.35)
                           for x in np.linspace(-1.1, 1.1, 5)])
