@@ -1,16 +1,21 @@
-"""Benchmark modelled on configuration (1) of the paper (section 4).
+"""Benchmarks modelled on configurations (1) and (2) of the paper (section 4).
 
-Column with a square cross-section, made of two hex8 subdomains tied along a
-curved (spherical cap) interface:
+Two hex8 subdomains tied along a curved interface.  As in the paper, every
+mesh is obtained by translating a constant-curvature spherical cap
+``delta(x, y) = sqrt(R^2 - x^2 - y^2) - R`` along z, so every layer of nodes
+(interface, top and bottom ends included) lies on the same sphere shifted
+in z.
 
-* upper domain Ω1: 10 x 10 x 10 elements (constant mesh, interface Γ1);
-* lower domain Ω2: n x n x 20 elements (varied mesh, interface Γ2);
-* bottom face clamped; top face loaded with a uniform traction of 30.25 MPa
-  along z ("pure traction") or along z and x ("bending-traction").
+* Configuration (1): column. Upper Ω1 10x10x10, lower Ω2 n x n x 20, same
+  cross-section; reference n = 10.
+* Configuration (2): the lower Ω2 is wider (twice the width) and shorter,
+  meshed m x m x 5; reference m = 20.  The interface surfaces do not have
+  the same boundaries: Γ2 nodes outside the intersection are eliminated from
+  the tie (paper p. 23) and stay free.
 
-Dimensions, material and interface radius are not given in the paper and are
-assumptions of this reproduction (see ``Config1``).  The reference solution is
-the conforming mesh n = 10.
+Bottom face clamped, top face loaded with 30.25 MPa along z ("pure
+traction") or along z and x ("bending-traction").  Dimensions, material and
+sphere radius are not given in the paper and are assumptions (``Config``).
 
 Run ``python -m ncmproj.benchmark --help``.
 """
@@ -32,39 +37,48 @@ LOADS = {"pure traction": (0.0, 0.0, 30.25), "bending-traction": (30.25, 0.0, 30
 
 
 @dataclass(frozen=True)
-class Config1:
-    half_width: float = 5.0      # mm
-    h_lower: float = 20.0        # mm
-    h_upper: float = 10.0        # mm
-    radius: float = 15.0         # interface sphere radius, mm (None/inf: flat)
-    E: float = 210000.0          # MPa
+class Config:
+    name: str = "1"
+    half_width_upper: float = 5.0   # mm
+    half_width_lower: float = 5.0   # mm
+    h_upper: float = 10.0           # mm
+    h_lower: float = 20.0           # mm
+    radius: float = 25.0            # sphere radius, mm (inf: flat)
+    E: float = 210000.0             # MPa
     nu: float = 0.3
     n_upper: int = 10
     nz_upper: int = 10
     nz_lower: int = 20
+    n_ref: int = 10                 # conforming lower mesh (reference)
+    n_values: tuple = (4, 5, 6, 7, 8, 9)
 
-    def interface_z(self, x, y):
+    def cap(self, x, y):
         if not self.radius or np.isinf(self.radius):
-            return self.h_lower + 0 * x
-        return self.h_lower + np.sqrt(self.radius ** 2 - x ** 2 - y ** 2) - self.radius
+            return 0 * x
+        return np.sqrt(self.radius ** 2 - x ** 2 - y ** 2) - self.radius
+
+
+CONFIG1 = Config()
+CONFIG2 = Config(name="2", half_width_lower=10.0, h_lower=10.0, nz_lower=5, n_ref=20,
+                 n_values=(8, 12, 16))  # Γ2 element edges aligned with the Γ1 boundary
+CONFIGS = {"1": CONFIG1, "2": CONFIG2}
 
 
 @lru_cache(maxsize=None)
 def _domain(cfg, which, n):
-    a = cfg.half_width
-    zi = cfg.interface_z
     if which == "upper":
-        top = cfg.h_lower + cfg.h_upper
-        mesh = fem.box_mesh(n, n, cfg.nz_upper, (-a, a), (-a, a),
-                            lambda x, y, t: zi(x, y) + t * (top - zi(x, y)))
-        face = "zmin"
+        a, z0, h, nz, face = cfg.half_width_upper, cfg.h_lower, cfg.h_upper, cfg.nz_upper, "zmin"
     else:
-        mesh = fem.box_mesh(n, n, cfg.nz_lower, (-a, a), (-a, a),
-                            lambda x, y, t: t * zi(x, y))
-        face = "zmax"
+        a, z0, h, nz, face = cfg.half_width_lower, 0.0, cfg.h_lower, cfg.nz_lower, "zmax"
+    mesh = fem.box_mesh(n, n, nz, (-a, a), (-a, a), lambda x, y, t: z0 + t * h + cfg.cap(x, y))
     K = fem.assemble_stiffness(mesh, cfg.E, cfg.nu)
-    surf = Surface(mesh.nodes, mesh.face(face))
-    return mesh, K, surf
+    quads = mesh.face(face)
+    if which == "lower" and cfg.half_width_lower > cfg.half_width_upper:
+        # candidate Γ2: face quads whose centroid lies in the upper footprint
+        c = mesh.nodes[quads].mean(axis=1)
+        b = cfg.half_width_upper * (1 + 1e-9)
+        quads = quads[(np.abs(c[:, 0]) <= b) & (np.abs(c[:, 1]) <= b)]
+    return mesh, K, Surface(mesh.nodes, quads)
 
 
 def node_operator(method, slave, master):
@@ -80,27 +94,29 @@ def node_operator(method, slave, master):
     raise ValueError(method)
 
 
-def run(method, n, master="1", load="pure traction", corrected=False, cfg=Config1()):
+def run(method, n, master="1", load="pure traction", corrected=False, cfg=CONFIG1):
     """Solve one case. Returns (dict of results, upper displacement, Γ1 u)."""
     m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
     m_lo, K_lo, S2 = _domain(cfg, "lower", n)
-    top = m_up.face("zmax")
-    f_up = fem.traction_load(m_up, top, LOADS[load])
+    tol = 0.25 * min(S1.element_size(), S2.element_size())
+    a1 = other_tol(S1, S2, tol)
+    a2 = other_tol(S2, S1, tol)
+    f_up = fem.traction_load(m_up, m_up.face("zmax"), LOADS[load])
     bottom = m_lo.face_nodes("zmin")
     fixed = (3 * bottom[:, None] + np.arange(3)).ravel()
-    up = Subdomain(K_up, f_up, S1.global_nodes)
-    lo = Subdomain(K_lo, np.zeros(m_lo.ndof), S2.global_nodes, fixed)
+    up = Subdomain(K_up, f_up, S1.global_nodes[a1])
+    lo = Subdomain(K_lo, np.zeros(m_lo.ndof), S2.global_nodes[a2], fixed)
 
     t0 = time.perf_counter()
-    (Ms, Mm, Ss, Sm) = (lo, up, S2, S1) if master == "1" else (up, lo, S1, S2)
-    Pi = expand(node_operator(method, Ss, Sm))
+    (Ms, Mm, Ss, Sm, As, Am) = (lo, up, S2, S1, a2, a1) if master == "1" else (up, lo, S1, S2, a1, a2)
+    Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
     Q = None
     if method == "Internodes":
-        Q = expand(internodes_q(rbf(Sm, Ss), Sm, Ss))
+        Q = expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)])
         if corrected:
-            Q = moment_correction(Q.T, Sm.x, Ss.x).T
+            Q = moment_correction(Q.T, Sm.x[Am], Ss.x[As]).T
     elif corrected:
-        Pi = moment_correction(Pi, Sm.x, Ss.x)
+        Pi = moment_correction(Pi, Sm.x[Am], Ss.x[As])
     t_op = time.perf_counter() - t0
     u_m, u_s = solve_tied(Mm, Ms, Pi, Q)
     t_tot = time.perf_counter() - t0
@@ -109,31 +125,45 @@ def run(method, n, master="1", load="pure traction", corrected=False, cfg=Config
     r1, r2 = interface_residual(up, u_up), interface_residual(lo, u_lo)
     g1, g2 = u_up[up.iface_dofs], u_lo[lo.iface_dofs]
     if master == "1":
-        pi21, pi12 = Pi, expand(node_operator(method, S1, S2))
+        pi21, pi12 = Pi, expand(restrict(node_operator(method, S1, S2), a1, a2))
     else:
-        pi12, pi21 = Pi, expand(node_operator(method, S2, S1))
+        pi12, pi21 = Pi, expand(restrict(node_operator(method, S2, S1), a2, a1))
     res = dict(
-        method=method + (" (corrected)" if corrected else ""), n=n, master=master, load=load,
+        config=cfg.name, method=method + (" (corrected)" if corrected else ""), n=n,
+        master=master, load=load,
         E_R=metrics.resultant_error(r1, r2),
-        E_M=metrics.moment_error(r1, S1.x, r2, S2.x),
+        E_M=metrics.moment_error(r1, S1.x[a1], r2, S2.x[a2]),
         E_c=metrics.compliance_error(r1, g1, r2, g2),
         E_d=metrics.displacement_gap(g1, g2, pi12, pi21),
         t_operator=t_op, t_total=t_tot,
     )
-    return res, u_up, g1
+    gfull = u_up[(3 * S1.global_nodes[:, None] + np.arange(3)).ravel()]
+    return res, u_up, gfull
+
+
+def other_tol(S, other, tol):
+    """Boolean mask of the nodes of S whose projection on ``other`` is within tol."""
+    return other.project(S.x)[2] <= tol
+
+
+def restrict(P, act_rows, act_cols):
+    """Eliminate nodes outside the interface intersection and restore eq. (22)."""
+    P = P[np.ix_(act_rows, act_cols)]
+    return P / P.sum(axis=1, keepdims=True)
 
 
 @lru_cache(maxsize=None)
-def reference(load, cfg=Config1()):
-    """Conforming solution (n = n_upper, coincident interface nodes)."""
-    _, u_up, g1 = run("ESF", cfg.n_upper, "1", load, cfg=cfg)
+def reference(load, cfg=CONFIG1):
+    """Conforming solution (lower mesh n_ref, coincident interface nodes)."""
+    _, u_up, g1 = run("ESF", cfg.n_ref, "1", load, cfg=cfg)
     m_up = _domain(cfg, "upper", cfg.n_upper)[0]
     vm = fem.von_mises(fem.gauss_stresses(m_up, u_up, cfg.E, cfg.nu))
     return g1, vm
 
 
-def benchmark(ns=(4, 5, 6, 7, 8, 9), methods=METHODS, masters=("1", "2"),
-              loads=tuple(LOADS), cfg=Config1()):
+def benchmark(ns=None, methods=METHODS, masters=("1", "2"),
+              loads=tuple(LOADS), cfg=CONFIG1):
+    ns = cfg.n_values if ns is None else ns
     rows = []
     m_up = _domain(cfg, "upper", cfg.n_upper)[0]
     for load in loads:
@@ -162,7 +192,7 @@ def format_table(rows):
     return "\n".join(lines)
 
 
-def summary(rows):
+def summary(rows):  # noqa: D401
     """Median of each metric per method (aggregate of Fig. 21)."""
     out = {}
     for r in rows:
@@ -176,14 +206,18 @@ def summary(rows):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--n", type=int, nargs="+", default=[4, 5, 6, 7, 8, 9])
+    p.add_argument("--config", choices=["1", "2"], default="1")
+    p.add_argument("--n", type=int, nargs="+", help="lower mesh sizes (default: config values)")
     p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
     p.add_argument("--masters", nargs="+", default=["1", "2"], choices=["1", "2"])
     p.add_argument("--loads", nargs="+", default=list(LOADS), choices=list(LOADS))
     p.add_argument("--flat", action="store_true", help="flat interface instead of spherical")
     p.add_argument("--csv", help="write all results to this CSV file")
     a = p.parse_args(argv)
-    cfg = Config1(radius=float("inf")) if a.flat else Config1()
+    from dataclasses import replace
+    cfg = CONFIGS[a.config]
+    if a.flat:
+        cfg = replace(cfg, radius=float("inf"))
     rows = benchmark(a.n, a.methods, a.masters, a.loads, cfg)
     print(format_table(rows)); print(); print(summary(rows))
     if a.csv:

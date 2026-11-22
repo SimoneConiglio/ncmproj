@@ -3,7 +3,7 @@ import pytest
 
 from ncmproj import (Surface, esf, expand, internodes_q, moment_balance_residual,
                      moment_correction, rbf, waca, wrm)
-from ncmproj.benchmark import Config1, run
+from ncmproj.benchmark import Config, run
 
 
 def surf(n, radius=15.0, a=5.0, z0=20.0, jitter=0.0):
@@ -53,7 +53,7 @@ def test_internodes_q_moment_correction(pair):
     assert moment_balance_residual(Qc.T, S1.x, S2.x) < 1e-9
 
 
-small = Config1(n_upper=4, nz_upper=3, nz_lower=4)
+small = Config(n_upper=4, nz_upper=3, nz_lower=4)
 
 
 @pytest.mark.parametrize("method", ["RL-RBF", "WRM/Mortar", "WACA"])
@@ -74,4 +74,20 @@ def test_internodes_corrected_balances_moments():
 
 def test_conforming_tie_is_exact():
     r, _, _ = run("ESF", 4, "1", "bending-traction", False, small)
+    assert r["E_d"] < 1e-8 and r["E_M"] < 1e-8
+
+
+small2 = Config(name="2", n_upper=4, nz_upper=3, half_width_lower=10.0, h_lower=10.0,
+                nz_lower=2, n_ref=8)
+
+
+@pytest.mark.parametrize("n", [6, 7])
+@pytest.mark.parametrize("master", ["1", "2"])
+def test_config2_different_boundaries(n, master):
+    rc, _, _ = run("WACA", n, master, "bending-traction", True, small2)
+    assert rc["E_R"] < 1e-8 and rc["E_M"] < 1e-8 and rc["E_c"] < 1e-8
+
+
+def test_config2_conforming_reference_is_exact():
+    r, _, _ = run("ESF", 8, "1", "bending-traction", False, small2)
     assert r["E_d"] < 1e-8 and r["E_M"] < 1e-8

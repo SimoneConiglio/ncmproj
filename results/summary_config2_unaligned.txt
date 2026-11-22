@@ -1,0 +1,19 @@
+median over n and master choice
+load              method                           E_R       E_M       E_c       E_d       E_U       E_S   E_sigma   t_total
+----------------------------------------------------------------------------------------------------------------------------
+pure traction     RL-RBF                      4.60e-14  2.09e+01  5.91e-14  2.13e+00  2.00e+01  3.96e+00  5.17e+01  3.80e-01
+pure traction     RL-RBF (corrected)          1.05e-13  2.31e+01  1.07e-13  2.13e+00  2.00e+01  3.96e+00  5.17e+01  4.47e-01
+pure traction     WRM/Mortar                  8.24e-14  3.52e+01  7.76e-14  2.44e+00  2.11e+01  4.00e+00  6.24e+01  7.40e-01
+pure traction     WRM/Mortar (corrected)      4.93e-14  1.81e+01  1.72e-14  2.44e+00  2.11e+01  4.00e+00  6.24e+01  7.75e-01
+pure traction     Internodes                  4.88e+00  4.47e+01  4.78e+00  1.98e+00  1.69e+01  3.40e+00  5.37e+01  4.51e-01
+pure traction     Internodes (corrected)      6.85e-14  2.61e+01  2.30e-01  2.17e+00  2.01e+01  3.48e+00  5.77e+01  4.34e-01
+pure traction     WACA                        1.04e-13  3.55e+01  1.21e-13  4.47e+00  2.42e+01  4.79e+00  7.67e+01  4.07e-01
+pure traction     WACA (corrected)            6.72e-14  4.29e+01  6.73e-14  4.47e+00  2.42e+01  4.79e+00  7.67e+01  4.19e-01
+bending-traction  RL-RBF                      1.58e-13  1.13e+00  4.84e-14  3.55e+00  1.71e+01  5.37e+00  9.28e+01  4.49e-01
+bending-traction  RL-RBF (corrected)          2.89e-13  1.07e-13  7.44e-14  3.75e+00  2.06e+01  5.37e+00  7.21e+01  4.57e-01
+bending-traction  WRM/Mortar                  1.54e-13  1.64e+00  7.50e-14  3.66e+00  1.60e+01  4.56e+00  9.97e+01  8.03e-01
+bending-traction  WRM/Mortar (corrected)      1.67e-13  1.30e-13  7.61e-14  4.24e+00  2.15e+01  5.25e+00  8.65e+01  7.86e-01
+bending-traction  Internodes                  7.96e+00  1.01e+01  9.29e+00  3.36e+00  1.63e+01  4.89e+00  9.05e+01  4.20e-01
+bending-traction  Internodes (corrected)      2.90e-13  1.79e-13  2.30e+00  3.79e+00  1.99e+01  5.33e+00  1.03e+02  4.13e-01
+bending-traction  WACA                        3.38e-13  1.60e+00  9.67e-14  5.39e+00  1.82e+01  6.02e+00  1.12e+02  4.31e-01
+bending-traction  WACA (corrected)            2.87e-13  2.17e-13  2.06e-13  6.23e+00  2.44e+01  6.43e+00  1.07e+02  4.72e-01

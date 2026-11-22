@@ -24,7 +24,7 @@ proposed in the paper, solves the coupled problem, and evaluates the paper's err
 | **A priori moment correction** (eq. 70–77) | `moment_correction.moment_correction` |
 | Reduced systems (eq. 23, 61, 69) | `coupling.solve_tied` |
 | Error measures E_R, E_M, E_c, E_d, E_U, E_S, E_σ (eq. 78–83) | `metrics` |
-| Hex8 linear elasticity, configuration (1) benchmark (section 4) | `fem`, `benchmark` |
+| Hex8 linear elasticity, configurations (1) and (2) (section 4) | `fem`, `benchmark` |
 
 The moment correction works one line at a time. For each slave DOF `k2`, the line of Π21
 is replaced by the closest line (in the least-squares sense) that satisfies the resultant
@@ -46,49 +46,75 @@ u1, u2 = solve_tied(Subdomain(K1, f1, S1.global_nodes, fixed1),
                     Subdomain(K2, f2, S2.global_nodes, fixed2), Pi)
 ```
 
-## Benchmark (configuration 1)
+## Benchmarks (configurations 1 and 2)
 
 ```bash
 pip install -e .[test]
 pytest
-python -m ncmproj.benchmark --csv results/results_config1.csv
+python -m ncmproj.benchmark --config 1 --csv results/results_config1.csv
+python -m ncmproj.benchmark --config 2 --csv results/results_config2.csv
 ```
 
-The upper domain is a 10×10×10 hex8 mesh and is never changed. The lower domain is
-n×n×20 with n = 4…9. The interface is a spherical cap, the bottom face is clamped, and the
-top face carries a 30.25 MPa traction (pure traction, or bending-traction). Both master
-choices are run, with and without the correction. The reference solution is the conforming
-mesh (n = 10). Full results are in `results/`. Medians over n and master choice
-(errors in %):
+As in the paper, each mesh is built by translating a constant-curvature spherical cap,
+`δ(x,y) = √(R² − x² − y²) − R`, along z. Every layer of nodes therefore lies on the same
+sphere shifted in z, including the interface and both spherical ends. Each mesh's own facets
+approximate the sphere, so Γ1ʰ ≠ Γ2ʰ (geometric inconsistency, Fig. 6). The bottom face
+is clamped. The top face carries a 30.25 MPa traction along z ("pure traction") or along
+z and x ("bending-traction"). Both master choices are run, with and without the correction.
 
-| bending-traction | E_R | E_M | E_c | E_U | E_S | E_σ |
-|---|---|---|---|---|---|---|
-| RL-RBF | 3e-12 | 0.16 | 2e-12 | 0.57 | 2.94 | 81 |
-| RL-RBF corrected | 5e-12 | 2e-12 | 2e-12 | 0.37 | 0.61 | 12.8 |
-| WRM/Mortar | 4e-09 | 0.09 | 2e-12 | 0.58 | 0.10 | 2.1 |
-| WRM/Mortar corrected | 4e-12 | 4e-12 | 4e-12 | 0.35 | 0.10 | 1.8 |
-| Internodes | 1.72 | 2.04 | 2.02 | 2.88 | 1.31 | 33.8 |
-| Internodes corrected | 5e-12 | 3e-12 | 0.20 | 0.48 | 1.33 | 34.0 |
-| WACA | 4e-12 | 0.99 | 2e-12 | 1.72 | 4.86 | 87.5 |
-| **WACA corrected** | 6e-12 | 4e-12 | 3e-12 | 0.35 | 0.35 | 9.5 |
+| | Upper Ω1 (fixed) | Lower Ω2 (varied) | Reference |
+|---|---|---|---|
+| Config. (1), column | 10×10 mm, 10×10×10 elements | 10×10 mm, n×n×20, n = 4…9 | n = 10 |
+| Config. (2), wide base | 10×10 mm, 10×10×10 elements | 20×20×10 mm, m×m×5, m = 8, 12, 16 | m = 20 |
 
-These results reproduce the paper's conclusions:
+In configuration (2) the two interface surfaces have different boundaries. As the paper
+describes on p. 23, nodes outside the intersection are eliminated from the tie, and the
+outer part of the lower top face stays free. Full results and medians per load case are
+in `results/`.
+
+**Bending-traction, medians over mesh size and master choice (errors in %)**
+
+| Method | (1) E_M | (1) E_U | (1) E_S | (1) E_σ | (2) E_M | (2) E_U | (2) E_S | (2) E_σ |
+|---|---|---|---|---|---|---|---|---|
+| RL-RBF | 0.14 | 0.46 | 3.32 | 79 | 0.22 | 1.91 | 1.32 | 27 |
+| RL-RBF corrected | 6e-12 | 0.20 | 0.61 | 12 | 2e-13 | 2.77 | 1.92 | 32 |
+| WRM/Mortar | 0.04 | 0.30 | 0.08 | 1.6 | 0.08 | 2.00 | 1.11 | 29 |
+| WRM/Mortar corrected | 5e-12 | 0.17 | 0.08 | 1.5 | 2e-13 | 1.92 | 1.11 | 28 |
+| Internodes | 1.49 | 1.38 | 1.51 | 34 | 4.26 | 6.77 | 2.07 | 45 |
+| Internodes corrected | 2e-12 | 0.33 | 1.52 | 34 | 2e-13 | 2.99 | 1.95 | 39 |
+| WACA | 0.91 | 1.40 | 5.58 | 95 | 1.61 | 2.70 | 1.13 | 24 |
+| **WACA corrected** | 5e-12 | 0.18 | 0.41 | 8.6 | 2e-13 | 1.62 | 0.78 | 20 |
+
+In every case the resultant error E_R stays below 1e-11 % for the elimination methods and
+reaches 1–8 % for uncorrected Internodes. These results reproduce the paper's conclusions:
 - The elimination methods (RL-RBF, WRM, WACA) conserve the resultant force and the
   interface work, and Internodes does not.
 - No method conserves moments a priori.
-- The correction enforces moment balance exactly and greatly improves displacement and
-  stress accuracy.
-- WRM/Mortar is the most accurate but the most expensive. Corrected WACA is the best of
-  the cheap methods on stresses.
+- The correction enforces moment balance exactly and in most cases improves
+  displacement and stress accuracy.
+- WRM/Mortar is the most accurate in configuration (1), but at about twice the cost.
+  Corrected WACA is the best cheap method, and it has the lowest median stress errors in
+  configuration (2).
+
+In configuration (2) the errors against the m = 20 reference include the lower plate's own
+discretisation error. For example, even a conforming-node ESF tie gives E_U = 39 %, 10 %
+and 1.6 % for m = 8, 12 and 16. The paper notes this limitation of E_U, E_S and E_σ.
+
+**Lower meshes not aligned with the Γ1 boundary.** With m not a multiple of 4, the lower
+elements straddle the edge of the upper footprint. Eliminating the nodes outside the
+intersection then leaves a rim of Γ1 untied, and errors grow by an order of magnitude
+(`results/*config2_unaligned*`, m = 10 and 14). For this reason m = 8, 12, 16 is the default.
+Run any m with `--n`.
 
 ## Differences from the paper
 
 - **Geometry and material.** The paper gives no dimensions or material, so these are
-  assumed: a 10×10 mm section, a 20 mm lower and 10 mm upper height, an interface sphere
-  radius of 15 mm, E = 210 GPa and ν = 0.3. The top and bottom ends are flat, not
-  spherical. Absolute error levels therefore differ from the paper's figures.
-- **Configuration (2)** is not reproduced. This is the one with different interface
-  boundaries and removal of the unconnected nodes.
+  assumed: the dimensions in the table above, a sphere radius R = 25 mm, E = 210 GPa and
+  ν = 0.3. Absolute error levels therefore differ from the paper's figures.
+- **Node elimination.** In configuration (2), interface nodes count as inside the
+  intersection when their projection onto the other surface is within 0.25× the smallest
+  element size. The eliminated rows and columns are removed from Π, and its rows are
+  rescaled so that eq. (22) still holds.
 - **M21 quadrature.** M21 is integrated with Gauss points on a sub-grid of each slave quad,
   each projected onto the master surface. The paper instead clips the intersection polygons
   (Gander et al.). The sub-grid version converges to the same result as `nsub` grows, and
