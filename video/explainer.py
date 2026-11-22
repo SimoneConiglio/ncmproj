@@ -203,15 +203,30 @@ class Explainer(Scene):
         self.beat("mom2", FadeIn(note, shift=UP * 0.2), run_time=1.5)
         self.clear_all()
         title = Text("A priori moment correction", font_size=40, color=ACCENT).to_edge(UP)
-        c = MathTex(r"(\boldsymbol\Pi_{21})_{k_2}\,", r"\mathbf A_{k_2}^T", r"=\mathbf b^T,\qquad",
-                    r"\mathbf A_{k_2}^T=\big[\,\mathbf 1_{\Gamma_1}\;\;\mathbf B_{k_2}\big]", font_size=42).shift(UP * 1.6)
-        lab = VGroup(Text("force balance (3)", font_size=22, color=GOOD), Text("moment balance (3)", font_size=22, color=ACCENT))
-        lab.arrange(RIGHT, buff=0.8).next_to(c, DOWN)
-        self.beat("mom3", Write(title), Write(c), FadeIn(lab), run_time=2.5)
+        c = MathTex(r"(\boldsymbol\Pi_{21})_{k_2}", r"\big[\,", r"\mathbf 1_{\Gamma_1}", r"\;\;",
+                    r"\mathbf B_{k_2}", r"\,\big]", r"=", r"\big[\,", r"(\mathbf 1_{\Gamma_2})_{k_2}",
+                    r"\;\;", r"\mathbf 0", r"\,\big]", font_size=46).shift(UP * 1.7)
+        for i in (2, 8):
+            c[i].set_color(GOOD)
+        for i in (4, 10):
+            c[i].set_color(ACCENT)
+        top_lab = VGroup(
+            MathTex(r"\mathbf A_{k_2}^T", font_size=30).next_to(VGroup(c[1], c[5]), UP, buff=0.15),
+            MathTex(r"\mathbf b^T", font_size=30).next_to(VGroup(c[7], c[11]), UP, buff=0.15))
+        bf = VGroup(Brace(c[2], DOWN, color=GOOD), Brace(c[8], DOWN, color=GOOD))
+        bm = VGroup(Brace(c[4], DOWN, color=ACCENT), Brace(c[10], DOWN, color=ACCENT))
+        lf = VGroup(*[Text("force\nrows 1-3", font_size=18, color=GOOD, line_spacing=0.8).next_to(br, DOWN, buff=0.08)
+                      for br in bf])
+        lm = VGroup(*[Text("moment\nrows 4-6", font_size=18, color=ACCENT, line_spacing=0.8).next_to(br, DOWN, buff=0.08)
+                      .shift(DOWN * 0.55) for br in bm])
+        tf, tm = VGroup(), VGroup()
+        lab = VGroup(top_lab, bf, bm, lf, lm, tf, tm)
+        self.beat("mom3", Write(title), Write(c), FadeIn(top_lab), GrowFromCenter(bf), GrowFromCenter(bm),
+                  FadeIn(lf), FadeIn(lm), Create(tf), Create(tm), run_time=3)
         # geometric projection picture
-        plane = Line(LEFT * 4 + DOWN * 1.8, RIGHT * 1 + DOWN * 0.2, color=GOOD, stroke_width=5)
+        plane = Line(LEFT * 4 + DOWN * 2.4, RIGHT * 1 + DOWN * 0.8, color=GOOD, stroke_width=5)
         plab = Text("rows satisfying the constraints", font_size=22, color=GOOD).next_to(plane, DOWN, buff=0.15).shift(LEFT * 0.3)
-        p = Dot([-1.2, -0.1, 0], color=MASTER, radius=0.1)
+        p = Dot([-1.2, -0.75, 0], color=MASTER, radius=0.1)
         d = plane.get_unit_vector()
         a = plane.get_start()
         v = p.get_center() - a
@@ -225,7 +240,21 @@ class Explainer(Scene):
                     r"(\mathbf A_{k_2}\mathbf A_{k_2}^T)^{-1}\big(\mathbf b-\mathbf A_{k_2}(\boldsymbol\Pi_{21})_{k_2}^T\big)",
                     font_size=36).to_edge(DOWN, buff=0.5)
         bx = SurroundingRectangle(e, color=ACCENT, buff=0.15)
-        self.beat("mom5", Write(e), Create(bx), run_time=3)
+        A = Matrix([[r"\mathbf 1_{\Gamma_1}^T"], [r"\mathbf B_{k_2}^T"]], element_to_mobject_config={"font_size": 32},
+                   v_buff=0.7, bracket_h_buff=0.15)
+        bv = Matrix([[r"(\mathbf 1_{\Gamma_2})_{k_2}^T"], [r"\mathbf 0"]], element_to_mobject_config={"font_size": 32},
+                    v_buff=0.7, bracket_h_buff=0.15)
+        for M_ in (A, bv):
+            M_.get_rows()[0].set_color(GOOD); M_.get_rows()[1].set_color(ACCENT)
+        lA = MathTex(r"\mathbf A_{k_2}=", font_size=34).next_to(A, LEFT, buff=0.1)
+        lb = MathTex(r"\mathbf b=", font_size=34).next_to(bv, LEFT, buff=0.1)
+        rows = VGroup(Text("rows 1-3", font_size=18, color=GOOD), Text("rows 4-6", font_size=18, color=ACCENT))
+        defs = VGroup(VGroup(lA, A), VGroup(lb, bv)).arrange(RIGHT, buff=0.5)
+        defs.scale(0.8).move_to([3.2, -1.1, 0])
+        rows[0].next_to(defs, RIGHT, buff=0.15).match_y(A.get_rows()[0])
+        rows[1].next_to(defs, RIGHT, buff=0.15).match_y(A.get_rows()[1])
+        self.play(FadeOut(lf), FadeOut(lm), FadeOut(plab), run_time=0.4)
+        self.beat("mom5", Write(e), Create(bx), FadeIn(defs), FadeIn(rows), run_time=3)
         self.clear_all()
 
     # ------------------------------------------------------------------
