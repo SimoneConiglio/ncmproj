@@ -29,8 +29,39 @@ class Subdomain:
         return (3 * self.iface_nodes[:, None] + np.arange(3)).ravel()
 
 
+def tie_operators(master, slave, Pi, Q=None):
+    """Kinematic map ``T`` (u = T q) and test map ``L`` (``L = T`` for
+    elimination methods, slave block ``Q^T`` for Internodes).
+
+    Returns ``(T, L, indep)`` with ``indep`` the global DOFs kept in ``q``
+    (global numbering: master DOFs first, then slave DOFs).
+    """
+    nm, ns = master.ndof, slave.ndof
+    s_if = nm + slave.iface_dofs
+    m_if = master.iface_dofs
+    fixed = np.r_[master.fixed, nm + slave.fixed].astype(int)
+    indep = np.setdiff1d(np.arange(nm + ns), np.r_[s_if, fixed])
+    col = -np.ones(nm + ns, int); col[indep] = np.arange(len(indep))
+
+    def build(block):
+        T = lil_matrix((nm + ns, len(indep)))
+        T[indep, np.arange(len(indep))] = 1.0
+        B = lil_matrix((nm + ns, len(indep)))
+        rows, cols = np.nonzero(block)
+        B[s_if[rows], col[m_if[cols]]] = block[rows, cols]
+        return T.tocsr() + B.tocsr()
+
+    T = build(np.asarray(Pi))
+    L = T if Q is None else build(np.asarray(Q).T)
+    return T, L, indep
+
+
+def block_diag2(A, B):
+    return bmat([[A, None], [None, B]]).tocsr()
+
+
 def solve_tied(master, slave, Pi, Q=None):
-    """Solve the tied problem.
+    """Solve the static tied problem.
 
     Parameters
     ----------
@@ -42,30 +73,12 @@ def solve_tied(master, slave, Pi, Q=None):
 
     Returns ``(u_master, u_slave)`` full displacement vectors.
     """
-    nm, ns = master.ndof, slave.ndof
-    K = bmat([[master.K, None], [None, slave.K]]).tocsr()
+    K = block_diag2(master.K, slave.K)
     f = np.r_[master.f, slave.f]
-    s_if = nm + slave.iface_dofs
-    m_if = master.iface_dofs
-    fixed = np.r_[master.fixed, nm + slave.fixed].astype(int)
-    indep = np.setdiff1d(np.arange(nm + ns), np.r_[s_if, fixed])
-    col = -np.ones(nm + ns, int); col[indep] = np.arange(len(indep))
-
-    def build(block):
-        T = lil_matrix((nm + ns, len(indep)))
-        T[indep, np.arange(len(indep))] = 1.0
-        T = T.tocsr()
-        B = lil_matrix((nm + ns, len(indep)))
-        rows, cols = np.nonzero(block)
-        B[s_if[rows], col[m_if[cols]]] = block[rows, cols]
-        return T + B.tocsr()
-
-    T = build(np.asarray(Pi))
-    L = T if Q is None else build(np.asarray(Q).T)
-    Kr = (L.T @ K @ T).tocsc()
-    q = spsolve(Kr, L.T @ f)
+    T, L, _ = tie_operators(master, slave, Pi, Q)
+    q = spsolve((L.T @ K @ T).tocsc(), L.T @ f)
     u = T @ q
-    return u[:nm], u[nm:]
+    return u[:master.ndof], u[master.ndof:]
 
 
 def interface_residual(sub, u):

@@ -91,3 +91,34 @@ def test_config2_different_boundaries(n, master):
 def test_config2_conforming_reference_is_exact():
     r, _, _ = run("ESF", 8, "1", "bending-traction", False, small2)
     assert r["E_d"] < 1e-8 and r["E_M"] < 1e-8
+
+
+from ncmproj.moment_correction import kinematic_correction, reproduction_error
+
+
+@pytest.mark.parametrize("level,kinds", [("rigid", ["rigid"]), ("affine", ["rigid", "affine"])])
+def test_kinematic_correction_reproduces_fields(pair, level, kinds):
+    S1, S2 = surf(4), surf(10)       # coarse master, fine slave
+    P = kinematic_correction(expand(rbf(S2, S1)), S1.x, S2.x, level)
+    for k in kinds:
+        assert reproduction_error(P, S1.x, S2.x, k) < 1e-10
+    assert np.allclose(P @ np.tile([1.0, 0, 0], S1.n), np.tile([1.0, 0, 0], S2.n))
+
+
+def test_affine_includes_moment_balance():
+    S1, S2 = surf(4), surf(10)
+    P = kinematic_correction(expand(wrm(S2, S1)), S1.x, S2.x, "affine")
+    assert moment_balance_residual(P, S1.x, S2.x) < 1e-9
+
+
+@pytest.mark.parametrize("level", [None, "rigid", "affine"])
+def test_dynamic_conservation(level):
+    from ncmproj.dynamic_benchmark import dynamic_case
+    r = dynamic_case("WACA", 3, "2", level, small, t_end=5e-5, nsteps=50)
+    assert r["dE"] < 1e-6 and r["dP"] < 1e-6          # any elimination operator
+    if level:
+        assert r["dH"] < 1e-6 and r["Ek_rigid"] < 1e-10
+    else:
+        assert r["dH"] > 1e-3
+    if level == "affine":
+        assert r["Ek_affine"] < 1e-10

@@ -1,0 +1,26 @@
+ n M method                         Ek_rigid  Ek_affine         dE         dP         dH
+----------------------------------------------------------------------------------------
+ 5 2 RL-RBF                         7.45e-03   6.63e-03   1.47e-09   7.41e-10   1.44e+02
+ 5 2 RL-RBF (corrected)             0.00e+00   1.61e-03   1.74e-09   1.06e-09   1.27e-09
+ 5 2 RL-RBF (affine corr.)          0.00e+00   0.00e+00   2.02e-09   8.23e-10   7.76e-10
+ 5 2 WRM/Mortar                     2.76e-04   6.83e-04   1.70e-09   9.77e-10   1.13e+01
+ 5 2 WRM/Mortar (corrected)         0.00e+00   2.53e-04   2.21e-09   1.12e-09   4.41e-10
+ 5 2 WRM/Mortar (affine corr.)      0.00e+00   0.00e+00   1.74e-09   1.13e-09   1.00e-09
+ 5 2 Internodes                     7.45e-03   6.63e-03   5.45e+23   2.20e+04   1.07e+13
+ 5 2 Internodes (corrected)         7.45e-03   6.63e-03   2.90e+02   1.12e-09   8.74e-10
+ 5 2 Internodes (affine corr.)      7.45e-03   6.63e-03   2.85e+02   8.77e-10   5.96e-10
+ 5 2 WACA                           2.66e-02   2.47e-02   9.26e-10   4.83e-10   2.20e+02
+ 5 2 WACA (corrected)               1.50e-14   6.20e-03   1.38e-09   1.02e-09   3.44e-10
+ 5 2 WACA (affine corr.)            0.00e+00   0.00e+00   1.59e-09   7.72e-10   1.87e-10
+ 5 1 RL-RBF                         0.00e+00   0.00e+00   1.61e-09   1.15e-09   1.53e-09
+ 5 1 RL-RBF (corrected)             0.00e+00   0.00e+00   2.13e-09   1.14e-09   1.50e-09
+ 5 1 RL-RBF (affine corr.)          0.00e+00   0.00e+00   1.61e-09   1.11e-09   1.49e-09
+ 5 1 WRM/Mortar                     9.67e-07   3.58e-04   2.01e-09   1.17e-09   2.89e-02
+ 5 1 WRM/Mortar (corrected)         0.00e+00   7.34e-05   2.08e-09   1.13e-09   1.51e-09
+ 5 1 WRM/Mortar (affine corr.)      0.00e+00   0.00e+00   1.56e-09   1.14e-09   1.35e-09
+ 5 1 Internodes                     0.00e+00   0.00e+00   3.04e-01   1.25e-01   2.94e-01
+ 5 1 Internodes (corrected)         0.00e+00   0.00e+00   2.30e-01   1.08e-09   1.58e-09
+ 5 1 Internodes (affine corr.)      0.00e+00   0.00e+00   1.49e-01   1.47e-09   2.33e-09
+ 5 1 WACA                           2.99e-02   2.77e-02   9.41e-10   5.09e-10   1.95e+02
+ 5 1 WACA (corrected)               0.00e+00   6.88e-03   1.52e-09   1.18e-09   1.64e-09
+ 5 1 WACA (affine corr.)            0.00e+00   0.00e+00   1.82e-09   1.41e-09   2.26e-09

@@ -29,7 +29,7 @@ import numpy as np
 from . import fem, metrics
 from .coupling import Subdomain, interface_residual, solve_tied
 from .interface import Surface
-from .moment_correction import moment_correction
+from .moment_correction import kinematic_correction
 from .operators import esf, expand, internodes_q, rbf, waca, wrm
 
 METHODS = ("RL-RBF", "WRM/Mortar", "Internodes", "WACA")
@@ -94,8 +94,35 @@ def node_operator(method, slave, master):
     raise ValueError(method)
 
 
+def _level(corrected):
+    """False/None -> None, True -> 'rigid', or 'rigid'/'affine'."""
+    if corrected is True:
+        return "rigid"
+    return corrected or None
+
+
+LABEL = {None: "", "rigid": " (corrected)", "affine": " (affine corr.)"}
+
+
+def tie(method, S1, S2, a1, a2, master, corrected):
+    """Interface operators for a method. Returns (Pi, Q) at DOF level,
+    Pi mapping master -> slave active interface DOFs."""
+    level = _level(corrected)
+    (Ss, Sm, As, Am) = (S2, S1, a2, a1) if master == "1" else (S1, S2, a1, a2)
+    Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
+    Q = None
+    if method == "Internodes":
+        Q = expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)])
+        if level:
+            Q = kinematic_correction(Q.T, Sm.x[Am], Ss.x[As], level).T
+    elif level:
+        Pi = kinematic_correction(Pi, Sm.x[Am], Ss.x[As], level)
+    return Pi, Q
+
+
 def run(method, n, master="1", load="pure traction", corrected=False, cfg=CONFIG1):
-    """Solve one case. Returns (dict of results, upper displacement, Γ1 u)."""
+    """Solve one case. ``corrected``: False, True/'rigid' or 'affine'.
+    Returns (dict of results, upper displacement, Γ1 u)."""
     m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
     m_lo, K_lo, S2 = _domain(cfg, "lower", n)
     tol = 0.25 * min(S1.element_size(), S2.element_size())
@@ -108,15 +135,8 @@ def run(method, n, master="1", load="pure traction", corrected=False, cfg=CONFIG
     lo = Subdomain(K_lo, np.zeros(m_lo.ndof), S2.global_nodes[a2], fixed)
 
     t0 = time.perf_counter()
-    (Ms, Mm, Ss, Sm, As, Am) = (lo, up, S2, S1, a2, a1) if master == "1" else (up, lo, S1, S2, a1, a2)
-    Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
-    Q = None
-    if method == "Internodes":
-        Q = expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)])
-        if corrected:
-            Q = moment_correction(Q.T, Sm.x[Am], Ss.x[As]).T
-    elif corrected:
-        Pi = moment_correction(Pi, Sm.x[Am], Ss.x[As])
+    (Ms, Mm) = (lo, up) if master == "1" else (up, lo)
+    Pi, Q = tie(method, S1, S2, a1, a2, master, corrected)
     t_op = time.perf_counter() - t0
     u_m, u_s = solve_tied(Mm, Ms, Pi, Q)
     t_tot = time.perf_counter() - t0
@@ -129,7 +149,7 @@ def run(method, n, master="1", load="pure traction", corrected=False, cfg=CONFIG
     else:
         pi12, pi21 = Pi, expand(restrict(node_operator(method, S2, S1), a2, a1))
     res = dict(
-        config=cfg.name, method=method + (" (corrected)" if corrected else ""), n=n,
+        config=cfg.name, method=method + LABEL[_level(corrected)], n=n,
         master=master, load=load,
         E_R=metrics.resultant_error(r1, r2),
         E_M=metrics.moment_error(r1, S1.x[a1], r2, S2.x[a2]),
@@ -162,7 +182,7 @@ def reference(load, cfg=CONFIG1):
 
 
 def benchmark(ns=None, methods=METHODS, masters=("1", "2"),
-              loads=tuple(LOADS), cfg=CONFIG1):
+              loads=tuple(LOADS), cfg=CONFIG1, corrections=(None, "rigid", "affine")):
     ns = cfg.n_values if ns is None else ns
     rows = []
     m_up = _domain(cfg, "upper", cfg.n_upper)[0]
@@ -171,7 +191,7 @@ def benchmark(ns=None, methods=METHODS, masters=("1", "2"),
         for n in ns:
             for master in masters:
                 for method in methods:
-                    for corr in (False, True):
+                    for corr in corrections:
                         res, u_up, g1 = run(method, n, master, load, corr, cfg)
                         vm = fem.von_mises(fem.gauss_stresses(m_up, u_up, cfg.E, cfg.nu))
                         res["E_U"] = metrics.displacement_error(g1, g_ref)
@@ -211,6 +231,8 @@ def main(argv=None):
     p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
     p.add_argument("--masters", nargs="+", default=["1", "2"], choices=["1", "2"])
     p.add_argument("--loads", nargs="+", default=list(LOADS), choices=list(LOADS))
+    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine"],
+                   choices=["none", "rigid", "affine"])
     p.add_argument("--flat", action="store_true", help="flat interface instead of spherical")
     p.add_argument("--csv", help="write all results to this CSV file")
     a = p.parse_args(argv)
@@ -218,7 +240,8 @@ def main(argv=None):
     cfg = CONFIGS[a.config]
     if a.flat:
         cfg = replace(cfg, radius=float("inf"))
-    rows = benchmark(a.n, a.methods, a.masters, a.loads, cfg)
+    corr = tuple(None if c == "none" else c for c in a.corrections)
+    rows = benchmark(a.n, a.methods, a.masters, a.loads, cfg, corr)
     print(format_table(rows)); print(); print(summary(rows))
     if a.csv:
         import csv

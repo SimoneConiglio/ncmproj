@@ -22,6 +22,7 @@ proposed in the paper, solves the coupled problem, and evaluates the paper's err
 | Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `operators.internodes_q` |
 | **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `operators.waca` |
 | **A priori moment correction** (eq. 70–77) | `moment_correction.moment_correction` |
+| Extension: affine (kinematic patch test) correction, dynamics | `moment_correction.kinematic_correction`, `dynamics`, `dynamic_benchmark` |
 | Reduced systems (eq. 23, 61, 69) | `coupling.solve_tied` |
 | Error measures E_R, E_M, E_c, E_d, E_U, E_S, E_σ (eq. 78–83) | `metrics` |
 | Hex8 linear elasticity, configurations (1) and (2) (section 4) | `fem`, `benchmark` |
@@ -105,6 +106,56 @@ elements straddle the edge of the upper footprint. Eliminating the nodes outside
 intersection then leaves a rim of Γ1 untied, and errors grow by an order of magnitude
 (`results/*config2_unaligned*`, m = 10 and 14). For this reason m = 8, 12, 16 is the default.
 Run any m with `--n`.
+
+## Extension: dynamics and a priori conservation of kinetic energy
+
+The paper's conclusion leaves dynamics as future work. This section answers that
+perspective. In free vibration the tied system is `LᵀMT q̈ + LᵀKT q = 0` with `u = T q`;
+for elimination methods `L = T`, and for Internodes the slave block of `L` is `Qᵀ`.
+
+- **Total energy.** Every elimination operator conserves it, with or without
+  correction. Π is constant in time, so `v_Γ2 = Π v_Γ1`, and eq. (21) gives zero
+  interface power. Internodes does not conserve it, because `Q12 ≠ Π21ᵀ`.
+- **Rigid motions.** Π transmits every rigid velocity `t + ω×x` exactly if and only if
+  eq. (22) and eq. (73) hold. **The a priori moment correction is therefore the same as
+  a priori conservation of linear and angular momentum, and of rigid-body kinetic
+  energy.**
+- **Affine motions (new).** Asking that every affine field `t + G x` pass through
+  exactly gives 12 conditions per line of Π. The extra conditions are
+  `Σᵢ Π_{k2,(i,d1)} (xᵢ − x_j)_m = 0`, i.e. constant strain rates; this is a kinematic
+  patch test. They are enforced with the same closed form as eq. (77), via
+  `kinematic_correction(Pi, x_master, x_slave, level="affine")`. The rigid conditions
+  are a subset, so moment balance still holds.
+
+```bash
+python -m ncmproj.dynamic_benchmark --n 5 --csv results/dynamic_config1.csv
+```
+
+The benchmark uses the configuration (1) blocks, unconstrained (free-free), with an
+initial velocity made of a rigid motion plus a constant strain rate. It integrates
+400 trapezoidal Newmark steps over 0.2 ms. The table shows the coarse lower interface
+as master (n = 5); all values are in %.
+
+| Method | Ek rigid | Ek affine | energy drift | momentum drift | angular mom. drift |
+|---|---|---|---|---|---|
+| RL-RBF | 7.5e-3 | 6.6e-3 | 1e-9 | 1e-9 | **144** |
+| RL-RBF, rigid corr. | 0 | 1.6e-3 | 2e-9 | 1e-9 | 1e-9 |
+| RL-RBF, affine corr. | 0 | **0** | 2e-9 | 1e-9 | 8e-10 |
+| WRM/Mortar | 2.8e-4 | 6.8e-4 | 2e-9 | 1e-9 | **11** |
+| WRM/Mortar, rigid corr. | 0 | 2.5e-4 | 2e-9 | 1e-9 | 4e-10 |
+| WRM/Mortar, affine corr. | 0 | **0** | 2e-9 | 1e-9 | 1e-9 |
+| Internodes | 7.5e-3 | 6.6e-3 | **unstable** | 2e4 | 1e13 |
+| Internodes, rigid corr. (Q) | 7.5e-3 | 6.6e-3 | **290** | 1e-9 | 9e-10 |
+| WACA | 2.7e-2 | 2.5e-2 | 9e-10 | 5e-10 | **220** |
+| WACA, rigid corr. | 0 | 6.2e-3 | 1e-9 | 1e-9 | 3e-10 |
+| WACA, affine corr. | 0 | **0** | 2e-9 | 8e-10 | 2e-10 |
+
+"Ek rigid" and "Ek affine" are the a priori kinetic energy errors of the tied model for
+a rigid and an affine velocity field.
+
+In statics the affine level gives stresses similar to the rigid correction (see the
+`(affine corr.)` rows in `results/summary_config*.txt`). Its benefit is kinematic: exact
+kinetic energy and inertia for every constant-strain-rate motion of the interface.
 
 ## Differences from the paper
 

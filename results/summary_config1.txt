@@ -1,19 +1,27 @@
 median over n and master choice
 load              method                           E_R       E_M       E_c       E_d       E_U       E_S   E_sigma   t_total
 ----------------------------------------------------------------------------------------------------------------------------
-pure traction     RL-RBF                      5.73e-13  3.06e+01  5.57e-13  3.57e-02  3.54e-01  3.89e-01  7.68e+00  3.34e-01
-pure traction     RL-RBF (corrected)          3.10e-13  2.65e+01  3.11e-13  3.57e-02  3.54e-01  3.89e-01  7.68e+00  3.63e-01
-pure traction     WRM/Mortar                  4.25e-13  1.70e+01  4.31e-13  3.60e-03  3.14e-02  2.41e-02  3.36e-01  7.16e-01
-pure traction     WRM/Mortar (corrected)      7.16e-13  3.30e+01  7.12e-13  3.60e-03  3.14e-02  2.41e-02  3.36e-01  7.69e-01
-pure traction     Internodes                  7.99e-02  3.07e+01  1.32e-01  2.69e-02  5.88e-02  4.53e-02  7.47e-01  4.23e-01
-pure traction     Internodes (corrected)      4.44e-13  4.01e+01  3.73e-02  2.59e-02  8.58e-02  4.62e-02  7.50e-01  3.95e-01
-pure traction     WACA                        3.29e-13  2.83e+01  2.91e-13  4.06e-02  2.23e-01  1.91e-01  5.28e+00  3.68e-01
-pure traction     WACA (corrected)            3.52e-13  3.42e+01  3.61e-13  4.06e-02  2.23e-01  1.91e-01  5.28e+00  3.96e-01
-bending-traction  RL-RBF                      3.63e-12  1.39e-01  1.71e-12  7.36e-02  4.58e-01  3.32e+00  7.91e+01  4.14e-01
-bending-traction  RL-RBF (corrected)          6.18e-12  5.92e-12  5.05e-12  1.05e-01  1.97e-01  6.11e-01  1.21e+01  4.22e-01
-bending-traction  WRM/Mortar                  4.32e-12  4.46e-02  2.81e-12  4.38e-03  2.96e-01  8.09e-02  1.62e+00  7.17e-01
-bending-traction  WRM/Mortar (corrected)      5.38e-12  5.19e-12  4.39e-12  3.59e-02  1.74e-01  8.18e-02  1.52e+00  7.35e-01
-bending-traction  Internodes                  1.10e+00  1.49e+00  8.74e-01  1.03e-01  1.38e+00  1.51e+00  3.40e+01  3.53e-01
-bending-traction  Internodes (corrected)      3.33e-12  2.49e-12  2.49e-01  7.55e-02  3.29e-01  1.52e+00  3.41e+01  3.47e-01
-bending-traction  WACA                        3.12e-12  9.13e-01  2.52e-12  1.14e-01  1.40e+00  5.58e+00  9.50e+01  3.39e-01
-bending-traction  WACA (corrected)            4.97e-12  4.72e-12  3.95e-12  5.39e-01  1.76e-01  4.13e-01  8.61e+00  3.72e-01
+pure traction     RL-RBF                      5.73e-13  3.06e+01  5.57e-13  3.57e-02  3.54e-01  3.89e-01  7.68e+00  3.67e-01
+pure traction     RL-RBF (corrected)          3.10e-13  2.65e+01  3.11e-13  3.57e-02  3.54e-01  3.89e-01  7.68e+00  4.10e-01
+pure traction     RL-RBF (affine corr.)       6.11e-13  2.67e+01  5.38e-13  4.28e-02  4.16e-01  5.16e-01  1.26e+01  3.93e-01
+pure traction     WRM/Mortar                  4.25e-13  1.70e+01  4.31e-13  3.60e-03  3.14e-02  2.41e-02  3.36e-01  7.47e-01
+pure traction     WRM/Mortar (corrected)      7.16e-13  3.30e+01  7.12e-13  3.60e-03  3.14e-02  2.41e-02  3.36e-01  7.80e-01
+pure traction     WRM/Mortar (affine corr.)   2.39e-13  2.76e+01  2.40e-13  3.71e-02  2.71e-01  4.28e-01  9.78e+00  7.59e-01
+pure traction     Internodes                  7.99e-02  3.07e+01  1.32e-01  2.69e-02  5.88e-02  4.53e-02  7.47e-01  4.41e-01
+pure traction     Internodes (corrected)      4.44e-13  4.01e+01  3.73e-02  2.59e-02  8.58e-02  4.62e-02  7.50e-01  3.72e-01
+pure traction     Internodes (affine corr.)   3.61e-13  4.33e+01  3.07e-02  3.21e-02  3.02e-01  4.69e-01  7.88e+00  3.75e-01
+pure traction     WACA                        3.29e-13  2.83e+01  2.91e-13  4.06e-02  2.23e-01  1.91e-01  5.28e+00  4.17e-01
+pure traction     WACA (corrected)            3.52e-13  3.42e+01  3.61e-13  4.06e-02  2.23e-01  1.91e-01  5.28e+00  3.69e-01
+pure traction     WACA (affine corr.)         4.09e-13  2.96e+01  4.11e-13  2.50e-01  3.05e-01  4.35e-01  9.78e+00  4.02e-01
+bending-traction  RL-RBF                      3.63e-12  1.39e-01  1.71e-12  7.36e-02  4.58e-01  3.32e+00  7.91e+01  3.38e-01
+bending-traction  RL-RBF (corrected)          6.18e-12  5.92e-12  5.05e-12  1.05e-01  1.97e-01  6.11e-01  1.21e+01  4.15e-01
+bending-traction  RL-RBF (affine corr.)       3.90e-12  3.47e-12  2.90e-12  1.05e-01  1.95e-01  6.24e-01  1.15e+01  4.14e-01
+bending-traction  WRM/Mortar                  4.32e-12  4.46e-02  2.81e-12  4.38e-03  2.96e-01  8.09e-02  1.62e+00  7.54e-01
+bending-traction  WRM/Mortar (corrected)      5.38e-12  5.19e-12  4.39e-12  3.59e-02  1.74e-01  8.18e-02  1.52e+00  7.49e-01
+bending-traction  WRM/Mortar (affine corr.)   4.31e-12  3.82e-12  3.08e-12  3.85e-02  1.71e-01  1.98e-01  2.63e+00  7.63e-01
+bending-traction  Internodes                  1.10e+00  1.49e+00  8.74e-01  1.03e-01  1.38e+00  1.51e+00  3.40e+01  3.52e-01
+bending-traction  Internodes (corrected)      3.33e-12  2.49e-12  2.49e-01  7.55e-02  3.29e-01  1.52e+00  3.41e+01  3.57e-01
+bending-traction  Internodes (affine corr.)   3.57e-12  3.39e-12  2.53e-01  7.53e-02  3.26e-01  1.53e+00  3.39e+01  3.97e-01
+bending-traction  WACA                        3.12e-12  9.13e-01  2.52e-12  1.14e-01  1.40e+00  5.58e+00  9.50e+01  3.41e-01
+bending-traction  WACA (corrected)            4.97e-12  4.72e-12  3.95e-12  5.39e-01  1.76e-01  4.13e-01  8.61e+00  3.76e-01
+bending-traction  WACA (affine corr.)         4.15e-12  3.58e-12  2.84e-12  5.41e-01  1.75e-01  4.51e-01  9.71e+00  3.61e-01

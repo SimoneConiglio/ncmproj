@@ -110,6 +110,21 @@ def assemble_stiffness(mesh, E, nu):
     return coo_matrix((Ke.ravel(), (rows, cols)), shape=(mesh.ndof, mesh.ndof)).tocsr()
 
 
+def assemble_mass(mesh, rho):
+    """Consistent mass matrix (2x2x2 Gauss)."""
+    X = mesh.nodes[mesh.elems]
+    Me = np.zeros((len(X), 8, 8))
+    for xi in GAUSS_HEX:
+        N, dN = hex8_shape(xi)
+        detJ = np.linalg.det(np.einsum("eai,aj->eij", X, dN))
+        Me += rho * detJ[:, None, None] * np.outer(N, N)[None]
+    Me3 = np.einsum("eab,cd->eacbd", Me, np.eye(3)).reshape(len(X), 24, 24)
+    dofs = _elem_dofs(mesh)
+    rows = np.repeat(dofs, 24, axis=1).ravel()
+    cols = np.tile(dofs, (1, 24)).ravel()
+    return coo_matrix((Me3.ravel(), (rows, cols)), shape=(mesh.ndof, mesh.ndof)).tocsr()
+
+
 def gauss_stresses(mesh, u, E, nu):
     """Stress (ne*8, 6) at all Gauss points (Voigt: xx, yy, zz, xy, yz, xz)."""
     D = elasticity_matrix(E, nu)
