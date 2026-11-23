@@ -1,0 +1,31 @@
+median over n and master choice
+load              method                           E_R       E_M       E_c       E_d       E_U       E_S   E_sigma   t_total
+----------------------------------------------------------------------------------------------------------------------------
+pure traction     WRM/Mortar                  4.25e-13  1.70e+01  4.31e-13  3.60e-03  3.14e-02  2.41e-02  3.36e-01  7.07e-01
+pure traction     WRM/Mortar (corrected)      7.16e-13  3.30e+01  7.12e-13  3.60e-03  3.14e-02  2.41e-02  3.36e-01  7.74e-01
+pure traction     WRM/Mortar (rigid+static)   3.82e-13  3.07e+01  3.91e-13  4.43e-02  5.23e-02  4.75e-02  3.70e-01  3.68e+00
+pure traction     WACA                        3.29e-13  2.83e+01  2.91e-13  4.06e-02  2.23e-01  1.91e-01  5.28e+00  4.21e-01
+pure traction     WACA (corrected)            3.52e-13  3.42e+01  3.61e-13  4.06e-02  2.23e-01  1.91e-01  5.28e+00  3.96e-01
+pure traction     WACA (rigid+static)         4.11e-13  3.34e+01  4.01e-13  3.98e-02  1.99e-01  1.68e-01  5.12e+00  3.15e+00
+pure traction     LM                          3.27e-13  2.14e+01  3.02e-13  4.90e-01  2.71e-01  2.12e-01  8.47e+00  8.12e-01
+pure traction     LM (corrected)              3.85e-13  2.03e+01  3.61e-13  4.90e-01  2.71e-01  2.12e-01  8.47e+00  8.45e-01
+pure traction     LM (rigid+static)           6.08e-13  1.59e+01  5.52e-13  4.69e-01  2.62e-01  2.21e-01  8.58e+00  4.94e+00
+pure traction     WACA-LM                     5.51e-13  2.39e+01  5.62e-13  4.56e-01  2.45e-01  2.15e-01  7.36e+00  8.08e-01
+pure traction     WACA-LM (corrected)         4.11e-13  2.11e+01  3.91e-13  4.56e-01  2.45e-01  2.15e-01  7.36e+00  8.26e-01
+pure traction     WACA-LM (rigid+static)      6.24e-13  2.52e+01  6.42e-13  4.19e-01  2.32e-01  2.31e-01  7.82e+00  2.57e+00
+pure traction     CM-lumped (rigid)           5.50e-13  2.48e+01  5.22e-13  2.30e-01  2.71e-01  2.12e-01  8.47e+00  1.47e+00
+pure traction     CM-lumped (affine)          1.47e-13  1.56e+01  1.10e-13  6.48e-02  2.73e-01  4.24e-01  1.02e+01  1.84e+00
+bending-traction  WRM/Mortar                  4.32e-12  4.46e-02  2.81e-12  4.38e-03  2.96e-01  8.09e-02  1.62e+00  3.40e-01
+bending-traction  WRM/Mortar (corrected)      5.38e-12  5.19e-12  4.39e-12  3.59e-02  1.74e-01  8.18e-02  1.52e+00  3.79e-01
+bending-traction  WRM/Mortar (rigid+static)   2.15e-12  1.48e-12  1.33e-12  3.59e-02  1.74e-01  7.63e-02  1.42e+00  4.02e-01
+bending-traction  WACA                        3.12e-12  9.13e-01  2.52e-12  1.14e-01  1.40e+00  5.58e+00  9.50e+01  3.55e-01
+bending-traction  WACA (corrected)            4.97e-12  4.72e-12  3.95e-12  5.39e-01  1.76e-01  4.13e-01  8.61e+00  3.83e-01
+bending-traction  WACA (rigid+static)         7.16e-12  6.29e-12  5.08e-12  5.38e-01  1.77e-01  4.14e-01  9.45e+00  3.67e-01
+bending-traction  LM                          3.47e-12  1.14e+00  2.43e-12  1.52e+00  1.82e+00  6.16e+00  1.04e+02  3.46e-01
+bending-traction  LM (corrected)              3.54e-12  3.14e-12  2.47e-12  6.42e-01  1.89e-01  4.51e-01  1.07e+01  3.81e-01
+bending-traction  LM (rigid+static)           4.72e-12  3.92e-12  3.05e-12  6.41e-01  1.89e-01  4.48e-01  1.07e+01  3.61e-01
+bending-traction  WACA-LM                     3.50e-12  9.50e-01  2.61e-12  1.42e+00  1.38e+00  5.87e+00  8.42e+01  3.50e-01
+bending-traction  WACA-LM (corrected)         5.79e-12  5.18e-12  4.52e-12  6.23e-01  1.83e-01  3.97e-01  9.21e+00  4.12e-01
+bending-traction  WACA-LM (rigid+static)      4.27e-12  3.61e-12  2.87e-12  6.23e-01  1.83e-01  3.91e-01  9.23e+00  3.46e-01
+bending-traction  CM-lumped (rigid)           5.85e-12  4.75e-12  3.84e-12  7.21e-02  1.89e-01  4.51e-01  1.07e+01  4.11e-01
+bending-traction  CM-lumped (affine)          3.52e-12  2.94e-12  2.46e-12  7.16e-02  1.85e-01  5.00e-01  1.34e+01  3.52e-01

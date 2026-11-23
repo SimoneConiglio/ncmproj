@@ -199,3 +199,21 @@ def test_constrained_mortar_benchmark_conserves():
     from ncmproj.benchmark import run
     r, _, _ = run("CM-energy", 3, "2", "bending-traction", "rigid", small)
     assert r["E_R"] < 1e-8 and r["E_M"] < 1e-8 and r["E_c"] < 1e-8
+
+
+from ncmproj.operators import lumped_mortar
+
+
+def test_from_scratch_equals_corrected_minimiser_lumped():
+    """Any H⊗I objective + rigid rows = unconstrained minimiser + moment correction."""
+    S1, S2 = surf(4), surf(10)
+    Lc = moment_correction(expand(lumped_mortar(S2, S1)), S1.x, S2.x)
+    P = constrained_mortar(S2, S1, "rigid", "energy", columns="lumped")
+    assert np.abs(P - Lc).max() < 1e-8
+
+
+def test_lumped_mortar_satisfies_constant_traction_columns():
+    S1, S2 = surf(4, radius=None), surf(10, radius=None)
+    L = lumped_mortar(S2, S1)
+    assert np.allclose(L.sum(axis=1), 1)
+    assert np.allclose(L.T @ S2.mass().sum(1), S1.mass().sum(1))

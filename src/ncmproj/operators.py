@@ -121,6 +121,14 @@ def wrm(slave, master, nsub=4):
     return solve(slave.mass(), mortar_mass(slave, master, nsub), assume_a="sym")
 
 
+def lumped_mortar(slave, master, nsub=4):
+    r"""Lumped mortar :math:`Π_{21} = S_2^{-1} M_{21}`: each slave node takes
+    the shape-function weighted average of the master field over its support
+    (row sums are 1 since :math:`M_{21} 1 = S_2 1`)."""
+    M21 = mortar_mass(slave, master, nsub)
+    return M21 / M21.sum(axis=1, keepdims=True)
+
+
 # -- proposed: WACA ----------------------------------------------------------
 def waca(base, slave, master):
     r"""Weighted Average Continuity Approach (eq. 62-66).

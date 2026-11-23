@@ -138,7 +138,7 @@ def static_residual(Pi, master, slave, act_master=None, act_slave=None):
 
 
 def constrained_mortar(slave, master, level="rigid", norm="energy", act_master=None,
-                       act_slave=None, target="nodes", nsub=4, rcond=1e-10):
+                       act_slave=None, target="nodes", nsub=4, rcond=1e-10, columns="consistent"):
     r"""Interface operator built from scratch (no base operator Π0).
 
     .. math:: \min_\Pi \|M_2\Pi - M_{21}\|_W^2 \quad\text{s.t.}\quad
@@ -160,6 +160,13 @@ def constrained_mortar(slave, master, level="rigid", norm="energy", act_master=N
     ``Π = Π_WRM - H^{-1} G`` with ``G_r = λ_r^T A_r``; since ``H = H_n ⊗ I_3``
     the multiplier system decouples per component ``d`` and has size
     ``q n_slave`` (q = 6 or 12).
+    ``columns='lumped'`` replaces ``M_2`` by the lumped ``S_2`` in the
+    objective (``min ||S_2 Π - M_21||``): the unconstrained minimiser is the
+    local lumped mortar ``S_2^{-1} M_21`` (no inverse of a consistent mass).
+
+    Note: for any objective of the form ``H ⊗ I_3`` the result equals the
+    unconstrained minimiser plus the a priori moment (or affine) correction,
+    because every row correction lies in the span of the rigid (affine) fields.
     Returns the DOF-level operator (3 n_s x 3 n_m).
     """
     from scipy.linalg import solve
@@ -169,6 +176,10 @@ def constrained_mortar(slave, master, level="rigid", norm="energy", act_master=N
     as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
     M2 = slave.mass()[np.ix_(as_, as_)]
     M21 = mortar_mass(slave, master, nsub)[np.ix_(as_, am)]
+    if columns == "lumped":
+        M2 = np.diag(M2.sum(axis=1))
+    elif columns != "consistent":
+        raise ValueError(columns)
     Pw = solve(M2, M21, assume_a="sym")
     if norm == "energy":
         Hinv = np.linalg.inv(M2)

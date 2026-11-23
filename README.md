@@ -253,6 +253,31 @@ rows plus constant-traction columns integrated on each surface's own facets. The
 common-surface variants (`+common`) give up exact moment balance about the real node
 positions and gain nothing in these benchmarks.
 
+### WACA-type operators from scratch (lumped columns)
+
+Replacing M2 with the lumped S2 in the objective, `min ‖S2 Π − M21‖`, gives as its
+unconstrained minimiser the **lumped mortar** `LM = S2⁻¹ M21`. This is local (no inverse
+of a consistent mass) and satisfies the constant-traction columns by construction
+(`LMᵀ S2 1 = M21ᵀ 1 = S1 1`). WACA built on it gives
+`WACA-LM = M2⁻¹ M21 S1⁻¹ M1`. As the equivalence above predicts, the from-scratch
+operator with rigid rows (`CM-lumped`) equals LM plus the moment correction (to 8e-10).
+
+**Negative result.** Both are worse than WACA built on RL-RBF
+(`results/patch_test_lumped.txt`, `results/summary_lumped_config*.txt`):
+
+| | Patch test, flat, n=5 | Patch test, R=25, n=8 | Config. (1) E_σ, corrected | Config. (2) E_σ, corrected |
+|---|---|---|---|---|
+| WACA (RL-RBF base) | 9.0 % | 5.9 % | 8.6 % | 20.1 % |
+| LM | 11.3 % | 11.6 % | 10.7 % | 33.1 % |
+| WACA-LM | 10.8 % | 12.5 % | 9.2 % | 28.6 % |
+| WRM/Mortar | 2e-10 | 0.11 % | 1.5 % | 27.8 % |
+
+LM transfers constant tractions exactly but does not reproduce linear displacements. The
+weighted average of a linear field over a node's support equals the field at the
+support's centroid, not at the node, so the kinematic half of the patch test fails. It
+also needs M21 (mesh intersections), which removes WACA's main advantage. **WACA on
+RL-RBF, with the moment correction, remains the best cheap option.**
+
 ## Differences from the paper
 
 - **Geometry and material.** The paper gives no dimensions or material, so these are

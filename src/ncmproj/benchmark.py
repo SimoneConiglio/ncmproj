@@ -31,11 +31,11 @@ from .coupling import Subdomain, interface_residual, solve_tied
 from .interface import Surface
 from .moment_correction import kinematic_correction
 from .patch_correction import constrained_mortar, patch_correction
-from .operators import esf, expand, internodes_q, rbf, waca, wrm
+from .operators import esf, expand, internodes_q, lumped_mortar, rbf, waca, wrm
 
-METHODS = ("RL-RBF", "WRM/Mortar", "Internodes", "WACA")
+METHODS = ("RL-RBF", "WRM/Mortar", "Internodes", "WACA", "LM", "WACA-LM")
 # operators built from scratch: min ||M2 Pi - M21||_W s.t. rigid/affine rows
-SCRATCH = {"CM-energy": "energy", "CM-L2": "l2"}
+SCRATCH = {"CM-energy": "energy", "CM-L2": "l2", "CM-lumped": "energy"}
 SCRATCH_LEVELS = ("rigid", "affine")
 LOADS = {"pure traction": (0.0, 0.0, 30.25), "bending-traction": (30.25, 0.0, 30.25)}
 
@@ -95,6 +95,10 @@ def node_operator(method, slave, master):
         return waca(rbf(slave, master), slave, master)
     if method == "ESF":
         return esf(slave, master)
+    if method == "LM":
+        return lumped_mortar(slave, master)
+    if method == "WACA-LM":
+        return waca(lumped_mortar(slave, master), slave, master)
     if method in SCRATCH:          # base interpolation used for the reverse map (E_d)
         return wrm(slave, master)
     raise ValueError(method)
@@ -136,7 +140,8 @@ def tie(method, S1, S2, a1, a2, master, corrected):
         return kinematic_correction(P, Sm.x[Am], Ss.x[As], level)
 
     if method in SCRATCH:
-        Pi = constrained_mortar(Ss, Sm, level or "rigid", SCRATCH[method], Am, As)
+        Pi = constrained_mortar(Ss, Sm, level or "rigid", SCRATCH[method], Am, As,
+                                columns="lumped" if method == "CM-lumped" else "consistent")
         _TIE_CACHE[key] = (Pi, None)
         return Pi, None
     Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
