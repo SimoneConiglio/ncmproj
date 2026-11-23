@@ -22,6 +22,7 @@ proposed in the paper, solves the coupled problem, and evaluates the paper's err
 | Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `operators.internodes_q` |
 | **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `operators.waca` |
 | **A priori moment correction** (eq. 70–77) | `moment_correction.moment_correction` |
+| Extension: from-scratch constrained mortar | `patch_correction.constrained_mortar` (`CM-energy`, `CM-L2`) |
 | Extension: two-sided patch-test correction | `patch_correction.patch_correction`, `benchmark.patch_test` |
 | Extension: affine (kinematic patch test) correction, dynamics | `moment_correction.kinematic_correction`, `dynamics`, `dynamic_benchmark` |
 | Reduced systems (eq. 23, 61, 69) | `coupling.solve_tied` |
@@ -215,6 +216,42 @@ column, coarse master, n = 5. Values are the maximum stress error over all Gauss
 - **WACA:** almost unchanged, since its error is dominated by curvature.
 - **Configuration (2):** the levels barely differ, because the lower plate's own
   discretisation error dominates (`results/summary_config2.txt`).
+
+## Extension: operators from scratch (constrained mortar)
+
+Instead of staying close to a base operator, build Π from scratch by minimising the
+violation of static consistency for **every** traction in the slave space, integrated on
+the common surface as in WRM, with the kinematic rows as hard constraints:
+
+    min_Π ‖M2 Π − M21‖²_W   s.t.   (Π)_k2 A_k2ᵀ = b_k2ᵀ  for every slave row
+
+Two norms are available: `W = M2⁻¹` (energy, `CM-energy`) and `W = I` (`CM-L2`).
+Use `constrained_mortar(slave, master, level, norm)`. Both norms have WRM as their
+unconstrained minimiser. The multiplier system decouples per displacement component
+and has size q·n_slave.
+
+**Result: this is exactly the moment-corrected WRM, and it doesn't depend on the norm.**
+For every slave row, the correction directions `A_jᵀ` span the same space: the rigid
+fields `{1, x × e}` on the master (or the affine fields, for the affine level), whatever
+the slave node j. For any objective of the form `H ⊗ I`, stationarity keeps each row's
+change in that shared space, and the constraints then fix it uniquely. So:
+- the paper's a priori moment correction, applied to WRM, *is* the optimal
+  moment-conserving mortar operator;
+- the choice of norm is immaterial (‖CM − corrected WRM‖ = 0 to round-off).
+
+Benchmark checks:
+- **Flat interface:** the from-scratch operator equals WRM.
+- **Curved interface, rigid rows:** it matches WRM on the constant-stress patch test
+  (1.6 % at R = 25, 0.37 % at R = 100) while balancing moments exactly. Configuration
+  (1), bending: E_M = 5e-12, E_S = 0.082 %, E_σ = 1.52 %, the same as corrected WRM.
+- **Curved interface, affine rows:** harmful (patch test 29 %). On a curved surface a 3D
+  affine field is quadratic in the surface coordinates, so bilinear elements can't
+  reproduce it without distortion.
+
+Overall, the best stresses come from WRM with `rigid+static` (E_σ = 1.42 %), i.e. moment
+rows plus constant-traction columns integrated on each surface's own facets. The
+common-surface variants (`+common`) give up exact moment balance about the real node
+positions and gain nothing in these benchmarks.
 
 ## Differences from the paper
 

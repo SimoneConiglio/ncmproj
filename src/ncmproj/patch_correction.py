@@ -135,3 +135,57 @@ def static_residual(Pi, master, slave, act_master=None, act_slave=None):
     F1 = master.traction_forces()[np.repeat(am, 3)]
     F2 = slave.traction_forces()[np.repeat(as_, 3)]
     return np.abs(Pi.T @ F2 - F1).max() / np.abs(F1).max()
+
+
+def constrained_mortar(slave, master, level="rigid", norm="energy", act_master=None,
+                       act_slave=None, target="nodes", nsub=4, rcond=1e-10):
+    r"""Interface operator built from scratch (no base operator Π0).
+
+    .. math:: \min_\Pi \|M_2\Pi - M_{21}\|_W^2 \quad\text{s.t.}\quad
+              (\Pi)_{k_2} A_{k_2}^T = b_{k_2}^T\ \ \forall k_2
+
+    * columns: static consistency for **every** traction in the slave
+      shape-function space, integrated on the common surface Γ2ʰ (as WRM);
+      it is the objective, so its violation is minimised, never conflicting;
+    * rows (hard): rigid motions (``level='rigid'``: resultant + moment balance,
+      eq. 22 and 73, about the real node positions) or affine fields
+      (``level='affine'``).
+    * ``norm='energy'``: ``W = M_2^{-1}``  (constrained L2 projection),
+      ``norm='l2'``:     ``W = I``.
+
+    Both norms have the WRM operator ``M_2^{-1} M_{21}`` as unconstrained
+    minimiser, so on interfaces where WRM already satisfies the rows the
+    result is WRM.  Writing ``J = tr(Π^T H Π) - 2 tr(Π^T R)`` with
+    ``H = M_2`` (energy) or ``M_2^2`` (l2), stationarity gives
+    ``Π = Π_WRM - H^{-1} G`` with ``G_r = λ_r^T A_r``; since ``H = H_n ⊗ I_3``
+    the multiplier system decouples per component ``d`` and has size
+    ``q n_slave`` (q = 6 or 12).
+    Returns the DOF-level operator (3 n_s x 3 n_m).
+    """
+    from scipy.linalg import solve
+    from .operators import expand, mortar_mass
+
+    am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
+    as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
+    M2 = slave.mass()[np.ix_(as_, as_)]
+    M21 = mortar_mass(slave, master, nsub)[np.ix_(as_, am)]
+    Pw = solve(M2, M21, assume_a="sym")
+    if norm == "energy":
+        Hinv = np.linalg.inv(M2)
+    elif norm == "l2":
+        Hinv = np.linalg.inv(M2 @ M2)
+    else:
+        raise ValueError(norm)
+    xm = master.x[am]
+    xs = (projected_slave_nodes(master, slave) if target == "projected" else slave.x)[as_]
+    L = np.ptp(xm, axis=0).max() or 1.0
+    q = 12 if level == "affine" else 6
+    A = np.stack([_row_matrix(xm, xj, level, L) for xj in xs])          # (n2, q, N1)
+    n2 = len(xs)
+    K = np.einsum("jk,jqn,kpn->jqkp", Hinv, A, A).reshape(n2 * q, n2 * q)
+    P0 = expand(Pw)                                                      # (N2, N1)
+    b = np.zeros((q, 3)); b[:3] = np.eye(3)
+    rhs = np.einsum("jqn,jdn->jqd", A, P0.reshape(n2, 3, -1)) - b[None]  # (n2, q, 3)
+    lam = np.linalg.lstsq(K, rhs.reshape(n2 * q, 3), rcond=rcond)[0].reshape(n2, q, 3)
+    G = np.einsum("jqd,jqn->jdn", lam, A).reshape(3 * n2, -1)            # rows (j,d)
+    return P0 - np.kron(Hinv, np.eye(3)) @ G

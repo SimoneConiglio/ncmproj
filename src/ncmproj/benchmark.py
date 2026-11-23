@@ -30,10 +30,13 @@ from . import fem, metrics
 from .coupling import Subdomain, interface_residual, solve_tied
 from .interface import Surface
 from .moment_correction import kinematic_correction
-from .patch_correction import patch_correction
+from .patch_correction import constrained_mortar, patch_correction
 from .operators import esf, expand, internodes_q, rbf, waca, wrm
 
 METHODS = ("RL-RBF", "WRM/Mortar", "Internodes", "WACA")
+# operators built from scratch: min ||M2 Pi - M21||_W s.t. rigid/affine rows
+SCRATCH = {"CM-energy": "energy", "CM-L2": "l2"}
+SCRATCH_LEVELS = ("rigid", "affine")
 LOADS = {"pure traction": (0.0, 0.0, 30.25), "bending-traction": (30.25, 0.0, 30.25)}
 
 
@@ -92,6 +95,8 @@ def node_operator(method, slave, master):
         return waca(rbf(slave, master), slave, master)
     if method == "ESF":
         return esf(slave, master)
+    if method in SCRATCH:          # base interpolation used for the reverse map (E_d)
+        return wrm(slave, master)
     raise ValueError(method)
 
 
@@ -130,6 +135,10 @@ def tie(method, S1, S2, a1, a2, master, corrected):
             return patch_correction(P, Sm, Ss, lv, Am, As, static=st, target=tg)
         return kinematic_correction(P, Sm.x[Am], Ss.x[As], level)
 
+    if method in SCRATCH:
+        Pi = constrained_mortar(Ss, Sm, level or "rigid", SCRATCH[method], Am, As)
+        _TIE_CACHE[key] = (Pi, None)
+        return Pi, None
     Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
     Q = None
     if method == "Internodes":
@@ -197,7 +206,7 @@ def run(method, n, master="1", load="pure traction", corrected=False, cfg=CONFIG
     else:
         pi12, pi21 = Pi, expand(restrict(node_operator(method, S2, S1), a2, a1))
     res = dict(
-        config=cfg.name, method=method + LABEL[_level(corrected)], n=n,
+        config=cfg.name, method=method + (f" ({_level(corrected) or 'rigid'})" if method in SCRATCH else LABEL[_level(corrected)]), n=n,
         master=master, load=load,
         E_R=metrics.resultant_error(r1, r2),
         E_M=metrics.moment_error(r1, S1.x[a1], r2, S2.x[a2]),
@@ -239,7 +248,7 @@ def benchmark(ns=None, methods=METHODS, masters=("1", "2"),
         for n in ns:
             for master in masters:
                 for method in methods:
-                    for corr in corrections:
+                    for corr in (SCRATCH_LEVELS if method in SCRATCH else corrections):
                         res, u_up, g1 = run(method, n, master, load, corr, cfg)
                         vm = fem.von_mises(fem.gauss_stresses(m_up, u_up, cfg.E, cfg.nu))
                         res["E_U"] = metrics.displacement_error(g1, g_ref)
@@ -276,7 +285,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", choices=["1", "2"], default="1")
     p.add_argument("--n", type=int, nargs="+", help="lower mesh sizes (default: config values)")
-    p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
+    p.add_argument("--methods", nargs="+", default=list(METHODS) + list(SCRATCH),
+                   choices=list(METHODS) + list(SCRATCH))
     p.add_argument("--masters", nargs="+", default=["1", "2"], choices=["1", "2"])
     p.add_argument("--loads", nargs="+", default=list(LOADS), choices=list(LOADS))
     p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common"],

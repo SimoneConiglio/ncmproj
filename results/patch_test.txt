@@ -12,3 +12,12 @@ curved R=100   RL-RBF            1.47e+01       1.47e+01       2.98e+01       3.
 curved R=100   WRM/Mortar        3.70e-01       3.70e-01       2.92e+01       2.15e+00       2.92e+01       3.70e-01       3.69e-01
 curved R=100   Internodes        1.25e+02       7.79e+00       3.28e+01       7.81e+00       3.27e+01       7.75e+00       3.09e-02
 curved R=100   WACA              8.56e+00       8.56e+00       2.78e+01       7.91e+00       2.93e+01       8.67e+00       3.76e-01
+
+From-scratch operators: min ||M2 Pi - M21||_W s.t. rows
+interface      method               rigid         affine
+flat           CM-energy         1.96e-10       2.00e-10
+flat           CM-L2             1.95e-10       1.99e-10
+curved R=25    CM-energy         1.60e+00       2.91e+01
+curved R=25    CM-L2             1.60e+00       2.91e+01
+curved R=100   CM-energy         3.70e-01       2.92e+01
+curved R=100   CM-L2             3.70e-01       2.92e+01

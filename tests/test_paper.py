@@ -174,3 +174,28 @@ def test_common_levels_balance_force_and_work():
     # force and work exact; moments balanced about the projected points P x_j,
     # so the moment error about the real node positions is small but not zero
     assert r["E_R"] < 1e-8 and r["E_c"] < 1e-8 and 1e-6 < r["E_M"] < 1.0
+
+
+from ncmproj.patch_correction import constrained_mortar
+
+
+@pytest.mark.parametrize("norm", ["energy", "l2"])
+def test_constrained_mortar_is_wrm_on_flat(norm):
+    S1, S2 = surf(4, radius=None), surf(10, radius=None)
+    P = constrained_mortar(S2, S1, "rigid", norm)
+    assert np.allclose(P, expand(wrm(S2, S1)), atol=1e-10)
+
+
+@pytest.mark.parametrize("norm", ["energy", "l2"])
+@pytest.mark.parametrize("level", ["rigid", "affine"])
+def test_constrained_mortar_rows_exact_on_curved(norm, level):
+    S1, S2 = surf(4), surf(10)
+    P = constrained_mortar(S2, S1, level, norm)
+    assert moment_balance_residual(P, S1.x, S2.x) < 1e-8
+    assert reproduction_error(P, S1.x, S2.x, level) < 1e-8
+
+
+def test_constrained_mortar_benchmark_conserves():
+    from ncmproj.benchmark import run
+    r, _, _ = run("CM-energy", 3, "2", "bending-traction", "rigid", small)
+    assert r["E_R"] < 1e-8 and r["E_M"] < 1e-8 and r["E_c"] < 1e-8
