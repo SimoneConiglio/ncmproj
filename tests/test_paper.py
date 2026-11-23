@@ -217,3 +217,24 @@ def test_lumped_mortar_satisfies_constant_traction_columns():
     L = lumped_mortar(S2, S1)
     assert np.allclose(L.sum(axis=1), 1)
     assert np.allclose(L.T @ S2.mass().sum(1), S1.mass().sum(1))
+
+
+from ncmproj.patch_correction import (bending_correction, equilibrated_linear_states,
+                                      stress_state_forces, two_sided_solve)
+
+
+def test_equilibrated_states_are_divergence_free():
+    sig0, S, c, L = equilibrated_linear_states(np.zeros(3), 1.0)
+    assert len(sig0) == 21
+    div = np.einsum("smdm->sd", S)          # sum_m dσ_dm/dx_m
+    assert np.abs(div).max() < 1e-12
+    assert np.allclose(S, S.transpose(0, 1, 3, 2))
+
+
+def test_bending_correction_flat_is_exact():
+    S1, S2 = surf(4, radius=None), surf(10, radius=None)
+    P = bending_correction(expand(rbf(S2, S1)), S1, S2)
+    st = equilibrated_linear_states(S1.x.mean(0), np.ptp(S1.x, axis=0).max())
+    G1, G2 = stress_state_forces(S1, st), stress_state_forces(S2, st)
+    assert np.abs(P.T @ G2 - G1).max() / np.abs(G1).max() < 1e-10
+    assert moment_balance_residual(P, S1.x, S2.x) < 1e-10

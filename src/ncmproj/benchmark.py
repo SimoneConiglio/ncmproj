@@ -30,7 +30,7 @@ from . import fem, metrics
 from .coupling import Subdomain, interface_residual, solve_tied
 from .interface import Surface
 from .moment_correction import kinematic_correction
-from .patch_correction import constrained_mortar, patch_correction
+from .patch_correction import bending_correction, constrained_mortar, patch_correction
 from .operators import esf, expand, internodes_q, lumped_mortar, rbf, waca, wrm
 
 METHODS = ("RL-RBF", "WRM/Mortar", "Internodes", "WACA", "LM", "WACA-LM")
@@ -113,8 +113,10 @@ def _level(corrected):
 
 LABEL = {None: "", "rigid": " (corrected)", "affine": " (affine corr.)",
          "rigid+static": " (rigid+static)", "affine+static": " (affine+static)",
-         "rigid+common": " (rigid+common)", "affine+common": " (affine+common)"}
-LEVELS = (None, "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common")
+         "rigid+common": " (rigid+common)", "affine+common": " (affine+common)",
+         "rigid+bending": " (rigid+bending)", "rigid+bending-common": " (rigid+bending, common)"}
+LEVELS = (None, "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common",
+          "rigid+bending", "rigid+bending-common")
 # two-sided levels: (row level, static integration, row target)
 TWO_SIDED = {"rigid+static": ("rigid", "own", "nodes"), "affine+static": ("affine", "own", "nodes"),
              "rigid+common": ("rigid", "common", "projected"),
@@ -134,6 +136,9 @@ def tie(method, S1, S2, a1, a2, master, corrected):
     def fix(P):
         if not level:
             return P
+        if level in ("rigid+bending", "rigid+bending-common"):
+            return bending_correction(P, Sm, Ss, Am, As,
+                                      static="common" if level.endswith("common") else "own")
         if level in TWO_SIDED:
             lv, st, tg = TWO_SIDED[level]
             return patch_correction(P, Sm, Ss, lv, Am, As, static=st, target=tg)
@@ -148,12 +153,52 @@ def tie(method, S1, S2, a1, a2, master, corrected):
     Q = None
     if method == "Internodes":
         Q = fix(expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)]).T).T
-        if level in TWO_SIDED:                     # kinematic rows on Pi as well
+        if level in TWO_SIDED or (level or "").startswith("rigid+bending"):   # kinematic rows on Pi as well
             Pi = kinematic_correction(Pi, Sm.x[Am], Ss.x[As], level.split("+")[0])
     else:
         Pi = fix(Pi)
     _TIE_CACHE[key] = (Pi, Q)
     return Pi, Q
+
+
+def _free_column(cfg, n, f_up_fn, f_lo_fn, method, master, corrected):
+    m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
+    m_lo, K_lo, S2 = _domain(cfg, "lower", n)
+    tol = 0.25 * min(S1.element_size(), S2.element_size())
+    a1, a2 = other_tol(S1, S2, tol), other_tol(S2, S1, tol)
+    nx = m_lo.shape[0]
+    A, B, C = 0, nx, (nx + 1) * nx          # bottom corners (-a,-a), (a,-a), (-a,a)
+    fixed = [3 * A, 3 * A + 1, 3 * A + 2, 3 * B + 1, 3 * B + 2, 3 * C + 2]
+    up = Subdomain(K_up, f_up_fn(m_up), S1.global_nodes[a1])
+    lo = Subdomain(K_lo, f_lo_fn(m_lo), S2.global_nodes[a2], fixed)
+    Pi, Q = tie(method, S1, S2, a1, a2, master, corrected)
+    (Mm, Ms) = (up, lo) if master == "1" else (lo, up)
+    u_m, u_s = solve_tied(Mm, Ms, Pi, Q)
+    u_up, u_lo = (u_m, u_s) if master == "1" else (u_s, u_m)
+    return m_up, m_lo, u_up, u_lo
+
+
+def bending_patch_test(method, n, master="2", corrected=None, cfg=CONFIG1, kappa=30.25):
+    """Pure bending sigma_zz = kappa * x / a (self-equilibrated, linear) on the
+    free column.  Hex8 cannot represent it exactly, so the upper-domain Gauss
+    point stresses are compared with the conforming tie (lower mesh n_ref).
+    Returns (max, mean) von Mises error in % of kappa."""
+    a = cfg.half_width_upper
+
+    def sig(x):
+        out = np.zeros((len(x), 3, 3)); out[:, 2, 2] = kappa * x[:, 0] / a
+        return out
+
+    fu = lambda m: fem.stress_load(m, m.face("zmax"), sig, +1.0)
+    fl = lambda m: fem.stress_load(m, m.face("zmin"), sig, -1.0)
+    m_up, _, u_up, _ = _free_column(cfg, n, fu, fl, method, master, corrected)
+    vm = fem.von_mises(fem.gauss_stresses(m_up, u_up, cfg.E, cfg.nu))
+    key = ("bend-ref", cfg, kappa)
+    if key not in _TIE_CACHE:
+        m_r, _, u_r, _ = _free_column(cfg, cfg.n_ref, fu, fl, "ESF", "1", None)
+        _TIE_CACHE[key] = fem.von_mises(fem.gauss_stresses(m_r, u_r, cfg.E, cfg.nu))
+    e = 100 * np.abs(vm - _TIE_CACHE[key]) / kappa
+    return e.max(), e.mean()
 
 
 def patch_test(method, n, master="2", corrected=None, cfg=CONFIG1, sigma_zz=30.25):
@@ -294,8 +339,8 @@ def main(argv=None):
                    choices=list(METHODS) + list(SCRATCH))
     p.add_argument("--masters", nargs="+", default=["1", "2"], choices=["1", "2"])
     p.add_argument("--loads", nargs="+", default=list(LOADS), choices=list(LOADS))
-    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common"],
-                   choices=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common"])
+    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common", "rigid+bending", "rigid+bending-common"],
+                   choices=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common", "rigid+bending", "rigid+bending-common"])
     p.add_argument("--flat", action="store_true", help="flat interface instead of spherical")
     p.add_argument("--csv", help="write all results to this CSV file")
     a = p.parse_args(argv)

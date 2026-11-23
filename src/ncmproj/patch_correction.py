@@ -200,3 +200,137 @@ def constrained_mortar(slave, master, level="rigid", norm="energy", act_master=N
     lam = np.linalg.lstsq(K, rhs.reshape(n2 * q, 3), rcond=rcond)[0].reshape(n2, q, 3)
     G = np.einsum("jqd,jqn->jdn", lam, A).reshape(3 * n2, -1)            # rows (j,d)
     return P0 - np.kron(Hinv, np.eye(3)) @ G
+
+
+# ---------------------------------------------------------------------------
+# Columns for linear, self-equilibrated stress fields ("bending" states)
+# ---------------------------------------------------------------------------
+_VOIGT = [(0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2)]
+
+
+def equilibrated_linear_states(c, L):
+    """Basis of linear symmetric stress fields with div σ = 0.
+
+    σ(x) = σ0 + Σ_m ((x - c)_m / L) S_m.  Returns ``(sig0 (ns,3,3), S (ns,3,3,3))``
+    with ``S[s, m]`` the 3x3 gradient tensor along ``x_m``; ns = 6 + 15 = 21.
+    """
+    def sym(k):
+        a, b = _VOIGT[k]; E = np.zeros((3, 3)); E[a, b] = E[b, a] = 1.0
+        return E
+    # 18 linear coefficients (m, k); divergence: sum_m S_m[d, m] = 0
+    Dv = np.zeros((3, 18))
+    for m in range(3):
+        for k in range(6):
+            E = sym(k)
+            for d in range(3):
+                Dv[d, 6 * m + k] = E[d, m]
+    _, sv, Vt = np.linalg.svd(Dv)
+    null = Vt[np.sum(sv > 1e-12):]                              # (15, 18)
+    sig0, S = [], []
+    for k in range(6):
+        sig0.append(sym(k)); S.append(np.zeros((3, 3, 3)))
+    for v in null:
+        sig0.append(np.zeros((3, 3)))
+        S.append(np.array([sum(v[6 * m + k] * sym(k) for k in range(6)) for m in range(3)]))
+    return np.array(sig0), np.array(S), np.asarray(c, float), float(L)
+
+
+def stress_state_forces(surface, states, ngauss=3):
+    """``F[3i+d, s] = ∫ N_i (σ_s(x) n)_d dΓ`` on the surface's own facets."""
+    from .interface import quad_shape
+    sig0, S, c, L = states
+    g, w = np.polynomial.legendre.leggauss(ngauss)
+    X = surface.x[surface.quads]
+    F = np.zeros((surface.n, 3, len(sig0)))
+    for a, wa in zip(g, w):
+        for b, wb in zip(g, w):
+            N, dN = quad_shape(np.array([a, b]))
+            xg = np.einsum("a,qai->qi", N, X)
+            nA = np.cross(np.einsum("qai,a->qi", X, dN[:, 0]), np.einsum("qai,a->qi", X, dN[:, 1])) * wa * wb
+            sig = sig0[None] + np.einsum("qm,smij->qsij", (xg - c) / L, S)       # (nq, ns, 3, 3)
+            t = np.einsum("qsij,qj->qsi", sig, nA)                                 # (nq, ns, 3)
+            vals = N[None, :, None, None] * t[:, None, :, :]                       # (nq, 4, ns, 3)
+            np.add.at(F, surface.quads.ravel(), vals.reshape(-1, len(sig0), 3).transpose(0, 2, 1))
+    return F.reshape(-1, len(sig0))
+
+
+def two_sided_solve(Pi0, A, F1, F2, b, rcond=1e-10):
+    """min ||Π - Π0||_F s.t. rows ``A_j Π_(j,d)^T = b[:, d]`` and columns
+    ``Π^T F2 = F1``.  Schur complement on the row multipliers (size q·N2),
+    using ``G = (F2^T F2) ⊗ I`` for the column block."""
+    n2, q, N1 = A.shape
+    N2 = 3 * n2
+    W = np.linalg.pinv(F2.T @ F2, rcond=rcond)
+    Cm = F2 @ W @ F2.T                                            # (N2, N2)
+    AA = np.einsum("jqn,kpn->jkqp", A, A)                         # (n2, n2, q, q)
+    jr = np.repeat(np.arange(n2), 3)                              # node of row r
+    K = -Cm[:, None, :, None] * AA[jr][:, jr].transpose(0, 2, 1, 3)   # (N2, q, N2, q)
+    for r in range(N2):
+        K[r, :, r, :] += AA[jr[r], jr[r]]
+    K = K.reshape(N2 * q, N2 * q)
+    dc = F1.T - F2.T @ Pi0                                        # (ns, N1)
+    Ar = A[jr]                                                    # (N2, q, N1)
+    dr = b.T[np.arange(N2) % 3] - np.einsum("rqn,rn->rq", Ar, Pi0)
+    rhs = dr - np.einsum("rqn,rn->rq", Ar, F2 @ W @ dc)
+    yr = np.linalg.lstsq(K, rhs.ravel(), rcond=rcond)[0].reshape(N2, q)
+    Y = np.einsum("rqn,rq->rn", Ar, yr)
+    yc = W @ (dc - F2.T @ Y)
+    return Pi0 + Y + F2 @ yc
+
+
+def bending_correction(Pi, master, slave, act_master=None, act_slave=None, rcond=1e-10, info=None,
+                       static="own"):
+    """Rigid rows + columns for all 21 linear self-equilibrated stress states
+    (constant + bending/torsion-like), each side integrated on its own facets.
+
+    Rigid rows and equilibrated columns are compatible (∫(σn)·(ω×x) = 0 for
+    div σ = 0); the small remaining mismatch (edge strips) is removed from the
+    master target as in :func:`patch_correction`.
+    """
+    am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
+    as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
+    xm, xs = master.x[am], slave.x[as_]
+    c = xm.mean(axis=0); L = np.ptp(xm, axis=0).max() or 1.0
+    st = equilibrated_linear_states(c, L)
+    if static == "common":
+        F2, F1 = common_state_forces(slave, master, st)
+        F1, F2 = F1[np.repeat(am, 3)], F2[np.repeat(as_, 3)]
+    else:
+        F1 = stress_state_forces(master, st)[np.repeat(am, 3)]
+        F2 = stress_state_forces(slave, st)[np.repeat(as_, 3)]
+    fs = np.abs(F1).max(); F1, F2 = F1 / fs, F2 / fs
+    B1, B2 = kinematic_basis(xm, "rigid"), kinematic_basis(xs, "rigid")
+    shift = B1 @ np.linalg.pinv(B1.T @ B1) @ (F2.T @ B2 - F1.T @ B1).T
+    if info is not None:
+        info["shift"] = float(np.abs(shift).max() / np.abs(F1).max())
+    A = np.stack([_row_matrix(xm, xj, "rigid", L) for xj in xs])
+    b = np.zeros((6, 3)); b[:3] = np.eye(3)
+    return two_sided_solve(np.asarray(Pi, float), A, F1 + shift, F2, b, rcond)
+
+
+def common_state_forces(slave, master, states, nsub=4):
+    """Forces of the stress states integrated on the common surface Γ2ʰ
+    (slave facets); master shape functions at the projected Gauss points.
+    Returns ``(F2 (3n_s, ns), F1 (3n_m, ns))``."""
+    from .interface import quad_shape
+    sig0, S, c, L = states
+    ns = len(sig0)
+    g = np.array([-1.0, 1.0]) / np.sqrt(3.0)
+    edges = np.linspace(-1, 1, nsub + 1)
+    cc = 0.5 * (edges[:-1] + edges[1:]); h = 1.0 / nsub
+    pts = np.array([[cx + h * a, cy + h * b] for cy in cc for cx in cc for b in g for a in g])
+    N2, dN2 = quad_shape(pts)
+    X = slave.x[slave.quads]
+    xg = np.einsum("ga,qai->qgi", N2, X)
+    nA = np.cross(np.einsum("ga,qai->qgi", dN2[..., 0], X), np.einsum("ga,qai->qgi", dN2[..., 1], X)) * h * h
+    sig = sig0[None, None] + np.einsum("qgm,smij->qgsij", (xg - c) / L, S)
+    t = np.einsum("qgsij,qgj->qgsi", sig, nA)                                  # (nq, ng, ns, 3)
+    e1, N1, _ = master.project(xg.reshape(-1, 3))
+    nq, ng = xg.shape[:2]
+    N1 = N1.reshape(nq, ng, 4); mn = master.quads[e1].reshape(nq, ng, 4)
+    F2 = np.zeros((slave.n, ns, 3)); F1 = np.zeros((master.n, ns, 3))
+    v2 = N2[None, :, :, None, None] * t[:, :, None]                             # (nq,ng,4,ns,3)
+    np.add.at(F2, np.broadcast_to(slave.quads[:, None, :], v2.shape[:3]).ravel(), v2.reshape(-1, ns, 3))
+    v1 = N1[..., None, None] * t[:, :, None]
+    np.add.at(F1, mn.ravel(), v1.reshape(-1, ns, 3))
+    return F2.transpose(0, 2, 1).reshape(-1, ns), F1.transpose(0, 2, 1).reshape(-1, ns)

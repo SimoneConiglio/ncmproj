@@ -22,6 +22,7 @@ proposed in the paper, solves the coupled problem, and evaluates the paper's err
 | Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `operators.internodes_q` |
 | **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `operators.waca` |
 | **A priori moment correction** (eq. 70–77) | `moment_correction.moment_correction` |
+| Extension: bending columns (21 equilibrated linear stress states) | `patch_correction.bending_correction`, `benchmark.bending_patch_test` |
 | Extension: from-scratch constrained mortar | `patch_correction.constrained_mortar` (`CM-energy`, `CM-L2`) |
 | Extension: two-sided patch-test correction | `patch_correction.patch_correction`, `benchmark.patch_test` |
 | Extension: affine (kinematic patch test) correction, dynamics | `moment_correction.kinematic_correction`, `dynamics`, `dynamic_benchmark` |
@@ -277,6 +278,60 @@ weighted average of a linear field over a node's support equals the field at the
 support's centroid, not at the node, so the kinematic half of the patch test fails. It
 also needs M21 (mesh intersections), which removes WACA's main advantage. **WACA on
 RL-RBF, with the moment correction, remains the best cheap option.**
+
+## Extension: bending columns (rigid + linear equilibrated stress states)
+
+**Moment balance needs no column condition.** With `r_Γ1 = −Π21ᵀ r_Γ2` and rows giving
+`Π21 B1 = B2` (B = rigid fields), we get `B1ᵀ r_Γ1 = −B2ᵀ r_Γ2` for any slave forces.
+The resultant and moment of the transferred forces are therefore already balanced by the
+rows (eq. 70–75 read the other way). The columns control something else: the
+*distribution* of the forces.
+
+**The `rigid+bending` level** extends the columns from the 6 constant stress states to
+all 21 **linear, self-equilibrated** stress fields (div σ = 0): 6 constant ones plus 15
+linear ones (bending and torsion-like). It keeps the rigid rows. Using the divergence
+theorem, `∫(σn)·(ω×x) dΓ = 0` for div σ = 0, so these columns stay compatible with the
+rigid rows even on curved interfaces, up to the edge strips (0.46 % mismatch here).
+- **Solve:** the Schur complement is taken on the row multipliers (`G = (F2ᵀF2) ⊗ I`),
+  with size q·3n_slave. On the constant case it gives the same result as the earlier
+  solver to 6e-16.
+- **Code:** `bending_correction(Pi, master, slave, static="own" | "common")`, levels
+  `rigid+bending` and `rigid+bending-common`. The common variant integrates both sides on
+  the slave facets, as WRM does.
+
+**Patch tests** (`results/patch_test_bending.txt`, n = 5, coarse master). Bending is
+pure bending σ_zz = κx/a, scored by the max / mean von Mises error in the upper domain
+against the conforming tie:
+
+| | Flat, bending: rigid+static | Flat, bending: rigid+bending | Curved, constant: rigid+bending (own / common) | Curved, bending: rigid+static | Curved, bending: rigid+bending-common |
+|---|---|---|---|---|---|
+| RL-RBF | 7.8 / 0.44 | **3.8 / 0.16** | 19 / 6.2 | 7.8 / 0.47 | **5.3 / 0.18** |
+| WRM/Mortar | 1.1 / 0.08 | 1.1 / 0.08 | 16 / **1.6** | 2.6 / 0.13 | 2.6 / 0.12 |
+| Internodes | 6.7 / 0.45 | 6.7 / 0.45 | 10 / 10 | 7.5 / 0.43 | 7.4 / 0.42 |
+| WACA | 6.2 / 0.28 | 6.1 / **0.19** | 19 / 12 | 5.7 / 0.21 | 8.5 / 0.21 |
+
+**Bending-traction benchmark, configuration (1)** (`results/summary_bending_config1.txt`),
+medians of E_S and E_σ (%):
+
+| Method | rigid (moment corr.) | rigid+static | rigid+bending | rigid+bending-common |
+|---|---|---|---|---|
+| RL-RBF | 0.61 / 12.1 | 0.61 / 13.1 | 0.20 / 5.0 | **0.18 / 4.9** |
+| WRM/Mortar | 0.082 / 1.52 | 0.076 / **1.42** | 0.119 / 2.08 | 0.082 / 1.54 |
+| Internodes | 1.52 / 34.1 | 0.31 / 4.8 | **0.18 / 2.9** | 0.19 / 3.8 |
+| WACA | 0.41 / 8.6 | 0.41 / 9.5 | 0.33 / 7.7 | **0.32 / 7.2** |
+
+In configuration (2) the differences are small: RL-RBF's E_S improves from 1.9 % to
+1.0 %, and WACA and WRM change by ±10 %, because the lower plate's own discretisation
+error dominates.
+
+**Summary:**
+- **Node-to-segment methods benefit most.** RL-RBF's stress error drops 3× and
+  Internodes' by 1.7×; WACA improves by 15–20 %.
+- **WRM gains nothing.** It already satisfies static consistency for all slave tractions.
+- **Integrate on the common surface on curved interfaces.** With own-facet integration the
+  bending columns break the constant-stress patch test (16–19 %); `rigid+bending-common`
+  avoids that.
+- **Recommended cheap combination:** `rigid+bending-common`.
 
 ## Differences from the paper
 
