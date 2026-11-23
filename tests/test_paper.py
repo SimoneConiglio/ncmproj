@@ -148,3 +148,29 @@ def test_constant_stress_patch_test_flat(method):
     flat = replace(small, radius=float("inf"))
     assert patch_test(method, 3, "2", None, flat) > 1e-3
     assert patch_test(method, 3, "2", "affine+static", flat) < 1e-8
+
+
+from ncmproj.operators import common_traction_forces
+
+
+def test_wrm_satisfies_common_static_condition():
+    S1, S2 = surf(4), surf(10)
+    F2, F1 = common_traction_forces(S2, S1)
+    P = expand(wrm(S2, S1))
+    assert np.abs(P.T @ F2 - F1).max() / np.abs(F1).max() < 1e-3
+
+
+def test_common_surface_reduces_incompatibility():
+    S1, S2 = surf(4), surf(10)
+    own, com = {}, {}
+    patch_correction(expand(rbf(S2, S1)), S1, S2, "affine", info=own)
+    patch_correction(expand(rbf(S2, S1)), S1, S2, "affine", static="common", target="projected", info=com)
+    assert com["shift"] < 0.2 * own["shift"]
+
+
+def test_common_levels_balance_force_and_work():
+    from ncmproj.benchmark import run
+    r, _, _ = run("WACA", 3, "2", "bending-traction", "rigid+common", small)
+    # force and work exact; moments balanced about the projected points P x_j,
+    # so the moment error about the real node positions is small but not zero
+    assert r["E_R"] < 1e-8 and r["E_c"] < 1e-8 and 1e-6 < r["E_M"] < 1.0

@@ -103,8 +103,13 @@ def _level(corrected):
 
 
 LABEL = {None: "", "rigid": " (corrected)", "affine": " (affine corr.)",
-         "rigid+static": " (rigid+static)", "affine+static": " (affine+static)"}
-LEVELS = (None, "rigid", "affine", "rigid+static", "affine+static")
+         "rigid+static": " (rigid+static)", "affine+static": " (affine+static)",
+         "rigid+common": " (rigid+common)", "affine+common": " (affine+common)"}
+LEVELS = (None, "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common")
+# two-sided levels: (row level, static integration, row target)
+TWO_SIDED = {"rigid+static": ("rigid", "own", "nodes"), "affine+static": ("affine", "own", "nodes"),
+             "rigid+common": ("rigid", "common", "projected"),
+             "affine+common": ("affine", "common", "projected")}
 _TIE_CACHE = {}
 
 
@@ -120,15 +125,16 @@ def tie(method, S1, S2, a1, a2, master, corrected):
     def fix(P):
         if not level:
             return P
-        if level.endswith("+static"):
-            return patch_correction(P, Sm, Ss, level.split("+")[0], Am, As)
+        if level in TWO_SIDED:
+            lv, st, tg = TWO_SIDED[level]
+            return patch_correction(P, Sm, Ss, lv, Am, As, static=st, target=tg)
         return kinematic_correction(P, Sm.x[Am], Ss.x[As], level)
 
     Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
     Q = None
     if method == "Internodes":
         Q = fix(expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)]).T).T
-        if level and level.endswith("+static"):   # kinematic rows on Pi as well
+        if level in TWO_SIDED:                     # kinematic rows on Pi as well
             Pi = kinematic_correction(Pi, Sm.x[Am], Ss.x[As], level.split("+")[0])
     else:
         Pi = fix(Pi)
@@ -273,8 +279,8 @@ def main(argv=None):
     p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
     p.add_argument("--masters", nargs="+", default=["1", "2"], choices=["1", "2"])
     p.add_argument("--loads", nargs="+", default=list(LOADS), choices=list(LOADS))
-    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static"],
-                   choices=["none", "rigid", "affine", "rigid+static", "affine+static"])
+    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common"],
+                   choices=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common"])
     p.add_argument("--flat", action="store_true", help="flat interface instead of spherical")
     p.add_argument("--csv", help="write all results to this CSV file")
     a = p.parse_args(argv)

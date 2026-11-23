@@ -50,19 +50,39 @@ def _row_matrix(x_master, xj, level, L):
     return A
 
 
+def projected_slave_nodes(master, slave):
+    """Projections P x_j of the slave nodes on the master facets."""
+    e, N, _ = master.project(slave.x)
+    return np.einsum("ma,mai->mi", N, master.x[master.quads[e]])
+
+
 def patch_correction(Pi, master, slave, level="affine", act_master=None, act_slave=None,
-                     rcond=1e-10):
+                     static="own", target="nodes", rcond=1e-10, info=None):
     """Closest Π (3n_s x 3n_m) satisfying row (``level``: 'rigid'/'affine')
     and column (constant-traction) conditions.
 
     ``master``/``slave`` are :class:`~ncmproj.interface.Surface`; ``act_*`` are
     boolean masks of the interface nodes kept in Π (default: all).
+
+    static : 'own'    -> each side integrated on its own facets;
+             'common' -> both sides integrated on the slave facets Γ2ʰ, master
+                         shape functions at the projected points (as WRM).
+    target : 'nodes'     -> rows reproduce fields at the slave nodes x_j;
+             'projected' -> rows reproduce fields at P x_j on Γ1ʰ (the common
+                            surface geometry used by the columns).
+    info : optional dict, receives the relative size of the compatibility shift.
     """
     am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
     as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
-    xm, xs = master.x[am], slave.x[as_]
+    xm = master.x[am]
+    xs = (projected_slave_nodes(master, slave) if target == "projected" else slave.x)[as_]
     dm = np.repeat(am, 3); ds = np.repeat(as_, 3)
-    F1, F2 = master.traction_forces()[dm], slave.traction_forces()[ds]
+    if static == "common":
+        from .operators import common_traction_forces
+        F2, F1 = common_traction_forces(slave, master)
+        F1, F2 = F1[dm], F2[ds]
+    else:
+        F1, F2 = master.traction_forces()[dm], slave.traction_forces()[ds]
     fs = np.abs(F1).max()
     F1, F2 = F1 / fs, F2 / fs
     # Compatibility: rows give Pi B1 = B2, hence (Pi^T F2)^T B1 = F2^T B2.
@@ -70,7 +90,10 @@ def patch_correction(Pi, master, slave, level="affine", act_master=None, act_sla
     # constant tractions on the reproduced fields); the shift is the
     # geometric inconsistency of the two surfaces and vanishes if Γ1 = Γ2.
     B1, B2 = kinematic_basis(xm, level), kinematic_basis(xs, level)
-    F1 = F1 + B1 @ np.linalg.pinv(B1.T @ B1) @ (F2.T @ B2 - F1.T @ B1).T
+    shift = B1 @ np.linalg.pinv(B1.T @ B1) @ (F2.T @ B2 - F1.T @ B1).T
+    if info is not None:
+        info["shift"] = float(np.abs(shift).max() / np.abs(F1).max())
+    F1 = F1 + shift
     Pi0 = np.asarray(Pi, float)
     N2, N1 = Pi0.shape
     L = np.ptp(xm, axis=0).max() or 1.0

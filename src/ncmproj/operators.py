@@ -78,6 +78,44 @@ def mortar_mass(slave, master, nsub=4):
     return M21
 
 
+def common_traction_forces(slave, master, nsub=4):
+    r"""Constant-traction nodal forces of both sides integrated over the
+    *common* surface Γ2ʰ (the slave facets), as in the WRM/Mortar coupling
+    matrix :math:`M_{21}`:
+
+    .. math:: F_2[3i+d,s] = \int_{Γ_2^h} N^{(2)}_i (σ_s n_2)_d\,dΓ,\qquad
+              F_1[3k+d,s] = \int_{Γ_2^h} N^{(1)}_k(P x)\,(σ_s n_2)_d\,dΓ,
+
+    with :math:`P x` the projection of the slave Gauss point on Γ1ʰ.
+    Returns ``(F2 (3 n_s, 6), F1 (3 n_m, 6))``.
+    """
+    V = [(0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2)]
+    g = np.array([-1.0, 1.0]) / np.sqrt(3.0)
+    edges = np.linspace(-1, 1, nsub + 1)
+    c = 0.5 * (edges[:-1] + edges[1:]); h = 1.0 / nsub
+    pts = np.array([[cx + h * a, cy + h * b] for cy in c for cx in c for b in g for a in g])
+    N2, dN2 = quad_shape(pts)
+    X = slave.x[slave.quads]
+    xg = np.einsum("ga,qai->qgi", N2, X)
+    nA = np.cross(np.einsum("ga,qai->qgi", dN2[..., 0], X),
+                  np.einsum("ga,qai->qgi", dN2[..., 1], X)) * h * h     # (nq, ng, 3)
+    e1, N1, _ = master.project(xg.reshape(-1, 3))
+    nq, ng = nA.shape[:2]
+    N1 = N1.reshape(nq, ng, 4); m_nodes = master.quads[e1].reshape(nq, ng, 4)
+    F2 = np.zeros((slave.n, 3, 6)); F1 = np.zeros((master.n, 3, 6))
+    for s_, (a, b) in enumerate(V):
+        t = np.zeros_like(nA)
+        t[..., a] += nA[..., b]
+        if a != b:
+            t[..., b] += nA[..., a]
+        v2 = N2[None, :, :, None] * t[:, :, None, :]                  # (nq,ng,4,3)
+        np.add.at(F2[:, :, s_], np.broadcast_to(slave.quads[:, None, :], v2.shape[:3]).ravel(),
+                  v2.reshape(-1, 3))
+        v1 = N1[..., None] * t[:, :, None, :]
+        np.add.at(F1[:, :, s_], m_nodes.ravel(), v1.reshape(-1, 3))
+    return F2.reshape(-1, 6), F1.reshape(-1, 6)
+
+
 def wrm(slave, master, nsub=4):
     """Weighted Residual Method / Mortar operator Π21 = M2^{-1} M21 (eq. 40)."""
     return solve(slave.mass(), mortar_mass(slave, master, nsub), assume_a="sym")
