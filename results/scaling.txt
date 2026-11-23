@@ -1,0 +1,49 @@
+  m   n_m   n_s operator                      time [s]  peak [MB]
+  4    25    81 ESF                              0.006        0.4
+  4    25    81 RL-RBF                           0.001        0.1
+  4    25    81 WRM/Mortar                       0.395       20.1
+  4    25    81 Internodes (Pi + Q)              0.007        0.4
+  4    25    81 WACA (RL-RBF base)               0.003        0.1
+  4    25    81 LM (lumped mortar)               0.269       20.0
+  4    25    81 + rigid (moment corr.)           0.143        0.2
+  4    25    81 + affine                         0.010        0.2
+  4    25    81 + rigid+static                   0.123        4.0
+  4    25    81 + rigid+bending                  0.563       37.6
+  4    25    81 + rigid+bending-common           0.879       37.6
+  4    25    81 CM-energy (from scratch)         0.472       20.1
+  6    49   169 ESF                              0.016        0.8
+  6    49   169 RL-RBF                           0.002        0.5
+  6    49   169 WRM/Mortar                       0.646       45.2
+  6    49   169 Internodes (Pi + Q)              0.009        1.8
+  6    49   169 WACA (RL-RBF base)               0.004        0.5
+  6    49   169 LM (lumped mortar)               0.750       45.0
+  6    49   169 + rigid (moment corr.)           0.056        0.6
+  6    49   169 + affine                         0.029        0.6
+  6    49   169 + rigid+static                   0.565       14.2
+  6    49   169 + rigid+bending                  3.799      159.4
+  6    49   169 + rigid+bending-common           4.449      159.4
+  6    49   169 CM-energy (from scratch)         1.386       45.2
+  8    81   289 ESF                              0.020        1.4
+  8    81   289 RL-RBF                           0.006        1.5
+  8    81   289 WRM/Mortar                       1.329       80.7
+  8    81   289 Internodes (Pi + Q)              0.044        5.3
+  8    81   289 WACA (RL-RBF base)               0.016        1.5
+  8    81   289 LM (lumped mortar)               1.187       80.0
+  8    81   289 + rigid (moment corr.)           0.093        1.7
+  8    81   289 + affine                         0.037        1.7
+  8    81   289 + rigid+static                   2.025       37.6
+  8    81   289 + rigid+bending                 15.581      461.5
+  8    81   289 + rigid+bending-common          16.592      461.5
+  8    81   289 CM-energy (from scratch)         4.131       80.7
+ 12   169   625 ESF                              0.042        3.0
+ 12   169   625 RL-RBF                           0.023        6.7
+ 12   169   625 WRM/Mortar                       3.039      183.0
+ 12   169   625 Internodes (Pi + Q)              0.158       24.6
+ 12   169   625 WACA (RL-RBF base)               0.116        6.7
+ 12   169   625 LM (lumped mortar)               2.849      180.1
+ 12   169   625 + rigid (moment corr.)           0.219        7.3
+ 12   169   625 + affine                         0.122        7.4
+ 12   169   625 + rigid+static                  20.402      160.1
+ 12   169   625 + rigid+bending                178.977     2139.5
+ 12   169   625 + rigid+bending-common         179.172     2139.5
+ 12   169   625 CM-energy (from scratch)        25.758      248.9

@@ -333,6 +333,46 @@ error dominates.
   avoids that.
 - **Recommended cheap combination:** `rigid+bending-common`.
 
+## Overall comparison: accuracy, complexity, CPU time, memory
+
+`benchmarks/scaling.py` measures the time to build each operator and its peak memory
+(tracemalloc, numpy included). The interface is curved (R = 25), with an m×m master and a
+2m×2m slave, so `n_s ≈ 4 n_m`. Raw data: `results/scaling.txt`. Exponents are fitted
+between m = 8 and m = 12, against n_s.
+
+| Approach | Implementation effort | Time at m=12 (n_m=169, n_s=625) | Peak RAM at m=12 | Measured scaling (time / RAM) | Π non-zeros | Accuracy, config. (1) bending: E_S / E_σ |
+|---|---|---|---|---|---|---|
+| ESF | low (projection) | 0.04 s | 3 MB | ~n_s / ~n_s | 0.6 % | n/a (not benchmarked) |
+| RL-RBF | very low | 0.02 s | 7 MB | ~n_m³ + n_s·n_m | 24 % | 3.3 / 79 |
+| Internodes (Π + Q) | low | 0.16 s | 25 MB | ~n² | 24 % | 1.5 / 34 |
+| **WACA** | low (two surface mass matrices) | 0.12 s | 7 MB | ~n² | 33 % | 5.6 / 95 |
+| WRM/Mortar | **high** (intersections, projected quadrature) | 3.0 s | 183 MB | ~n¹ (quadrature-bound) / ~n | 17 % | **0.08 / 1.6** |
+| LM (lumped mortar) | high (needs M21) | 2.8 s | 180 MB | as WRM | – | 6.2 / 104 |
+| + rigid (**moment correction**) | very low (6×6 per row) | 0.22 s | 7 MB | ~n_s·n_m / ~n_s·n_m | **70 %** (rows fill) | RL-RBF 0.61 / 12; WACA 0.41 / 8.6; WRM 0.08 / 1.5 |
+| + affine | very low (12×12 per row) | 0.12 s | 7 MB | ~n_s·n_m | dense | flat only; harmful on curved |
+| + rigid+static | moderate (Schur solve) | 20 s | 160 MB | ~n³ / ~n² | 95 % | WRM **0.076 / 1.42** (best); Internodes 0.31 / 4.8 |
+| + rigid+bending(-common) | moderate (Schur, 21 states) | 179 s | 2.1 GB | **~n³ / ~n²** | dense | RL-RBF 0.18 / 4.9; Internodes 0.19 / 3.8; WACA 0.32 / 7.2 |
+| CM from scratch (= corrected WRM) | high (needs M21) + KKT | 26 s | 250 MB | ~n^2.4 / ~n^1.3 | dense | 0.08 / 1.52 (= WRM + moment corr.) |
+
+The times are the operator build only. The coupled FE solve is the same for every
+method, except that denser rows of Π densify the interface block of `TᵀKT`.
+
+**How the approaches compare:**
+- **Cheapest accurate option: WACA or RL-RBF + moment correction.** It costs a few tenths
+  of a second, scales as n_s·n_m, needs no mesh intersections, and conserves moments
+  exactly. Its weakness is that the corrected rows become non-local (70 % non-zeros), so
+  the interface block of the reduced stiffness densifies.
+- **Most accurate: WRM/Mortar (+ rigid or rigid+static).** It has the highest
+  implementation effort (intersections, projection and quadrature) but scales well in
+  time and memory, and gives the best stresses everywhere.
+- **The two-sided corrections are diagnostic or small-interface tools.** rigid+static and
+  rigid+bending scale as n³ in time and n² in memory (2 GB already at n_s ≈ 600) because
+  they assemble and solve a dense Schur complement. rigid+bending brings RL-RBF and
+  Internodes close to WRM accuracy, but costs much more than WRM itself.
+- **For large interfaces:** localise the corrections, i.e. restrict each row's correction
+  to the base operator's support plus one ring of master nodes. This keeps Π sparse and
+  makes the row correction O(n_s), with the Schur system banded. This is not implemented yet.
+
 ## Differences from the paper
 
 - **Geometry and material.** The paper gives no dimensions or material, so these are
