@@ -22,6 +22,7 @@ proposed in the paper, solves the coupled problem, and evaluates the paper's err
 | Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `operators.internodes_q` |
 | **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `operators.waca` |
 | **A priori moment correction** (eq. 70–77) | `moment_correction.moment_correction` |
+| Extension: localised sparse corrections | `local_correction` (`radius_patterns`, `local_kinematic_correction`, `local_two_sided`) |
 | Extension: bending columns (21 equilibrated linear stress states) | `patch_correction.bending_correction`, `benchmark.bending_patch_test` |
 | Extension: from-scratch constrained mortar | `patch_correction.constrained_mortar` (`CM-energy`, `CM-L2`) |
 | Extension: two-sided patch-test correction | `patch_correction.patch_correction`, `benchmark.patch_test` |
@@ -372,6 +373,63 @@ method, except that denser rows of Π densify the interface block of `TᵀKT`.
 - **For large interfaces:** localise the corrections, i.e. restrict each row's correction
   to the base operator's support plus one ring of master nodes. This keeps Π sparse and
   makes the row correction O(n_s), with the Schur system banded. This is not implemented yet.
+
+## Extension: localised (sparse) corrections
+
+The dense corrections make every row of Π span all master nodes (70–100 % non-zeros).
+They also need a dense Schur solve for the column conditions, which costs O(n³) time and
+O(n²) memory. `ncmproj.local_correction` restricts each slave node to a **pattern** of
+master nodes and solves the same problems on that pattern:
+
+- **Pattern:** `radius_patterns(master, slave, rings=3)` takes the master nodes within
+  (rings + ½) × max(h_master, local h_slave) of the slave node. It adapts to whichever
+  mesh is coarser. With a fine master, a pattern built from master rings around the
+  projection truncates the slave support and degrades accuracy (WRM E_σ 2 % → 22 %).
+  `projection_patterns` (projection element + rings) is kept as an option.
+- **Rows** (`local_kinematic_correction`): eq. 77 restricted to the pattern. The rows hold
+  exactly, and the cost is O(n_s × pattern).
+- **Rows + columns** (`local_two_sided`): rows are **hard** (minimum-norm row fix Δ0), and
+  the column violation is minimised by LSMR inside the null space of each row's
+  constraints, using an implicit, vectorised projector. With the full pattern this
+  reproduces the dense corrections (to 1e-16 / 7e-16 / 5e-14).
+  - **Stopping tolerance:** LSMR stops at `atol = 1e-5`. On curved interfaces the columns
+    can't be met exactly (geometric floor ~1e-3). Iterating to the exact least-squares
+    optimum only adds oscillating weights (‖ΔΠ‖ 5 → 42), so early stopping acts as
+    regularisation.
+- **Benchmark levels:** `rigid-local`, `rigid+static-local`, `rigid+bending-common-local`.
+
+**Scalability** (`results/scaling.txt`; curved interface, master m×m, slave 2m×2m):
+
+| n_s | dense rigid | local rigid | dense rigid+static | local rigid+static | dense rigid+bending | local rigid+bending-common |
+|---|---|---|---|---|---|---|
+| 625 | 0.24 s, 7 MB, 100 % nnz | 0.34 s, 11 MB, 19 % | 24 s, 160 MB | 1.9 s, 67 MB | 181 s, 2.1 GB | 48 s, 179 MB |
+| 1089 | 0.46 s, 22 MB, 100 % | 0.54 s, 21 MB, 12 % | not feasible (dense) | 7.9 s, 120 MB | not feasible | 99 s, 318 MB |
+| 2401 | 1.3 s, 103 MB, 100 % | 1.3 s, 49 MB, **5.7 %** | not feasible | 46 s, 272 MB | not feasible | 233 s, 716 MB |
+
+**Accuracy against the dense corrections**, configuration (1), bending-traction, median
+E_S / E_σ (%) (`results/summary_local_config1.txt`):
+
+| Method | rigid | rigid-local | rigid+static | rigid+static-local | rigid+bending-common | rigid+bending-common-local |
+|---|---|---|---|---|---|---|
+| RL-RBF | 0.61 / 12.1 | 0.64 / 11.4 | 0.61 / 13.1 | 0.49 / 9.7 | 0.18 / 4.9 | 0.28 / 7.9 |
+| WRM/Mortar | 0.082 / 1.52 | 0.094 / 2.10 | 0.076 / 1.42 | 0.110 / 2.21 | 0.082 / 1.54 | 0.25 / 4.95 |
+| Internodes | 1.52 / 34 | 0.54 / 9.6 | 0.31 / 4.8 | 0.53 / 9.3 | 0.19 / 3.8 | 0.17 / 3.7 |
+| WACA | 0.41 / 8.6 | 0.43 / 7.8 | 0.41 / 9.5 | **0.30 / 7.6** | 0.32 / 7.2 | 0.35 / 8.9 |
+
+In configuration (2) the local and dense values agree to within ±10 %, except for the
+local bending level with WACA (E_σ 21 → 30 %) and the local levels with Internodes. The
+curved patch tests (`results/patch_test_local.txt`) agree in the same way.
+
+**Summary:**
+- **Rigid rows** localise at essentially no accuracy cost. Π drops from 100 % to 6 %
+  non-zeros at n_s = 2400, and the cost is linear.
+- **Rigid+static-local** is as accurate as the dense version, and for RL-RBF and WACA
+  slightly better. Its cost grows about as n² (the dense one as n³), and it runs where
+  the dense version can't.
+- **Bending columns** lose some of their benefit when localised (RL-RBF 4.9 → 7.9 %,
+  WRM 1.5 → 5.0 %). Use rigid+static-local at scale.
+- **Recommended at scale:** WACA + `rigid+static-local`, i.e. moment-exact,
+  traction-consistent, sparse, and with no mesh intersections.
 
 ## Differences from the paper
 

@@ -13,6 +13,7 @@ import numpy as np
 from ncmproj import Surface, expand, esf, rbf, wrm, waca, internodes_q, kinematic_correction
 from ncmproj.operators import lumped_mortar
 from ncmproj.patch_correction import patch_correction, bending_correction, constrained_mortar
+from ncmproj.local_correction import local_kinematic_correction, local_two_sided, radius_patterns
 
 
 def surf(n, R=25.0, a=5.0, z0=20.0):
@@ -34,11 +35,13 @@ def measure(fn):
 
 
 def main(ms):
-    print(f"{'m':>3s} {'n_m':>5s} {'n_s':>5s} {'operator':28s} {'time [s]':>9s} {'peak [MB]':>10s}")
+    print(f"{'m':>3s} {'n_m':>5s} {'n_s':>5s} {'operator':32s} {'time [s]':>9s} {'peak [MB]':>10s} {'nnz %':>7s}")
     for m in ms:
         S1, S2 = surf(m), surf(2 * m)
         base = expand(rbf(S2, S1))
         wb = expand(wrm(S2, S1))
+        pats = radius_patterns(S1, S2, rings=3)
+        big = S2.n > 700          # dense two-sided corrections need O(n^2) memory: skip
         cases = {
             "ESF": lambda: esf(S2, S1),
             "RL-RBF": lambda: rbf(S2, S1),
@@ -48,15 +51,23 @@ def main(ms):
             "LM (lumped mortar)": lambda: lumped_mortar(S2, S1),
             "+ rigid (moment corr.)": lambda: kinematic_correction(base, S1.x, S2.x, "rigid"),
             "+ affine": lambda: kinematic_correction(base, S1.x, S2.x, "affine"),
-            "+ rigid+static": lambda: patch_correction(base, S1, S2, "rigid"),
-            "+ rigid+bending": lambda: bending_correction(base, S1, S2),
-            "+ rigid+bending-common": lambda: bending_correction(base, S1, S2, static="common"),
-            "CM-energy (from scratch)": lambda: constrained_mortar(S2, S1, "rigid", "energy"),
+            "+ rigid+static": None if big else (lambda: patch_correction(base, S1, S2, "rigid")),
+            "+ rigid+bending": None if big else (lambda: bending_correction(base, S1, S2)),
+            "+ rigid+bending-common": None if big else (lambda: bending_correction(base, S1, S2, static="common")),
+            "CM-energy (from scratch)": None if big else (lambda: constrained_mortar(S2, S1, "rigid", "energy")),
+            "+ rigid, local": lambda: local_kinematic_correction(base, S1.x, S2.x, pats),
+            "+ rigid+static, local": lambda: local_two_sided(base, S1, S2, pats, "static", "own"),
+            "+ rigid+bending-common, local": lambda: local_two_sided(base, S1, S2, pats, "bending", "common"),
         }
         for name, fn in cases.items():
-            _, dt, pk = measure(fn)
-            print(f"{m:3d} {S1.n:5d} {S2.n:5d} {name:28s} {dt:9.3f} {pk:10.1f}", flush=True)
+            if fn is None:
+                print(f"{m:3d} {S1.n:5d} {S2.n:5d} {name:32s} {'skipped (dense, too large)':>28s}", flush=True)
+                continue
+            out, dt, pk = measure(fn)
+            P = out[0] if isinstance(out, tuple) else out
+            nnz = (P.nnz / np.prod(P.shape) if hasattr(P, "nnz") else (np.abs(P) > 0).mean()) * 100
+            print(f"{m:3d} {S1.n:5d} {S2.n:5d} {name:32s} {dt:9.3f} {pk:10.1f} {nnz:7.1f}", flush=True)
 
 
 if __name__ == "__main__":
-    main([int(a) for a in sys.argv[1:]] or [4, 6, 8, 12])
+    main([int(a) for a in sys.argv[1:]] or [4, 8, 12, 16, 24])

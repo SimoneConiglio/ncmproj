@@ -31,6 +31,8 @@ from .coupling import Subdomain, interface_residual, solve_tied
 from .interface import Surface
 from .moment_correction import kinematic_correction
 from .patch_correction import bending_correction, constrained_mortar, patch_correction
+from .local_correction import (local_kinematic_correction, local_two_sided, master_adjacency,
+                               projection_patterns, radius_patterns)
 from .operators import esf, expand, internodes_q, lumped_mortar, rbf, waca, wrm
 
 METHODS = ("RL-RBF", "WRM/Mortar", "Internodes", "WACA", "LM", "WACA-LM")
@@ -114,9 +116,22 @@ def _level(corrected):
 LABEL = {None: "", "rigid": " (corrected)", "affine": " (affine corr.)",
          "rigid+static": " (rigid+static)", "affine+static": " (affine+static)",
          "rigid+common": " (rigid+common)", "affine+common": " (affine+common)",
-         "rigid+bending": " (rigid+bending)", "rigid+bending-common": " (rigid+bending, common)"}
+         "rigid+bending": " (rigid+bending)", "rigid+bending-common": " (rigid+bending, common)",
+         "rigid-local": " (rigid, local)", "rigid+static-local": " (rigid+static, local)",
+         "rigid+bending-common-local": " (rigid+bending, common, local)"}
+LOCAL = {"rigid-local": None, "rigid+static-local": ("static", "own"),
+         "rigid+bending-common-local": ("bending", "common")}
+LOCAL_RINGS = 3
+LOCAL_PATTERN = "radius"     # or "projection"
+
+
+def _local_patterns(Sm, Ss, Am, As):
+    if LOCAL_PATTERN == "radius":
+        return radius_patterns(Sm, Ss, LOCAL_RINGS, Am, As)
+    return projection_patterns(Sm, Ss.x[As], master_adjacency(Sm, Am), LOCAL_RINGS, Am)
 LEVELS = (None, "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common",
-          "rigid+bending", "rigid+bending-common")
+          "rigid+bending", "rigid+bending-common",
+          "rigid-local", "rigid+static-local", "rigid+bending-common-local")
 # two-sided levels: (row level, static integration, row target)
 TWO_SIDED = {"rigid+static": ("rigid", "own", "nodes"), "affine+static": ("affine", "own", "nodes"),
              "rigid+common": ("rigid", "common", "projected"),
@@ -136,6 +151,12 @@ def tie(method, S1, S2, a1, a2, master, corrected):
     def fix(P):
         if not level:
             return P
+        if level in LOCAL:
+            pats = _local_patterns(Sm, Ss, Am, As)
+            if LOCAL[level] is None:
+                return local_kinematic_correction(P, Sm.x[Am], Ss.x[As], pats, "rigid")
+            cols, st = LOCAL[level]
+            return local_two_sided(P, Sm, Ss, pats, cols, st, Am, As)
         if level in ("rigid+bending", "rigid+bending-common"):
             return bending_correction(P, Sm, Ss, Am, As,
                                       static="common" if level.endswith("common") else "own")
@@ -153,8 +174,12 @@ def tie(method, S1, S2, a1, a2, master, corrected):
     Q = None
     if method == "Internodes":
         Q = fix(expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)]).T).T
-        if level in TWO_SIDED or (level or "").startswith("rigid+bending"):   # kinematic rows on Pi as well
-            Pi = kinematic_correction(Pi, Sm.x[Am], Ss.x[As], level.split("+")[0])
+        if level in TWO_SIDED or (level or "").startswith("rigid+bending") or level in LOCAL:   # kinematic rows on Pi as well
+            if level in LOCAL:
+                pats = _local_patterns(Sm, Ss, Am, As)
+                Pi = local_kinematic_correction(Pi, Sm.x[Am], Ss.x[As], pats, "rigid")
+            else:
+                Pi = kinematic_correction(Pi, Sm.x[Am], Ss.x[As], level.split("+")[0].split("-")[0])
     else:
         Pi = fix(Pi)
     _TIE_CACHE[key] = (Pi, Q)
@@ -339,8 +364,8 @@ def main(argv=None):
                    choices=list(METHODS) + list(SCRATCH))
     p.add_argument("--masters", nargs="+", default=["1", "2"], choices=["1", "2"])
     p.add_argument("--loads", nargs="+", default=list(LOADS), choices=list(LOADS))
-    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common", "rigid+bending", "rigid+bending-common"],
-                   choices=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common", "rigid+bending", "rigid+bending-common"])
+    p.add_argument("--corrections", nargs="+", default=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common", "rigid+bending", "rigid+bending-common", "rigid-local", "rigid+static-local", "rigid+bending-common-local"],
+                   choices=["none", "rigid", "affine", "rigid+static", "affine+static", "rigid+common", "affine+common", "rigid+bending", "rigid+bending-common", "rigid-local", "rigid+static-local", "rigid+bending-common-local"])
     p.add_argument("--flat", action="store_true", help="flat interface instead of spherical")
     p.add_argument("--csv", help="write all results to this CSV file")
     a = p.parse_args(argv)

@@ -323,14 +323,15 @@ def common_state_forces(slave, master, states, nsub=4):
     X = slave.x[slave.quads]
     xg = np.einsum("ga,qai->qgi", N2, X)
     nA = np.cross(np.einsum("ga,qai->qgi", dN2[..., 0], X), np.einsum("ga,qai->qgi", dN2[..., 1], X)) * h * h
-    sig = sig0[None, None] + np.einsum("qgm,smij->qgsij", (xg - c) / L, S)
-    t = np.einsum("qgsij,qgj->qgsi", sig, nA)                                  # (nq, ng, ns, 3)
     e1, N1, _ = master.project(xg.reshape(-1, 3))
     nq, ng = xg.shape[:2]
     N1 = N1.reshape(nq, ng, 4); mn = master.quads[e1].reshape(nq, ng, 4)
     F2 = np.zeros((slave.n, ns, 3)); F1 = np.zeros((master.n, ns, 3))
-    v2 = N2[None, :, :, None, None] * t[:, :, None]                             # (nq,ng,4,ns,3)
-    np.add.at(F2, np.broadcast_to(slave.quads[:, None, :], v2.shape[:3]).ravel(), v2.reshape(-1, ns, 3))
-    v1 = N1[..., None, None] * t[:, :, None]
-    np.add.at(F1, mn.ravel(), v1.reshape(-1, ns, 3))
+    xr = (xg - c) / L
+    i2 = np.broadcast_to(slave.quads[:, None, :], (nq, ng, 4)).ravel()
+    for s_ in range(ns):                       # one state at a time: O(nq ng) memory
+        sig = sig0[s_][None, None] + np.einsum("qgm,mij->qgij", xr, S[s_])
+        t = np.einsum("qgij,qgj->qgi", sig, nA)                                 # (nq, ng, 3)
+        np.add.at(F2[:, s_, :], i2, (N2[None, :, :, None] * t[:, :, None, :]).reshape(-1, 3))
+        np.add.at(F1[:, s_, :], mn.ravel(), (N1[..., None] * t[:, :, None, :]).reshape(-1, 3))
     return F2.transpose(0, 2, 1).reshape(-1, ns), F1.transpose(0, 2, 1).reshape(-1, ns)

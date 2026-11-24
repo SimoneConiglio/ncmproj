@@ -238,3 +238,38 @@ def test_bending_correction_flat_is_exact():
     G1, G2 = stress_state_forces(S1, st), stress_state_forces(S2, st)
     assert np.abs(P.T @ G2 - G1).max() / np.abs(G1).max() < 1e-10
     assert moment_balance_residual(P, S1.x, S2.x) < 1e-10
+
+
+from ncmproj.local_correction import (local_kinematic_correction, local_two_sided,
+                                      master_adjacency, projection_patterns)
+
+
+def test_local_full_pattern_equals_dense():
+    S1, S2 = surf(4), surf(10)
+    P = expand(rbf(S2, S1)); full = [np.arange(S1.n)] * S2.n
+    assert np.allclose(local_kinematic_correction(P, S1.x, S2.x, full).toarray(),
+                       moment_correction(P, S1.x, S2.x), atol=1e-12)
+    assert np.allclose(local_two_sided(P, S1, S2, full, "static", atol=1e-14).toarray(),
+                       patch_correction(P, S1, S2, "rigid"), atol=1e-10)
+    assert np.allclose(local_two_sided(P, S1, S2, full, "bending", atol=1e-14).toarray(),
+                       bending_correction(P, S1, S2), atol=1e-9)
+
+
+@pytest.mark.parametrize("columns,static", [(None, None), ("static", "own"), ("bending", "common")])
+def test_local_corrections_sparse_and_exact_rows(columns, static):
+    S1, S2 = surf(6), surf(12)
+    P = expand(rbf(S2, S1))
+    pats = projection_patterns(S1, S2.x, master_adjacency(S1), rings=1)
+    if columns is None:
+        R = local_kinematic_correction(P, S1.x, S2.x, pats)
+    else:
+        R = local_two_sided(P, S1, S2, pats, columns, static)
+    assert R.nnz / np.prod(R.shape) < 0.35                      # stays sparse
+    assert moment_balance_residual(R.toarray(), S1.x, S2.x) < 1e-9
+
+
+def test_local_two_sided_flat_meets_columns():
+    S1, S2 = surf(6, radius=None), surf(12, radius=None)
+    pats = projection_patterns(S1, S2.x, master_adjacency(S1), rings=1)
+    R = local_two_sided(expand(rbf(S2, S1)), S1, S2, pats, "static", "own", atol=1e-12)
+    assert static_residual(R.toarray(), S1, S2) < 1e-8

@@ -9,7 +9,7 @@ forces with :math:`Q` instead of :math:`Π^T`: :math:`K_r = L^T K T` where
 ``L`` equals ``T`` with the slave block replaced by :math:`Q^T`.
 """
 import numpy as np
-from scipy.sparse import bmat, csr_matrix, identity, lil_matrix
+from scipy.sparse import bmat, coo_matrix, csr_matrix, identity, issparse, lil_matrix
 from scipy.sparse.linalg import spsolve
 
 
@@ -46,13 +46,15 @@ def tie_operators(master, slave, Pi, Q=None):
     def build(block):
         T = lil_matrix((nm + ns, len(indep)))
         T[indep, np.arange(len(indep))] = 1.0
-        B = lil_matrix((nm + ns, len(indep)))
-        rows, cols = np.nonzero(block)
-        B[s_if[rows], col[m_if[cols]]] = block[rows, cols]
+        if issparse(block):
+            cb = block.tocoo(); rows, cols, vals = cb.row, cb.col, cb.data
+        else:
+            block = np.asarray(block); rows, cols = np.nonzero(block); vals = block[rows, cols]
+        B = coo_matrix((vals, (s_if[rows], col[m_if[cols]])), shape=(nm + ns, len(indep)))
         return T.tocsr() + B.tocsr()
 
-    T = build(np.asarray(Pi))
-    L = T if Q is None else build(np.asarray(Q).T)
+    T = build(Pi)
+    L = T if Q is None else build(Q.T)
     return T, L, indep
 
 
