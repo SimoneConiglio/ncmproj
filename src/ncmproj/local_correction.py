@@ -173,6 +173,15 @@ def local_two_sided(Pi, master, slave, patterns, columns="static", static="own",
     F1 = F1 + shift
     ns = F2.shape[1]
 
+    return _two_sided_core(P0, xm, xs, patterns, F1, F2, L, atol, iter_lim, info)
+
+
+def _two_sided_core(P0, xm, xs, patterns, F1, F2, L, atol=1e-5, iter_lim=5000, info=None):
+    """Hard rigid rows + least-squares columns ``Π^T F2 = F1`` on the patterns
+    (F1, F2 already scaled, whitened and made compatible)."""
+    P0 = P0.toarray() if hasattr(P0, "toarray") else np.asarray(P0, float)
+    N2, N1 = P0.shape
+    ns = F2.shape[1]
     # unknowns Delta[r, c], r = (j, d), c in dofs(pattern_j); padded per row
     mlen = np.array([3 * len(p) for p in patterns])
     mmax = mlen.max()

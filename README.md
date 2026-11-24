@@ -12,6 +12,38 @@ match (Γ1ʰ ≠ Γ2ʰ). Slave interface DOFs are written in terms of master DOF
 `u_Γ2 = Π21 u_Γ1` (eq. 18). The library builds Π21 with the methods reviewed and
 proposed in the paper, solves the coupled problem, and evaluates the paper's error measures.
 
+## Python API (v0.4)
+
+```bash
+pip install -e .          # builds the optional C++/OpenMP backend if a compiler is available
+```
+
+```python
+import ncmproj as ncm
+
+op = ncm.connect(master, slave)                          # WACA + local moment correction for 2D-2D
+op = ncm.connect(plate, ncm.line(beam_xyz))              # beam on shell (1D-2D), node-to-surface (0D-2D), ...
+op.check(); op.interpolate(u_m); op.transfer(f_s)
+
+model = ncm.read_deck("model.bdf")
+op = ncm.connect(model.surface(pids=[1]), model.surface(pids=[2]), correction="rigid+static")
+ncm.write_mpc(op, "glue.bdf", sid=100)
+ncm.replace_bconect("in.bdf", "out.bdf")                 # MSC Nastran glued contact -> MPC
+
+D = op.derivative(); D.jvp(dx_slave, dx_master); D.vjp(G); D.linear_operator(u_m)
+```
+
+The library covers:
+- **Connections:** 0D, 1D, 2D and 3D interfaces (node-to-surface, beam-on-shell,
+  shell-edge-on-shell-edge, beam-into-solid).
+- **Design:** pluggable strategies (Strategy pattern + registry) and composable
+  corrections (Decorator / Pipeline).
+- **Solver decks:** Nastran/OptiStruct reading and MPC/RBE3 writing.
+- **Speed:** a C++/OpenMP backend.
+- **Optimisation:** matrix-free derivatives with respect to node positions.
+
+Full guide: [`docs/user_guide.md`](docs/user_guide.md). Examples: `examples/`.
+
 ## What is implemented
 
 | Paper | Module / function |

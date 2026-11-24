@@ -1,0 +1,119 @@
+"""High-level API.
+
+The whole library behind three calls::
+
+    import ncmproj as ncm
+
+    op = ncm.connect(master, slave)                       # sensible defaults
+    op = ncm.connect(master, slave, method="mortar", correction="rigid+static")
+    u_s = op.interpolate(u_m);  f_m = op.transfer(f_s);  op.check()
+
+    model = ncm.read_deck("model.bdf")
+    op = ncm.connect(model.surface(pids=[1]), model.surface(pids=[2]))
+    ncm.write_mpc(op, "glue.bdf", sid=100)
+
+    ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid")
+
+Interface types are inferred from the topological dimension of the meshes:
+
+=============  =================================  ============================
+slave \\ master  1D (lines)                         2D (surfaces) / 3D (solids)
+=============  =================================  ============================
+0D (nodes)     node-to-line                       node-to-surface / -in-volume
+1D (lines)     line-to-line (shell edge to beam,   line-to-surface (shell edge
+               shell edge to shell edge)          on shell, beam on solid face)
+2D (surfaces)  --                                 surface-to-surface (glue)
+=============  =================================  ============================
+"""
+from __future__ import annotations
+
+from .corrections import Correction, make_correction
+from .interface_operator import InterfaceOperator
+from .mesh import InterfaceMesh
+from .strategies import make_strategy
+
+#: default strategy per (slave dim, master dim)
+DEFAULTS = {
+    (0, 1): "projection", (0, 2): "projection", (0, 3): "projection",
+    (1, 1): "mortar", (1, 2): "mortar", (1, 3): "projection",
+    (2, 2): "waca", (2, 3): "projection",
+}
+
+
+def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction="rigid",
+            local=True, rings=3, integration="common", **strategy_options) -> InterfaceOperator:
+    """Build the interface operator tying ``slave`` to ``master``.
+
+    Parameters
+    ----------
+    master, slave : :class:`~ncmproj.mesh.InterfaceMesh` (0D, 1D, 2D; 3D master).
+    method : strategy name (``"waca"``, ``"mortar"``, ``"rbf"``, ``"projection"``,
+        ``"lumped-mortar"``), a dict ``{"name": ..., **options}`` or an
+        :class:`~ncmproj.strategies.InterpolationStrategy`. Default depends on
+        the interface type (see :data:`DEFAULTS`).
+    correction : ``None``, ``"rigid"`` (a priori moment correction, default),
+        ``"affine"``, ``"rigid+static"``, ``"rigid+bending"``, a
+        :class:`~ncmproj.corrections.Correction` or a list (pipeline).
+        Static / bending columns need a 2D-2D interface.
+    local : sparse (pattern-restricted) corrections, linear cost (default).
+    rings : pattern radius in element sizes for local corrections.
+    integration : ``"common"`` (slave facets, as mortar) or ``"own"`` for the
+        traction columns.
+    **strategy_options : passed to the strategy factory (e.g. ``base="mortar"``
+        for WACA, ``radius_factor=4`` for RBF, ``tol=1.0`` for projection).
+
+    Returns
+    -------
+    :class:`~ncmproj.interface_operator.InterfaceOperator`
+    """
+    key = (slave.dim, master.dim)
+    if key not in DEFAULTS:
+        raise ValueError(f"unsupported connection: {slave.dim}D slave on {master.dim}D master "
+                         f"(supported: {sorted(DEFAULTS)})")
+    strategy = make_strategy(method or DEFAULTS[key], **strategy_options)
+    corr = correction if isinstance(correction, Correction) else \
+        make_correction(correction, local=local, rings=rings, integration=integration)
+    if corr is not None and slave.dim < 2 and _needs_2d(corr):
+        raise ValueError("static/bending corrections need a 2D-2D interface; use correction='rigid'")
+    return InterfaceOperator(slave, master, strategy, corr)
+
+
+def _needs_2d(corr):
+    from .corrections import Pipeline, StaticCorrection
+    if isinstance(corr, Pipeline):
+        return any(_needs_2d(c) for c in corr.steps)
+    return isinstance(corr, StaticCorrection)
+
+
+# convenience constructors --------------------------------------------------
+def surface(coords, quads=None, tris=None, node_ids=None, name=""):
+    """2D interface mesh from coordinates and quad / triangle connectivity."""
+    blocks = {}
+    if quads is not None and len(quads):
+        blocks["quad4"] = quads
+    if tris is not None and len(tris):
+        blocks["tri3"] = tris
+    return InterfaceMesh(coords, blocks, node_ids, name)
+
+
+def line(coords, segments=None, node_ids=None, name=""):
+    """1D interface mesh (beam line, shell edge). Default: a polyline."""
+    import numpy as np
+    n = len(coords)
+    segments = [[i, i + 1] for i in range(n - 1)] if segments is None else segments
+    return InterfaceMesh(coords, {"line2": segments}, node_ids, name)
+
+
+def nodes(coords, node_ids=None, name=""):
+    """0D interface (node-to-surface / node-to-line connections)."""
+    return InterfaceMesh.points(coords, node_ids, name)
+
+
+def volume(coords, hexes=None, tets=None, node_ids=None, name=""):
+    """3D master mesh (solid elements) for 0D / 1D -> 3D connections."""
+    blocks = {}
+    if hexes is not None and len(hexes):
+        blocks["hex8"] = hexes
+    if tets is not None and len(tets):
+        blocks["tet4"] = tets
+    return InterfaceMesh(coords, blocks, node_ids, name)

@@ -1,0 +1,71 @@
+"""Small Nastran decks used by the tests and the examples."""
+import os
+
+import numpy as np
+
+
+def _grid_free(gid, x, cp=0):
+    return f"GRID,{gid},{cp},{x[0]:.8g},{x[1]:.8g},{x[2]:.8g}"
+
+
+def _grid_small(gid, x):
+    f = lambda v: f"{v:8.4f}"[:8]
+    return f"GRID    {gid:8d}        {f(x[0])}{f(x[1])}{f(x[2])}"
+
+
+def _grid_large(gid, x):
+    return f"GRID*   {gid:16d}{'':16s}{x[0]:16.9E}{x[1]:16.9E}\n*       {x[2]:16.9E}"
+
+
+def plate(n, z, gid0, eid0, pid, size=10.0):
+    xs = np.linspace(0, size, n + 1)
+    grids, quads = {}, []
+    for j in range(n + 1):
+        for i in range(n + 1):
+            grids[gid0 + i + (n + 1) * j] = (xs[i], xs[j], z)
+    for j in range(n):
+        for i in range(n):
+            g = lambda a, b: gid0 + a + (n + 1) * b
+            quads.append((eid0 + i + n * j, pid, [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]))
+    return grids, quads
+
+
+def glued_plates_deck(path, n_master=4, n_slave=7, gap=0.0):
+    """Two overlapping shell plates glued by BCONECT (MSC Nastran SOL 101), with
+    free, small and large field cards, a rotated CORD2R and an INCLUDE."""
+    gm, qm = plate(n_master, 0.0, 1, 1, 1)
+    gs, qs = plate(n_slave, gap, 1001, 1001, 2)
+    inc = os.path.splitext(path)[0] + "_slave.inc"
+    with open(inc, "w") as fh:
+        fh.write("$ slave plate, large field grids\n")
+        for g, x in gs.items():
+            fh.write(_grid_large(g, x) + "\n")
+        for e, p, nodes in qs:
+            fh.write(f"CQUAD4  {e:8d}{p:8d}" + "".join(f"{v:8d}" for v in nodes) + "\n")
+    lines = ["SOL 101", "CEND", "TITLE = glued plates", "SUBCASE 1", "  LOAD = 10", "  BCONTACT = 100",
+             "  DISP = ALL", "BEGIN BULK",
+             "$ rotated rectangular system: 90 deg about z, origin (0,0,0)",
+             "CORD2R,5,0,0.,0.,0.,0.,0.,1.,+C5", "+C5,0.,1.,0."]
+    for k, (g, x) in enumerate(gm.items()):
+        if k % 3 == 0:
+            # same point given in CORD2R 5 (x' = y, y' = -x)
+            lines.append(_grid_free(g, (x[1], -x[0], x[2]), cp=5))
+        elif k % 3 == 1:
+            lines.append(_grid_small(g, x))
+        else:
+            lines.append(_grid_free(g, x))
+    for e, p, nodes in qm:
+        lines.append(f"CQUAD4,{e},{p}," + ",".join(map(str, nodes)))
+    lines += ["PSHELL,1,1,1.0,1", "PSHELL,2,1,1.0,1", "MAT1,1,210000.,,0.3",
+              f"INCLUDE '{os.path.basename(inc)}'",
+              "BSURF   " + f"{11:8d}" + "".join(f"{e:8d}" for e, _, _ in qm[:6]) + "\n+       " +
+              f"{qm[6][0]:8d}    THRU{qm[-1][0]:8d}",
+              "BCPROP,12,2",
+              "BCBODY,1,3D,DEFORM,11", "BCBODY,2,3D,DEFORM,12",
+              "BCTABLE,100,,,,,,,,+BT", "+BT,SLAVE,2,,,,,,,+BT2", "+BT2,MASTERS,1",
+              # BCONECT ID BCGPARA BCPARA BCMPARA BCHANGE BCBOX IDSLA IDMA
+              "BCONECT " + f"{1:8d}" + " " * 40 + f"{2:8d}{1:8d}",
+              "FORCE,10,1001,,1.,0.,0.,1.", "ENDDATA"]
+    with open(path, "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return gm, gs, qm, qs

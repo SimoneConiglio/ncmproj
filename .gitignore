@@ -5,3 +5,8 @@ build/
 dist/
 video/media/
 video/audio/*.wav
+*.so
+build/
+examples/*.bdf
+examples/*.inc
+*.whl

@@ -1,0 +1,163 @@
+"""Tests of the object-oriented / high-level API, backends, derivatives and I/O."""
+import os
+import sys
+
+import numpy as np
+import pytest
+
+import ncmproj as ncm
+from ncmproj import backend as be
+
+sys.path.insert(0, os.path.dirname(__file__))
+from make_decks import glued_plates_deck  # noqa: E402
+
+
+def grid(n, kind="quad4", R=25.0, a=5.0, z=0.0):
+    x = np.linspace(-a, a, n + 1); X, Y = np.meshgrid(x, x); X, Y = X.ravel(), Y.ravel()
+    Z = z + np.sqrt(R ** 2 - X ** 2 - Y ** 2) - R
+    nid = lambda i, j: i + (n + 1) * j
+    q = [[nid(i, j), nid(i + 1, j), nid(i + 1, j + 1), nid(i, j + 1)] for j in range(n) for i in range(n)]
+    if kind == "tri3":
+        q = [t for e in q for t in ([e[0], e[1], e[2]], [e[0], e[2], e[3]])]
+    return ncm.InterfaceMesh(np.c_[X, Y, Z], {kind: q})
+
+
+# ---------------------------------------------------------------- strategies
+def test_strategies_match_legacy_functions():
+    from test_paper import surf
+    from ncmproj.operators import lumped_mortar
+    L1, L2 = surf(4), surf(10)
+    M = ncm.InterfaceMesh(L1.x, {"quad4": L1.quads}); S = ncm.InterfaceMesh(L2.x, {"quad4": L2.quads})
+    for name, ref in [("rbf", ncm.rbf(L2, L1)), ("mortar", ncm.wrm(L2, L1)), ("esf", ncm.esf(L2, L1)),
+                      ("waca", ncm.waca(ncm.rbf(L2, L1), L2, L1)), ("lm", lumped_mortar(L2, L1))]:
+        P = ncm.make_strategy(name).build(S, M)
+        P = P.toarray() if hasattr(P, "toarray") else P
+        assert np.abs(P - ref).max() < 1e-12, name
+
+
+def test_registry_and_factory():
+    assert {"waca", "mortar", "rbf", "projection"} <= set(ncm.available_strategies())
+    s = ncm.make_strategy({"name": "waca", "base": "mortar"})
+    assert type(s.base).__name__ == "MortarStrategy"
+    with pytest.raises(ValueError):
+        ncm.make_strategy("nope")
+
+
+# ------------------------------------------------------- mixed dimensions
+def _cube(h=4.0):
+    return ncm.volume(np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float) * h,
+                      hexes=[list(range(8))])
+
+
+@pytest.mark.parametrize("case", ["2D-2D", "1D-2D", "0D-2D", "0D-3D", "1D-3D", "tri-quad"])
+def test_connections_conserve_force_and_moment(case):
+    M = grid(4)
+    if case == "2D-2D":
+        S, Mm = grid(7, z=0.02), M
+    elif case == "1D-2D":
+        S, Mm = ncm.line(np.c_[np.linspace(-4, 4, 7), np.full(7, 0.3), np.full(7, 0.2)]), M
+    elif case == "0D-2D":
+        S, Mm = ncm.nodes([[0.4, 0.7, 0.3], [1.0, 1.0, -0.2]]), M
+    elif case == "0D-3D":
+        S, Mm = ncm.nodes([[1, 2, 3]]), _cube()
+    elif case == "1D-3D":
+        S, Mm = ncm.line(np.c_[np.full(5, 2.0), np.full(5, 2.0), np.linspace(0.5, 3.5, 5)]), _cube()
+    else:
+        S, Mm = grid(6, "tri3", z=0.01), M
+    op = ncm.connect(Mm, S)
+    c = op.check()
+    assert c["force_balance"] < 1e-12 and c["moment_balance"] < 1e-12
+
+
+def test_line_on_line_keeps_force_balance_exact():
+    edge = ncm.line(np.c_[np.full(7, 5.0), np.linspace(-5, 5, 7), np.zeros(7)])
+    medge = ncm.line(np.c_[np.full(4, 5.0), np.linspace(-5, 5, 4), np.full(4, 0.05)])
+    c = ncm.connect(medge, edge).check()
+    assert c["force_balance"] < 1e-12            # the axial moment of a collinear master cannot be balanced
+
+
+@pytest.mark.parametrize("corr", ["rigid+static", "rigid+bending"])
+def test_static_corrections_2d(corr):
+    op = ncm.connect(grid(4), grid(7, z=0.02), correction=corr)
+    assert op.check()["moment_balance"] < 1e-12
+
+
+def test_static_correction_rejects_1d():
+    with pytest.raises(ValueError):
+        ncm.connect(grid(4), ncm.line(np.c_[np.linspace(-4, 4, 5), np.zeros(5), np.zeros(5)]), correction="rigid+static")
+
+
+# ---------------------------------------------------------------- backend
+@pytest.mark.skipif(not be.HAVE_CPP, reason="C++ backend not built")
+def test_cpp_backend_matches_python():
+    M, S = grid(6), grid(11, z=0.03)
+    out = {}
+    for mode in ("python", "cpp"):
+        be.use(mode)
+        out[mode] = ncm.connect(M, S, method="rbf").matrix.toarray()
+    be.use("auto")
+    assert np.abs(out["python"] - out["cpp"]).max() < 1e-12
+
+
+# ------------------------------------------------------------ derivatives
+def _adjoint_and_fd(op, rng):
+    D = op.derivative()
+    ds, dm = rng.normal(size=(op.slave.n, 3)), rng.normal(size=(op.master.n, 3))
+    a = D.jvp(ds, dm).toarray(); h = 1e-6
+    fd = (op.rebuild(op.slave.x + h * ds, op.master.x + h * dm).matrix
+          - op.rebuild(op.slave.x - h * ds, op.master.x - h * dm).matrix).toarray() / (2 * h)
+    G = rng.normal(size=op.shape)
+    gs, gm = D.vjp(G)
+    adj = abs(np.sum(gs * ds) + np.sum(gm * dm) - np.sum(G * a)) / abs(np.sum(G * a))
+    return np.abs(a - fd).max() / np.abs(fd).max(), adj, D.mode
+
+
+@pytest.mark.parametrize("method,kind", [("projection", "quad4"), ("rbf", "quad4")])
+def test_analytic_derivatives(method, kind):
+    rng = np.random.default_rng(0)
+    op = ncm.connect(grid(4, kind), grid(7, kind, a=4.3, z=0.05), method=method, correction=None)
+    err, adj, mode = _adjoint_and_fd(op, rng)
+    assert mode == "analytic" and err < 1e-6 and adj < 1e-10
+
+
+def test_fd_derivatives_with_correction_and_linear_operator():
+    rng = np.random.default_rng(1)
+    op = ncm.connect(grid(3), grid(4, z=0.02), method="waca", correction="rigid")
+    err, adj, mode = _adjoint_and_fd(op, rng)
+    assert mode == "fd" and err < 1e-6 and adj < 1e-6
+    u = rng.normal(size=3 * op.master.n)
+    J = op.derivative().linear_operator(u, wrt="master")
+    x, w = rng.normal(size=J.shape[1]), rng.normal(size=J.shape[0])
+    assert abs(w @ J.matvec(x) - x @ J.rmatvec(w)) < 1e-6 * abs(w @ J.matvec(x))
+
+
+# ------------------------------------------------------------------ I/O
+def test_deck_reading_and_bconect_replacement(tmp_path):
+    deck = tmp_path / "glue.bdf"
+    gm, gs, _, _ = glued_plates_deck(str(deck))
+    m = ncm.read_deck(str(deck))
+    assert max(np.abs(m.grids[g] - np.array(x)).max() for g, x in {**gm, **gs}.items()) < 1e-6
+    assert m.bconect[1]["slave"] == 2 and m.bconect[1]["master"] == 1
+    ops = ncm.replace_bconect(str(deck), str(tmp_path / "out.bdf"), method="mortar", correction="rigid")
+    op = ops[1]
+    m2 = ncm.read_deck(str(tmp_path / "out.bdf"))
+    eqs = next(iter(m2.mpcs.values()))
+    assert len(eqs) == len(op.mpc_equations())
+    ref = {(e.slave, e.comp): {(g, c): a for g, c, a in e.terms} for e in op.mpc_equations()}
+    for t in eqs:
+        (g0, c0, a0) = t[0]
+        for g, c, a in t[1:]:
+            assert abs(-a / a0 - ref[(g0, c0)][(g, c)]) < 1e-8
+    text = (tmp_path / "out.bdf").read_text()
+    assert "$ncmproj$   BCONTACT" in text and "\nMPC = " in text
+
+
+def test_free_edges_and_rbe3(tmp_path):
+    deck = tmp_path / "glue.bdf"
+    glued_plates_deck(str(deck))
+    m = ncm.read_deck(str(deck))
+    edges = m.edges(pids=[2])                 # free edges of the slave plate
+    assert edges.dim == 1 and len(edges.blocks[0].conn) == 4 * 7
+    op = ncm.connect(m.surface(pids=[1]), ncm.nodes([[2.0, 3.0, 0.5]], node_ids=[99999]))
+    n = ncm.write_rbe3(op, str(tmp_path / "rbe3.bdf"), eid0=5000)
+    assert n == 1 and "RBE3*" in (tmp_path / "rbe3.bdf").read_text()
