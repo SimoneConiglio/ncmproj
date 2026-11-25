@@ -62,10 +62,72 @@ def glued_plates_deck(path, n_master=4, n_slave=7, gap=0.0):
               f"{qm[6][0]:8d}    THRU{qm[-1][0]:8d}",
               "BCPROP,12,2",
               "BCBODY,1,3D,DEFORM,11", "BCBODY,2,3D,DEFORM,12",
-              "BCTABLE,100,,,,,,,,+BT", "+BT,SLAVE,2,,,,,,,+BT2", "+BT2,MASTERS,1",
-              # BCONECT ID BCGPARA BCPARA BCMPARA BCHANGE BCBOX IDSLA IDMA
-              "BCONECT " + f"{1:8d}" + " " * 40 + f"{2:8d}{1:8d}",
+              "BCTABL1,100,1",
+              # MSC 2024: BCONECT ID BCGPARA BCPARA IDSLA IDMA; glue parameters in BCONPRG
+              "BCONPRG,1,,ERROR,0.001,IGLUE,1,ISEARCH,1",
+              "BCONECT " + f"{1:8d}{1:8d}{'':8s}{2:8d}{1:8d}",
               "FORCE,10,1001,,1.,0.,0.,1.", "ENDDATA"]
     with open(path, "w") as fh:
         fh.write("\n".join(lines) + "\n")
     return gm, gs, qm, qs
+
+
+def glued_blocks_deck(path, n_low=2, n_up=3, nz=2, conforming=False, contact=True):
+    """Two CHEXA blocks: [0,1]² x [0,1] (n_low x n_low x nz, clamped at z = 0) and [0,1]² x [1,2]
+    (n_up x n_up x nz, loaded at z = 2), glued face to face by MSC 2024 contact cards (IGLUE 1).
+    ``conforming=True`` builds a single conforming mesh (n_low cells for both blocks, shared grid points)
+    as reference. Returns the path."""
+    lines = ["SOL 101", "CEND", "SUBCASE 1", "  SPC = 1", "  LOAD = 2", "  DISP = ALL"]
+    if contact and not conforming:
+        lines.append("  BCONTACT = 11")
+    lines.append("BEGIN BULK")
+    lines += ["MAT1,1,2.0E11,,0.29,7850.0", "PSOLID,1,1"]
+
+    def block(first, n, z0, share=None):
+        gid = lambda i, j, k: first + i * (n + 1) ** 2 + j * (n + 1) + k
+        h = 1.0 / n; hz = 1.0 / nz
+        for i in range(n + 1):
+            for j in range(n + 1):
+                for k in range(nz + 1):
+                    if share is not None and k == 0:
+                        continue
+                    lines.append(f"GRID,{gid(i, j, k)},,{i * h:.12g},{j * h:.12g},{z0 + k * hz:.12g}")
+        return gid
+
+    g_low = block(1, n_low, 0.0)
+    n2 = n_low if conforming else n_up
+    g_up_raw = block(100001, n2, 1.0, share=True if conforming else None)
+    g_up = (lambda i, j, k: g_low(i, j, nz) if k == 0 else g_up_raw(i, j, k)) if conforming else g_up_raw
+    eid = 1
+    low_ids, up_ids = [], []
+    for gid, n, ids in ((g_low, n_low, low_ids), (g_up, n2, up_ids)):
+        for i in range(n):
+            for j in range(n):
+                for k in range(nz):
+                    c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                    nodes = [gid(a, b, k) for a, b in c] + [gid(a, b, k + 1) for a, b in c]
+                    lines.append(f"CHEXA,{eid},1," + ",".join(map(str, nodes[:6])) + ",+H" + str(eid))
+                    lines.append(f"+H{eid}," + ",".join(map(str, nodes[6:])))
+                    ids.append(eid); eid += 1
+    lines.append("SPC1,1,123," + ",".join(str(g_low(i, j, 0)) for i in range(n_low + 1) for j in range(n_low + 1)))
+    for i in range(n2 + 1):
+        for j in range(n2 + 1):
+            lines.append(f"FORCE,2,{g_up(i, j, nz)},,{1.0e4 / (n2 + 1) ** 2 * 9:.10g},1.0,-0.4,0.5")
+    if contact and not conforming:
+        def bsurf(sid, ids):
+            out = [f"BSURF,{sid}," + ",".join(map(str, ids[:7])) + f",+S{sid}a"]
+            rest = ids[7:]; k = 0
+            while rest:
+                tag = f"+S{sid}{chr(97 + k)}"; nxt = f"+S{sid}{chr(98 + k)}"
+                chunk, rest = rest[:8], rest[8:]
+                out.append(f"{tag}," + ",".join(map(str, chunk)) + (f",{nxt}" if rest else ""))
+                k += 1
+            return out
+        lines += bsurf(1, low_ids) + bsurf(2, up_ids)
+        lines += ["BCBODY,1,3D,DEFORM,1", "BCBODY,2,3D,DEFORM,2",
+                  "BCONPRG,1,,ERROR,0.001,IGLUE,1,ISEARCH,1",
+                  "BCONECT,1,1,,2,1", "BCTABL1,11,1"]
+    lines.append("ENDDATA")
+    with open(path, "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return path

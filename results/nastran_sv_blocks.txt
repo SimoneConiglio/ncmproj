@@ -1,0 +1,33 @@
+
+lower 2x2x2, upper 3x3x2 (reference: conforming 12x12x24)
+  nastran_sv glued contact     tip |u| 1.9196e-05   error vs reference   -4.52 %
+  projection + None            tip |u| 1.9196e-05   error vs reference   -4.52 %
+  projection + rigid           tip |u| 1.9196e-05   error vs reference   -4.52 %
+  mortar + None                tip |u| 1.9196e-05   error vs reference   -4.53 %
+  mortar + rigid               tip |u| 1.9196e-05   error vs reference   -4.53 %
+  waca + None                  tip |u| 1.6044e-05   error vs reference  -20.20 %
+  waca + rigid                 tip |u| 1.7401e-05   error vs reference  -13.45 %
+  waca + rigid+static          tip |u| 1.7483e-05   error vs reference  -13.04 %
+  rbf + rigid                  tip |u| 1.9383e-05   error vs reference   -3.59 %
+
+lower 4x4x4, upper 6x6x4 (reference: conforming 12x12x24)
+  nastran_sv glued contact     tip |u| 1.9875e-05   error vs reference   -1.15 %
+  projection + None            tip |u| 1.9875e-05   error vs reference   -1.15 %
+  projection + rigid           tip |u| 1.9875e-05   error vs reference   -1.15 %
+  mortar + None                tip |u| 1.9812e-05   error vs reference   -1.46 %
+  mortar + rigid               tip |u| 1.9812e-05   error vs reference   -1.46 %
+  waca + None                  tip |u| 1.8778e-05   error vs reference   -6.60 %
+  waca + rigid                 tip |u| 1.9345e-05   error vs reference   -3.78 %
+  waca + rigid+static          tip |u| 1.9455e-05   error vs reference   -3.24 %
+  rbf + rigid                  tip |u| 1.9795e-05   error vs reference   -1.55 %
+
+lower 6x6x6, upper 9x9x6 (reference: conforming 12x12x24)
+  nastran_sv glued contact     tip |u| 1.9994e-05   error vs reference   -0.56 %
+  projection + None            tip |u| 1.9994e-05   error vs reference   -0.56 %
+  projection + rigid           tip |u| 1.9994e-05   error vs reference   -0.56 %
+  mortar + None                tip |u| 1.9953e-05   error vs reference   -0.76 %
+  mortar + rigid               tip |u| 1.9953e-05   error vs reference   -0.76 %
+  waca + None                  tip |u| 1.9457e-05   error vs reference   -3.23 %
+  waca + rigid                 tip |u| 1.9744e-05   error vs reference   -1.80 %
+  waca + rigid+static          tip |u| 1.9846e-05   error vs reference   -1.29 %
+  rbf + rigid                  tip |u| 1.9942e-05   error vs reference   -0.81 %

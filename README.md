@@ -44,6 +44,11 @@ The library covers:
 
 Full guide: [`docs/user_guide.md`](docs/user_guide.md). Examples: `examples/`.
 
+**Solver validation:** with `nastran_rw` and `nastran_sv` installed,
+`tests/test_nastran_ecosystem.py` checks that MSC Nastran glued contact, as solved by
+nastran_sv, equals the BCONECT replaced by ncmproj's projection MPCs. It also checks
+every strategy against a conforming mesh (user guide §3, `results/nastran_sv_blocks.txt`).
+
 ## What is implemented
 
 | Paper | Module / function |

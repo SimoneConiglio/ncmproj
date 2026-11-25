@@ -93,10 +93,13 @@ ncm.write_rbe3(op, "rbe3.bdf", eid0=90000)      # one RBE3 per slave node (0D/1D
 ops = ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid", search=None)
 ```
 
-`replace_bconect` handles each BCONECT as follows:
-1. Reads the slave and master BCBODYs (through BSURF or BCPROP) as interface meshes.
-2. Drops the slave nodes farther than `search` from the master (default: 2 master
-   element sizes).
+`replace_bconect` handles each BCONECT (MSC 2024 layout:
+`BCONECT ID BCGPARA BCPARA IDSLA IDMA`) as follows:
+1. Reads the slave and master BCBODYs (through BSURF or BCPROP) as interface meshes:
+   shell mid-surfaces or solid free faces.
+2. Keeps the slave grid points within `search` of the master. The default is the
+   `ERROR` distance of the BCONPRG, else 5 % of the master element size. A BCONECT
+   whose BCONPRG has `IGLUE 0` (touching contact) is left unchanged and reported.
 3. Writes the MPCs before `ENDDATA`.
 4. Comments out the BCONECT cards and the `BCONTACT =` requests, and adds
    `MPC = sid` to the case control.
@@ -109,7 +112,49 @@ ops = ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid"
 - Slave nodes that already have SPCs, MPCs or rigid elements must be checked by the
   user.
 
-## 3. Derivatives for optimisation
+## 3. Validation with nastran_rw and nastran_sv
+
+`tests/test_nastran_ecosystem.py` runs when the owner's packages `nastran_rw` (reader /
+writer) and `nastran_sv` (linear solver) are installed, and is skipped otherwise:
+
+- `read_deck` gives the same basic-system positions and connectivity as
+  `nastran_rw.Model.read(strict=True)` (free / small / large fields, CORD2R, INCLUDE).
+- The MPC* and RBE3* cards written by ncmproj read **strictly** in nastran_rw.
+- The projection agrees with nastran_rw's MSC geometric search
+  (`contact_node_pairs(rule="msc")`): same glued grid points and same feet on the faces.
+- **nastran_sv's glued contact = BCONECT replaced by ncmproj MPCs** with
+  `method="projection", correction=None` (SOL 101, glued solid blocks, IGLUE 1),
+  to the 10 significant digits of the MPC cards.
+- Every strategy and correction, solved by nastran_sv, converges to a fine conforming
+  mesh. The moment correction degrades no method by more than 0.1 percentage point,
+  and improves WACA.
+
+Glued CHEXA blocks (lower n×n×nz, upper 1.5n×1.5n×nz), tip displacement error against
+a conforming 12×12×24 mesh (`benchmarks/nastran_sv_blocks.py`,
+`results/nastran_sv_blocks.txt`):
+
+| Variant | n = 2 | n = 4 | n = 6 |
+|---|---|---|---|
+| nastran_sv glued contact | −4.52 % | −1.15 % | −0.56 % |
+| projection (± rigid) | −4.52 % | −1.15 % | −0.56 % |
+| mortar (± rigid) | −4.53 % | −1.46 % | −0.76 % |
+| WACA | −20.2 % | −6.60 % | −3.23 % |
+| WACA + rigid | −13.5 % | −3.78 % | −1.80 % |
+| WACA + rigid+static | −13.0 % | −3.24 % | −1.29 % |
+| RL-RBF + rigid | −3.59 % | −1.55 % | −0.81 % |
+
+On this flat face, projection and mortar are already almost moment-balanced. WACA on its
+RL-RBF base smooths the joint and is too stiff. The moment correction recovers about
+half of that error.
+
+Installing the two packages from source (Linux):
+- **nastran_rw** needs HDF5 ≥ 1.12. Ubuntu 24.04 ships 1.10, so build 1.14 and pass
+  `CMAKE_ARGS="-DHDF5_ROOT=<prefix> -DCMAKE_INSTALL_RPATH=<prefix>/lib"` to
+  `pip install ./nastran_rw`.
+- **nastran_sv** declares Python 3.12 only. It was built and tested here on 3.13 with
+  `--ignore-requires-python`; its glued-contact tests pass.
+
+## 4. Derivatives for optimisation
 
 ```python
 D = op.derivative()
@@ -128,7 +173,7 @@ J = D.linear_operator(u_master, wrt="both")   # matrix free: dx -> (∂Π/∂x d
   the closest point jumps between non-coplanar facets, or sits exactly on the
   boundary of the master.
 
-## 4. Backend
+## 5. Backend
 
 `ncmproj.backend.use("auto" | "cpp" | "python")`.
 
@@ -140,7 +185,7 @@ provides two kernels:
 
 If the build fails (no compiler), the pure-Python backend is used.
 
-## 5. Architecture
+## 6. Architecture
 
 ```
 mesh.py               InterfaceMesh, ElementType flyweights (point/line2/tri3/quad4/tet4/hex8)

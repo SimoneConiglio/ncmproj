@@ -377,15 +377,22 @@ class InterfaceMesh:
         return np.vstack(out_x), np.concatenate(out_w), nodes, Ns
 
     def subset(self, node_mask):
-        """Mesh restricted to elements whose nodes are all in ``node_mask``."""
+        """Mesh restricted to the elements whose nodes are all in ``node_mask``.
+        Nodes no longer used by any element are dropped (a node with no
+        element has no measure: zero lumped mass); for a 0D mesh, the masked
+        points."""
         keep = np.asarray(node_mask, bool)
-        newid = -np.ones(self.n, int); newid[keep] = np.arange(keep.sum())
-        blocks = []
-        for b in self.blocks:
-            ok = keep[b.conn].all(axis=1)
-            if ok.any():
-                blocks.append(ElementBlock(b.etype, newid[b.conn[ok]], b.ids[ok]))
-        return InterfaceMesh(self.x[keep], blocks or None, self.node_ids[keep], self.name)
+        if self.dim == 0:
+            return InterfaceMesh.points(self.x[keep], self.node_ids[keep], self.name)
+        kept = [(b, keep[b.conn].all(axis=1)) for b in self.blocks if b.etype.dim > 0]
+        used = np.zeros(self.n, bool)
+        for b, ok in kept:
+            used[b.conn[ok].ravel()] = True
+        newid = -np.ones(self.n, int); newid[used] = np.arange(used.sum())
+        blocks = [ElementBlock(b.etype, newid[b.conn[ok]], b.ids[ok]) for b, ok in kept if ok.any()]
+        if not blocks:
+            return InterfaceMesh.points(self.x[keep], self.node_ids[keep], self.name)
+        return InterfaceMesh(self.x[used], blocks, self.node_ids[used], self.name)
 
     def __repr__(self):
         types = ", ".join(f"{len(b.conn)} {b.etype.name}" for b in self.blocks)

@@ -191,7 +191,7 @@ class BulkModel:
         self.elements = {}                    # eid -> (card, pid, [grids])
         self.props = {}                       # pid -> card name
         self.sets = {}                        # SET1 / SET3 id -> ids
-        self.bsurf, self.bcprop, self.bcbody, self.bconect = {}, {}, {}, {}
+        self.bsurf, self.bcprop, self.bcbody, self.bconect, self.bconprg = {}, {}, {}, {}, {}
         self.executive, self.case, self.bulk_raw = [], [], []
         self.cords = {}
         self.mpcs = defaultdict(list)          # sid -> [MPCEquation-like tuples]
@@ -254,7 +254,18 @@ class BulkModel:
             elif name == "MPC":
                 m.mpcs[_int(f[0])].append(_parse_mpc(f))
             elif name == "BCONECT":
-                m.bconect[_int(f[0])] = {"slave": _int(f[6]), "master": _int(f[7]), "raw": raw}
+                # MSC 2024: BCONECT ID BCGPARA BCPARA IDSLA IDMA (+ more IDMA on continuations)
+                masters = [_int(x) for x in f[4:] if str(x).strip()]
+                m.bconect[_int(f[0])] = {"bcgpara": _int(f[1]), "bcpara": _int(f[2]),
+                                         "slave": _int(f[3]), "master": masters[0] if masters else 0,
+                                         "masters": masters, "raw": raw}
+            elif name == "BCONPRG":
+                # BCONPRG ID (blank) then keyword / value pairs (ERROR, IGLUE, ISEARCH, ...)
+                kv = {}
+                toks = [x for x in f[1:] if str(x).strip()]
+                for k in range(0, len(toks) - 1, 2):
+                    kv[toks[k].upper()] = toks[k + 1]
+                m.bconprg[_int(f[0])] = kv
         for c in m.cords.values():
             c.resolve(m.cords)
         for gid, cp, x in grid_raw:
@@ -425,30 +436,60 @@ def write_rbe3(op, path_or_file, eid0=1, refc="123", comps="123", tol=1e-10):
     return eid - eid0
 
 
+def _bconect_id(line):
+    f = line.split(",") if "," in line else [line[:8], line[8:16]]
+    try:
+        return int(f[1])
+    except ValueError:
+        return None
+
+
 def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=None, search=None, **kw):
     """Replace the glued contacts (BCONECT) of an MSC Nastran deck by MPCs.
 
     For every BCONECT, the slave / master BCBODYs become interface meshes
     (shell mid-surfaces or solid free faces), the slave nodes farther than
-    ``search`` (default: 2 x master element size) from the master are dropped,
+    ``search`` from the master are dropped (default: the ERROR distance of
+    the BCONPRG, else 5 % of the master element size; BCONECTs with IGLUE 0,
+    touching contact, are left unchanged),
     the operator is built with ``method`` / ``correction`` and written as MPC
     cards. BCONECT cards and BCONTACT requests are commented out and
     ``MPC = sid`` is added to the case control.
     Returns ``{bconect_id: InterfaceOperator}``.
     """
     from ..api import connect
+    from scipy.spatial import cKDTree
     m = read_deck(deck_in)
     if not m.bconect:
         raise ValueError("no BCONECT card in the deck")
     sid = sid or (max(list(m.sets) + list(m.bconect) + [0]) + 1000)
-    ops = {}
+    ops, skipped = {}, {}
     for cid, c in m.bconect.items():
+        prg = m.bconprg.get(c["bcgpara"], {})
+        iglue = _int(prg.get("IGLUE", "1"))
+        if c["bcgpara"] in m.bconprg and iglue == 0:
+            skipped[cid] = "IGLUE 0 (touching contact): left unchanged"
+            continue
         slave = m.surface(bcbody=c["slave"], name=f"BCBODY {c['slave']}")
-        master = m.surface(bcbody=c["master"], name=f"BCBODY {c['master']}")
-        tol = search if search is not None else 2 * master.element_size()
+        master = m.surface(name=f"BCBODY {c['masters']}",
+                           elements=sorted({e for b in c["masters"] for e in m.select(bcbody=b)}))
+        tol = search if search is not None else (
+            nastran_float(prg["ERROR"]) if "ERROR" in prg else 0.05 * master.element_size())
         d = master.project(slave.x).dist
-        slave = slave.subset(d <= tol)
+        slave = slave.subset(d <= tol) if slave.dim and (d <= tol).sum() >= 3 else \
+            InterfaceMesh.points(slave.x[d <= tol], slave.node_ids[d <= tol], slave.name)
+        if slave.n == 0:
+            skipped[cid] = f"no slave grid point within {tol:g} of the master"
+            continue
+        # keep the master faces near the tied slave points
+        near = cKDTree(slave.x).query(master.x)[0] <= tol + 2 * master.element_size()
+        master = master.subset(near)
         ops[cid] = connect(master, slave, method=method, correction=correction, **kw)
+    replace_bconect.skipped = skipped
+    skipped_all = lambda o: len(o) == 0
+    if skipped:
+        import warnings
+        warnings.warn(f"BCONECT left unchanged: {skipped}")
     with open(deck_in) as fh:
         text = fh.read().splitlines()
     out, in_bconect = [], False
@@ -456,13 +497,13 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
     case_has_mpc = any(re.match(r"\s*MPC\s*=", l, re.I) for l in m.case)
     for ln in text:
         u = ln.strip().upper()
-        if not bulk_started and re.match(r"BCONTACT\s*=", u):
+        if not bulk_started and re.match(r"BCONTACT\s*=", u) and not skipped_all(ops):
             out.append("$ncmproj$ " + ln); continue
         if not bulk_started and u.startswith("BEGIN") and "BULK" in u:
             if not case_has_mpc:
                 out.append(f"MPC = {sid}")
             bulk_started = True; out.append(ln); continue
-        if bulk_started and u.startswith("BCONECT"):
+        if bulk_started and u.startswith("BCONECT") and _bconect_id(ln) in ops:
             in_bconect = True; out.append("$ncmproj$ " + ln); continue
         if in_bconect and (u.startswith("+") or u.startswith("*") or (ln[:8].strip() == "" and u)):
             out.append("$ncmproj$ " + ln); continue
