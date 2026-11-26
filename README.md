@@ -29,6 +29,7 @@ model = ncm.read_deck("model.bdf")
 op = ncm.connect(model.surface(pids=[1]), model.surface(pids=[2]), correction="rigid+static")
 ncm.write_mpc(op, "glue.bdf", sid=100)
 ncm.replace_bconect("in.bdf", "out.bdf")                 # MSC Nastran glued contact -> MPC
+ncm.replace_tie("in.fem", "out.fem")                     # OptiStruct TIE -> MPC
 
 D = op.derivative(); D.jvp(dx_slave, dx_master); D.vjp(G); D.linear_operator(u_m)
 ```

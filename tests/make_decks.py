@@ -131,3 +131,37 @@ def glued_blocks_deck(path, n_low=2, n_up=3, nz=2, conforming=False, contact=Tru
     with open(path, "w") as fh:
         fh.write("\n".join(lines) + "\n")
     return path
+
+
+def optistruct_tie_deck(path, n_master=4, n_slave=7, gap=0.0, existing_mpc=False, adjust=False):
+    """OptiStruct deck: two overlapping plates tied by TIE 1 (slave ELEM SET, master
+    SURF of an ELEM SET) and three spot nodes tied to the master by TIE 2 (GRID SET).
+    Two subcases; ``existing_mpc`` adds ``MPC = 7`` (with an MPC card) to subcase 2."""
+    gm, qm = plate(n_master, 0.0, 1, 1, 1)
+    gs, qs = plate(n_slave, gap, 1001, 1001, 2)
+    spots = {5001: (2.2, 3.3, 0.0), 5002: (7.1, 6.4, 0.0), 5003: (9.0, 1.0, 0.0)}
+    lines = ["SUBCASE 1", "  LABEL = pull", "  SPC = 1", "  LOAD = 10",
+             "SUBCASE 2", "  LABEL = shear", "  SPC = 1", "  LOAD = 11"]
+    if existing_mpc:
+        lines.append("  MPC = 7")
+    lines += ["BEGIN BULK"]
+    for g, x in {**gm, **gs, **spots}.items():
+        lines.append(f"GRID,{g},,{x[0]:.10g},{x[1]:.10g},{x[2]:.10g}")
+    for e, p, nodes in qm + qs:
+        lines.append(f"CQUAD4,{e},{p}," + ",".join(map(str, nodes)))
+    lines += ["PSHELL,1,1,1.0", "PSHELL,2,1,1.0", "MAT1,1,210000.,,0.3"]
+    em, es = [e for e, _, _ in qm], [e for e, _, _ in qs]
+    lines += [f"SET,21,ELEM,LIST,{em[0]},THRU,{em[-1]}",                      # master elements
+              "SURF,31,21",                                                     # master surface = ELEM SET 21
+              f"SET,22,ELEM,LIST,{es[0]},THRU,{es[-1]}",                      # slave elements
+              "SET,23,GRID,LIST," + ",".join(map(str, spots)),                 # spot nodes
+              f"TIE,1,22,31,0.01,{'YES' if adjust else ''}",
+              "TIE,2,23,31,0.01"]
+    lines += ["SPC1,1,123456," + ",".join(str(g) for g in list(gm)[:5]),
+              "FORCE,10,1049,,1.,1.,0.,0.", "FORCE,11,1049,,1.,0.,1.,0."]
+    if existing_mpc:
+        lines.append("MPC,7,1064,3,1.,1063,3,-1.")
+    lines.append("ENDDATA")
+    with open(path, "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return gm, gs, spots

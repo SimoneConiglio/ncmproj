@@ -18,7 +18,7 @@ from .strategies import make_strategy, available as available_strategies
 from .corrections import make_correction, KinematicCorrection, StaticCorrection, Pipeline
 from .interface_operator import InterfaceOperator, MPCEquation
 from .api import connect, surface, line, nodes, volume
-from .io.nastran import read_deck, write_mpc, write_rbe3, replace_bconect, BulkModel
+from .io.nastran import read_deck, write_mpc, write_rbe3, replace_bconect, replace_tie, BulkModel
 from . import backend
 
 __all__ = ["Surface", "expand", "rbf", "esf", "wrm", "mortar_mass", "waca",
@@ -27,5 +27,5 @@ __all__ = ["Surface", "expand", "rbf", "esf", "wrm", "mortar_mass", "waca",
            "InterfaceMesh", "ElementBlock", "element_type", "make_strategy", "available_strategies",
            "make_correction", "KinematicCorrection", "StaticCorrection", "Pipeline", "InterfaceOperator",
            "MPCEquation", "connect", "surface", "line", "nodes", "volume", "read_deck", "write_mpc",
-           "write_rbe3", "replace_bconect", "BulkModel", "backend"]
+           "write_rbe3", "replace_bconect", "replace_tie", "BulkModel", "backend"]
 __version__ = "0.4.0"

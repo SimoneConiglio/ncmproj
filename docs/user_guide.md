@@ -91,7 +91,32 @@ ncm.write_rbe3(op, "rbe3.bdf", eid0=90000)      # one RBE3 per slave node (0D/1D
 
 # MSC Nastran glued contact -> MPC
 ops = ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid", search=None)
+
+# OptiStruct TIE -> MPC
+ops = ncm.replace_tie("in.fem", "out.fem", method="waca", correction="rigid", search=None)
 ```
+
+`replace_tie` converts OptiStruct `TIE TID SSID MSID SRCHDIS ADJUST` cards:
+- **Sides:** SSID / MSID are `SURF` or `SET` ids.
+  - `SURF SID ids...` lists element SET ids (or element ids directly).
+  - `SET SID ELEM LIST ...` gives a surface: shell mid-surfaces or solid free faces.
+  - `SET SID GRID LIST ...` gives a 0D slave, i.e. a node-to-surface tie.
+- **Search distance:** slave points farther than SRCHDIS from the master (`search`
+  overrides it; default 5 % of the master element size) are left free.
+- **ADJUST:** not applied. The slave nodes are tied where they are, and a warning
+  names the TIEs that asked for it.
+- **Deck rewrite:** the TIE cards are commented out and the MPCs written before
+  `ENDDATA`.
+- **No CEND:** decks without `CEND` (usual in OptiStruct) are read with the lines
+  before `BEGIN BULK` as case control.
+
+The OptiStruct card layouts above were written without the OptiStruct reference
+manual at hand. Check them on a real deck before relying on the conversion.
+
+**MPC request in the case control (both converters).** `MPC = sid` is added at the
+global level (after `CEND`, or before the first `SUBCASE`), so every subcase uses it.
+Existing requests are combined by `MPCADD new, old, sid` and renamed: a global one, or
+one inside a subcase (a subcase request overrides the global one).
 
 `replace_bconect` handles each BCONECT (MSC 2024 layout:
 `BCONECT ID BCGPARA BCPARA IDSLA IDMA`) as follows:
@@ -107,8 +132,7 @@ ops = ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid"
 **Limits:**
 - Only translational DOFs (1–3) are tied by MPCs. Use RBE3 to carry moments into
   beam or shell rotational DOFs.
-- OptiStruct TIE / CONTACT FREEZE cards are not converted automatically yet. Build
-  the interfaces from element, property or SET selections instead.
+- OptiStruct `CONTACT` with `FREEZE` is not converted (only `TIE`).
 - Slave nodes that already have SPCs, MPCs or rigid elements must be checked by the
   user.
 

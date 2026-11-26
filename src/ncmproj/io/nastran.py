@@ -8,7 +8,9 @@ Reading
 * cards: GRID (with CORD2R / CORD2C / CORD2S, nested), CQUAD4/CQUADR/CQUAD8,
   CTRIA3/CTRIAR/CTRIA6, CBAR/CBEAM/CROD/CONROD, CHEXA, CTETRA, CPENTA,
   PSHELL/PCOMP/PCOMPG/PSOLID/PBAR/PBARL/PBEAM/PBEAML/PROD, SET1, SET3,
-  BSURF, BCPROP, BCBODY, BCONECT; unknown cards are kept verbatim.
+  BSURF, BCPROP, BCBODY, BCONECT, BCONPRG, MPC; OptiStruct SET, SURF, TIE;
+  unknown cards are kept verbatim. Decks without CEND (OptiStruct) take the
+  lines before BEGIN BULK as case control.
 
 Interfaces (``BulkModel``)
 --------------------------
@@ -22,7 +24,8 @@ Writing
 ``write_mpc`` (large-field MPC*, full precision) and ``write_rbe3``;
 ``replace_bconect`` turns every glued ``BCONECT`` of an MSC Nastran deck into
 MPCs computed with any strategy / correction, comments the BCONECT cards and
-``BCONTACT`` requests out and adds ``MPC = sid`` to the case control.
+``BCONTACT`` requests out and adds ``MPC = sid`` to the case control; ``replace_tie`` does the same for the
+OptiStruct TIE cards.
 Only translational DOFs (1-3) are tied by MPCs; use RBE3 output to transfer
 moments to 0D/1D slave nodes with rotational DOFs.
 """
@@ -192,6 +195,7 @@ class BulkModel:
         self.props = {}                       # pid -> card name
         self.sets = {}                        # SET1 / SET3 id -> ids
         self.bsurf, self.bcprop, self.bcbody, self.bconect, self.bconprg = {}, {}, {}, {}, {}
+        self.set_types, self.surf, self.tie = {}, {}, {}
         self.executive, self.case, self.bulk_raw = [], [], []
         self.cords = {}
         self.mpcs = defaultdict(list)          # sid -> [MPCEquation-like tuples]
@@ -201,7 +205,11 @@ class BulkModel:
     def read(cls, path):
         m = cls()
         lines = m._read_lines(path)
-        section = "exec"
+        has_cend = any(l.strip().upper().startswith("CEND") for l in lines)
+        has_begin = any(l.strip().upper().startswith("BEGIN") and "BULK" in l.upper() for l in lines)
+        # MSC: executive ... CEND, case control, BEGIN BULK. OptiStruct often has no CEND: the
+        # lines before BEGIN BULK are then the case control (I/O options included).
+        section = "exec" if has_cend else ("case" if has_begin else "bulk")
         bulk = []
         for ln in lines:
             u = ln.strip().upper()
@@ -217,8 +225,6 @@ class BulkModel:
             if u.startswith("ENDDATA"):
                 break
             bulk.append(ln)
-        if section == "exec":           # bulk-only file
-            bulk, m.executive = m.executive, []
         grid_raw = []
         for name, f, raw in _logical_cards(bulk):
             m.bulk_raw.append((name, raw))
@@ -244,6 +250,19 @@ class BulkModel:
                 m.sets[_int(f[0])] = _expand_ids(f[1:])
             elif name == "SET3":
                 m.sets[_int(f[0])] = _expand_ids(f[2:])
+                m.set_types[_int(f[0])] = f[1].strip().upper()
+            elif name == "SET":
+                # OptiStruct: SET SID TYPE SUBTYPE ids... (TYPE GRID / ELEM, SUBTYPE LIST)
+                m.sets[_int(f[0])] = _expand_ids(f[3:])
+                m.set_types[_int(f[0])] = f[1].strip().upper()
+            elif name == "SURF":
+                # OptiStruct: SURF SID then element-SET ids or element ids
+                m.surf[_int(f[0])] = _expand_ids(f[1:])
+            elif name == "TIE":
+                # OptiStruct: TIE TID SSID MSID SRCHDIS ADJUST
+                m.tie[_int(f[0])] = {"slave": _int(f[1]), "master": _int(f[2]),
+                                     "srchdis": nastran_float(f[3]) if str(f[3]).strip() else None,
+                                     "adjust": f[4].strip().upper(), "raw": raw}
             elif name == "BSURF":
                 m.bsurf[_int(f[0])] = _expand_ids(f[1:])
             elif name == "BCPROP":
@@ -302,6 +321,25 @@ class BulkModel:
             if b in self.bcprop:
                 ids |= {e for e, (_, p, _) in self.elements.items() if p in set(self.bcprop[b])}
         return sorted(ids)
+
+    def optistruct_side(self, sid, name=""):
+        """Interface mesh of a TIE side: a GRID SET -> 0D, an ELEM SET or a SURF
+        -> surface (shells, solid free faces). SURF entries are element SET ids
+        when such sets exist, element ids otherwise."""
+        if sid in self.surf:
+            eids = []
+            for v in self.surf[sid]:
+                if self.set_types.get(v, "") in ("ELEM", "ELEMENT") and v in self.sets:
+                    eids += self.sets[v]
+                elif v in self.elements:
+                    eids.append(v)
+            return self.surface(elements=eids, name=name or f"SURF {sid}")
+        if sid in self.sets:
+            kind = self.set_types.get(sid, "GRID")
+            if kind.startswith("GRID"):
+                return self.nodes(set_id=sid, name=name or f"SET {sid}")
+            return self.surface(elements=[e for e in self.sets[sid] if e in self.elements], name=name or f"SET {sid}")
+        raise KeyError(f"TIE side {sid}: no SURF or SET with this id")
 
     def surface(self, name="", **sel):
         """2D interface: shell mid-surfaces + free faces of solids in the selection."""
@@ -436,90 +474,179 @@ def write_rbe3(op, path_or_file, eid0=1, refc="123", comps="123", tol=1e-10):
     return eid - eid0
 
 
-def _bconect_id(line):
+def _card_id(line):
     f = line.split(",") if "," in line else [line[:8], line[8:16]]
     try:
         return int(f[1])
-    except ValueError:
+    except (ValueError, IndexError):
         return None
+
+
+def _tie_pair(m, slave, master, tol, method, correction, kw):
+    """Restrict slave / master to the zone within ``tol`` and build the operator."""
+    from ..api import connect
+    from scipy.spatial import cKDTree
+    d = master.project(slave.x).dist
+    keep = d <= tol
+    if not keep.any():
+        return None
+    slave = slave.subset(keep) if slave.dim and keep.sum() >= 3 else \
+        InterfaceMesh.points(slave.x[keep], slave.node_ids[keep], slave.name)
+    if slave.n == 0:
+        return None
+    near = cKDTree(slave.x).query(master.x)[0] <= tol + 2 * master.element_size()
+    master = master.subset(near)
+    return connect(master, slave, method=method, correction=correction, **kw)
+
+
+def _rewrite_deck(deck_in, deck_out, m, ops, sid, card, case_request=None, label=None):
+    """Comment out the ``card`` entries replaced by ``ops`` (and the case-control
+    ``case_request`` lines), add the MPC request at the global level of the case
+    control (combined by MPCADD with an existing one) and write the MPCs before
+    ENDDATA."""
+    import io as _io
+    with open(deck_in) as fh:
+        text = fh.read().splitlines()
+    existing = sorted({int(x) for l in m.case for x in re.findall(r"^\s*MPC\s*=\s*(\d+)", l, re.I)})
+    mpcadd = {}
+    if existing:
+        nxt = max(existing + [sid]) + 1
+        for k in existing:
+            mpcadd[k] = nxt; nxt += 1
+    has_cend = any(l.strip().upper().startswith("CEND") for l in text)
+    has_begin = any(l.strip().upper().startswith("BEGIN") and "BULK" in l.upper() for l in text)
+    out, in_card = [], False
+    section = "exec" if has_cend else ("case" if has_begin else "bulk")
+    # A subcase request overrides the global one: the global request MPC = sid is always
+    # added, unless a global request already exists (it is then combined by MPCADD).
+    first_sub = next((i for i, l in enumerate(m.case) if l.strip().upper().startswith("SUBCASE")), len(m.case))
+    global_done = any(re.match(r"\s*MPC\s*=", l, re.I) for l in m.case[:first_sub])
+    if section == "bulk" and ops:
+        import warnings
+        warnings.warn(f"no case control in {deck_in}: add 'MPC = {sid}' to the subcases yourself")
+    for ln in text:
+        u = ln.strip().upper()
+        if section == "exec":
+            out.append(ln)
+            if u.startswith("CEND"):
+                section = "case"
+                if not global_done:
+                    out.append(f"MPC = {sid}"); global_done = True
+            continue
+        if section == "case":
+            if case_request and re.match(case_request, u) and ops:
+                out.append("$ncmproj$ " + ln); continue
+            mm = re.match(r"(\s*MPC\s*=\s*)(\d+)(.*)", ln, re.I)
+            if mm and int(mm.group(2)) in mpcadd:
+                out.append(f"{mm.group(1)}{mpcadd[int(mm.group(2))]}{mm.group(3)}"); continue
+            # global level = before the first SUBCASE (OptiStruct decks without CEND)
+            if not global_done and (u.startswith("SUBCASE") or (u.startswith("BEGIN") and "BULK" in u)):
+                out.append(f"MPC = {sid}"); global_done = True
+            if u.startswith("BEGIN") and "BULK" in u:
+                section = "bulk"
+            out.append(ln); continue
+        if u.startswith(card) and _card_id(ln) in ops:
+            in_card = True; out.append("$ncmproj$ " + ln); continue
+        if in_card and (u.startswith("+") or u.startswith("*") or u.startswith(",") or (ln[:8].strip() == "" and u)):
+            out.append("$ncmproj$ " + ln); continue
+        in_card = False
+        if u.startswith("ENDDATA"):
+            out.extend(_mpc_block(ops, sid, card, mpcadd))
+        out.append(ln)
+    if not any(l.strip().upper().startswith("ENDDATA") for l in text):
+        out.extend(_mpc_block(ops, sid, card, mpcadd))
+    with open(deck_out, "w") as fh:
+        fh.write("\n".join(out) + "\n")
+
+
+def _mpc_block(ops, sid, card, mpcadd):
+    import io as _io
+    out = []
+    for cid, op in ops.items():
+        out.append(f"$ ncmproj: {card} {cid} replaced by MPC SID {sid} ({op.strategy}, {op.correction})")
+        buf = _io.StringIO(); write_mpc(op, buf, sid, header=False); out.append(buf.getvalue().rstrip("\n"))
+    for old, new in mpcadd.items():
+        out.append(f"MPCADD,{new},{old},{sid}")
+    return out
 
 
 def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=None, search=None, **kw):
     """Replace the glued contacts (BCONECT) of an MSC Nastran deck by MPCs.
 
-    For every BCONECT, the slave / master BCBODYs become interface meshes
-    (shell mid-surfaces or solid free faces), the slave nodes farther than
-    ``search`` from the master are dropped (default: the ERROR distance of
-    the BCONPRG, else 5 % of the master element size; BCONECTs with IGLUE 0,
-    touching contact, are left unchanged),
-    the operator is built with ``method`` / ``correction`` and written as MPC
-    cards. BCONECT cards and BCONTACT requests are commented out and
-    ``MPC = sid`` is added to the case control.
+    For every BCONECT (MSC 2024: ``BCONECT ID BCGPARA BCPARA IDSLA IDMA``) the
+    slave / master BCBODYs become interface meshes (shell mid-surfaces or solid
+    free faces); the slave grid points farther than ``search`` from the master
+    are dropped (default: the ERROR distance of the BCONPRG, else 5 % of the
+    master element size); BCONECTs with IGLUE 0 (touching contact) are left
+    unchanged. The operators (``method`` / ``correction``) are written as MPC
+    cards, BCONECT cards and BCONTACT requests are commented out and
+    ``MPC = sid`` is added at the global level of the case control (combined
+    with an existing MPC request by MPCADD).
     Returns ``{bconect_id: InterfaceOperator}``.
     """
-    from ..api import connect
-    from scipy.spatial import cKDTree
     m = read_deck(deck_in)
     if not m.bconect:
         raise ValueError("no BCONECT card in the deck")
-    sid = sid or (max(list(m.sets) + list(m.bconect) + [0]) + 1000)
+    sid = sid or (max(list(m.sets) + list(m.bconect) + list(m.mpcs) + [0]) + 1000)
     ops, skipped = {}, {}
     for cid, c in m.bconect.items():
         prg = m.bconprg.get(c["bcgpara"], {})
-        iglue = _int(prg.get("IGLUE", "1"))
-        if c["bcgpara"] in m.bconprg and iglue == 0:
-            skipped[cid] = "IGLUE 0 (touching contact): left unchanged"
-            continue
+        if c["bcgpara"] in m.bconprg and _int(prg.get("IGLUE", "1")) == 0:
+            skipped[cid] = "IGLUE 0 (touching contact): left unchanged"; continue
         slave = m.surface(bcbody=c["slave"], name=f"BCBODY {c['slave']}")
         master = m.surface(name=f"BCBODY {c['masters']}",
                            elements=sorted({e for b in c["masters"] for e in m.select(bcbody=b)}))
         tol = search if search is not None else (
             nastran_float(prg["ERROR"]) if "ERROR" in prg else 0.05 * master.element_size())
-        d = master.project(slave.x).dist
-        slave = slave.subset(d <= tol) if slave.dim and (d <= tol).sum() >= 3 else \
-            InterfaceMesh.points(slave.x[d <= tol], slave.node_ids[d <= tol], slave.name)
-        if slave.n == 0:
-            skipped[cid] = f"no slave grid point within {tol:g} of the master"
-            continue
-        # keep the master faces near the tied slave points
-        near = cKDTree(slave.x).query(master.x)[0] <= tol + 2 * master.element_size()
-        master = master.subset(near)
-        ops[cid] = connect(master, slave, method=method, correction=correction, **kw)
+        op = _tie_pair(m, slave, master, tol, method, correction, kw)
+        if op is None:
+            skipped[cid] = f"no slave grid point within {tol:g} of the master"; continue
+        ops[cid] = op
+    _warn_skipped("BCONECT", skipped)
     replace_bconect.skipped = skipped
-    skipped_all = lambda o: len(o) == 0
+    _rewrite_deck(deck_in, deck_out, m, ops, sid, "BCONECT", r"BCONTACT\s*=")
+    return ops
+
+
+def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, search=None, **kw):
+    """Replace the OptiStruct TIE contacts of a deck by MPCs.
+
+    ``TIE TID SSID MSID SRCHDIS ADJUST``: SSID / MSID are ``SURF`` (element
+    sets or elements) or ``SET`` ids (a GRID set gives a node-to-surface
+    connection, an ELEM set a surface: shells or solid free faces). The slave
+    points farther than SRCHDIS (``search`` overrides it; default 5 % of the
+    master element size) are left free. ADJUST (moving the slave nodes onto the
+    master) is not applied: the MPCs tie the nodes where they are, and a
+    warning lists the TIEs that asked for it. TIE cards are commented out and
+    ``MPC = sid`` is added at the global level of the case control.
+    Returns ``{tie_id: InterfaceOperator}``.
+    """
+    m = read_deck(deck_in)
+    if not m.tie:
+        raise ValueError("no TIE card in the deck")
+    sid = sid or (max(list(m.sets) + list(m.tie) + list(m.mpcs) + [0]) + 1000)
+    ops, skipped, adjust = {}, {}, []
+    for tid, t in m.tie.items():
+        slave, master = m.optistruct_side(t["slave"]), m.optistruct_side(t["master"])
+        if master.dim == 0:
+            skipped[tid] = "master side is a GRID set: a TIE master must be a surface"; continue
+        tol = search if search is not None else (t["srchdis"] or 0.05 * master.element_size())
+        op = _tie_pair(m, slave, master, tol, method, correction, kw)
+        if op is None:
+            skipped[tid] = f"no slave grid point within {tol:g} of the master"; continue
+        ops[tid] = op
+        if t["adjust"] and t["adjust"] not in ("NO", "0"):
+            adjust.append(tid)
+    if adjust:
+        import warnings
+        warnings.warn(f"TIE {adjust}: ADJUST is not applied (slave nodes kept at their positions)")
+    _warn_skipped("TIE", skipped)
+    replace_tie.skipped = skipped
+    _rewrite_deck(deck_in, deck_out, m, ops, sid, "TIE")
+    return ops
+
+
+def _warn_skipped(card, skipped):
     if skipped:
         import warnings
-        warnings.warn(f"BCONECT left unchanged: {skipped}")
-    with open(deck_in) as fh:
-        text = fh.read().splitlines()
-    out, in_bconect = [], False
-    bulk_started = False
-    case_has_mpc = any(re.match(r"\s*MPC\s*=", l, re.I) for l in m.case)
-    for ln in text:
-        u = ln.strip().upper()
-        if not bulk_started and re.match(r"BCONTACT\s*=", u) and not skipped_all(ops):
-            out.append("$ncmproj$ " + ln); continue
-        if not bulk_started and u.startswith("BEGIN") and "BULK" in u:
-            if not case_has_mpc:
-                out.append(f"MPC = {sid}")
-            bulk_started = True; out.append(ln); continue
-        if bulk_started and u.startswith("BCONECT") and _bconect_id(ln) in ops:
-            in_bconect = True; out.append("$ncmproj$ " + ln); continue
-        if in_bconect and (u.startswith("+") or u.startswith("*") or (ln[:8].strip() == "" and u)):
-            out.append("$ncmproj$ " + ln); continue
-        in_bconect = False
-        if u.startswith("ENDDATA"):
-            for cid, op in ops.items():
-                out.append(f"$ ncmproj: BCONECT {cid} replaced by MPC SID {sid} ({op.strategy}, {op.correction})")
-                import io as _io
-                buf = _io.StringIO(); write_mpc(op, buf, sid, header=False); out.append(buf.getvalue().rstrip("\n"))
-        out.append(ln)
-    if not any(l.strip().upper().startswith("ENDDATA") for l in text):
-        for cid, op in ops.items():
-            import io as _io
-            buf = _io.StringIO(); write_mpc(op, buf, sid, header=False); out.append(buf.getvalue().rstrip("\n"))
-    if case_has_mpc:
-        out.insert(0, f"$ ncmproj WARNING: case control already has an MPC request; add SID {sid} via MPCADD")
-    with open(deck_out, "w") as fh:
-        fh.write("\n".join(out) + "\n")
-    return ops
+        warnings.warn(f"{card} left unchanged: {skipped}")
