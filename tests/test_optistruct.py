@@ -20,11 +20,37 @@ def test_reader_sets_surf_tie(tmp_path):
     deck = tmp_path / "tie.fem"
     optistruct_tie_deck(str(deck))
     m = ncm.read_deck(str(deck))
-    assert m.set_types[21] == "ELEM" and len(m.sets[21]) == 16 and m.set_types[23] == "GRID"
-    assert m.surf[31] == [21]
-    assert m.tie[1]["slave"] == 22 and m.tie[1]["master"] == 31 and m.tie[1]["srchdis"] == 0.01
+    assert m.set_types[23] == "GRID" and m.sets[23] == [5001, 5002, 5003]
+    assert m.surf[31]["form"] == "SET" and m.surf[32]["subtype"] == "PROP"
+    t = m.tie[1]
+    assert (t["slave"], t["master"], t["dof"], t["srchdis"]) == (32, 31, "123", 0.01)
     assert m.optistruct_side(31).dim == 2 and m.optistruct_side(31).n == 25
-    assert m.optistruct_side(22).n == 64 and m.optistruct_side(23).dim == 0
+    assert m.optistruct_side(32).n == 64 and m.optistruct_side(23).dim == 0
+
+
+def test_set_keywords_and_subtypes(tmp_path):
+    from ncmproj.io.nastran import _expand_ids
+    assert _expand_ids(["11", "THRU", "22", "EXCEPT", "15", "16", "33", "THRU", "35"]) == \
+        [11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 33, 34, 35]
+    deck = tmp_path / "s.fem"
+    optistruct_tie_deck(str(deck))
+    txt = deck.read_text().replace("ENDDATA", "SET,40,GRID,ELEM,1,2\nSET,41,ELEM,PROP,1\nENDDATA")
+    deck.write_text(txt)
+    m = ncm.read_deck(str(deck))
+    assert m.sets[40] == [1, 2, 3, 6, 7, 8] and len(m.sets[41]) == 16
+
+
+def test_elface_surface_on_a_solid(tmp_path):
+    from make_decks import glued_blocks_deck
+    deck = tmp_path / "b.fem"
+    glued_blocks_deck(str(deck), contact=False)
+    m = ncm.read_deck(str(deck))
+    # top face of the first lower CHEXA: grids 4 of its corners at z = 0.5; GA, GB diagonal
+    card, _, g = m.elements[1]
+    txt = deck.read_text().replace("ENDDATA", f"SURF,50,ELFACE\n,1,{g[4]},{g[6]},OUT\nENDDATA")
+    deck.write_text(txt)
+    s = ncm.read_deck(str(deck)).optistruct_side(50)
+    assert s.dim == 2 and sorted(s.node_ids) == sorted(g[4:])
 
 
 def test_replace_tie_surface_and_nodes(tmp_path):
@@ -41,6 +67,7 @@ def test_replace_tie_surface_and_nodes(tmp_path):
     assert not m2.tie                                                  # TIE cards commented out
     eqs = _equations(m2)
     assert len(eqs) == sum(len(op.mpc_equations()) for op in ops.values())
+    assert ops[1].tie_dofs == [1, 2, 3]
     text = out.read_text().splitlines()
     # MPC request at the global level of the case control (before the first SUBCASE)
     assert text.index("MPC = " + str(next(iter(m2.mpcs)))) < next(i for i, l in enumerate(text) if l.startswith("SUBCASE"))
@@ -92,3 +119,25 @@ def test_existing_global_request_is_combined(tmp_path):
     ncm.replace_tie(str(deck), str(out), method="projection", correction=None, sid=500)
     lines = out.read_text().splitlines()
     assert lines[0] == "MPC = 501" and "MPC = 500" not in lines and "MPCADD,501,7,500" in lines
+
+
+def test_dof_and_gsetid(tmp_path):
+    deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
+    optistruct_tie_deck(str(deck), gap=0.05)
+    txt = deck.read_text().replace("TIE,1,32,31,123,0.01,", "TIE,1,32,31,3,0.01,,,,+T1\n+T1,,99")
+    deck.write_text(txt.replace("ENDDATA", "SET,99,GRID,LIST,1001,1002\nENDDATA"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ops = ncm.replace_tie(str(deck), str(out))
+    # SRCHDIS 0.01 < gap: only the GSETID grids are tied, and only DOF 3
+    assert sorted(ops[1].slave.node_ids) == [1001, 1002] and ops[1].tie_dofs == [3]
+    eqs = [t for e in ncm.read_deck(str(out)).mpcs.values() for t in e]
+    assert {t[0][1] for t in eqs if t[0][0] in (1001, 1002)} == {3}
+
+
+def test_rotational_dofs_are_reported(tmp_path):
+    deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
+    optistruct_tie_deck(str(deck))
+    deck.write_text(deck.read_text().replace("TIE,1,32,31,123,", "TIE,1,32,31,123456,"))
+    with pytest.warns(UserWarning, match="rotational"):
+        ncm.replace_tie(str(deck), str(out))

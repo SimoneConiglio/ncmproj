@@ -151,12 +151,13 @@ def optistruct_tie_deck(path, n_master=4, n_slave=7, gap=0.0, existing_mpc=False
         lines.append(f"CQUAD4,{e},{p}," + ",".join(map(str, nodes)))
     lines += ["PSHELL,1,1,1.0", "PSHELL,2,1,1.0", "MAT1,1,210000.,,0.3"]
     em, es = [e for e, _, _ in qm], [e for e, _, _ in qs]
-    lines += [f"SET,21,ELEM,LIST,{em[0]},THRU,{em[-1]}",                      # master elements
-              "SURF,31,21",                                                     # master surface = ELEM SET 21
-              f"SET,22,ELEM,LIST,{es[0]},THRU,{es[-1]}",                      # slave elements
+    # OptiStruct reference layouts: SET SID TYPE SUBTYPE ids; SURF in its SET-like form;
+    # TIE TID SSID MSID DOF SRCHDIS ADJUST
+    lines += [f"SURF,31,ELEM,LIST,{em[0]},THRU,{em[-1]}",                     # main surface
+              "SURF,32,ELEM,PROP,2",                                            # secondary surface (PSHELL 2)
               "SET,23,GRID,LIST," + ",".join(map(str, spots)),                 # spot nodes
-              f"TIE,1,22,31,0.01,{'YES' if adjust else ''}",
-              "TIE,2,23,31,0.01"]
+              f"TIE,1,32,31,123,0.01,{'YES' if adjust else ''}",
+              "TIE,2,23,31,,0.01"]
     lines += ["SPC1,1,123456," + ",".join(str(g) for g in list(gm)[:5]),
               "FORCE,10,1049,,1.,1.,0.,0.", "FORCE,11,1049,,1.,0.,1.,0."]
     if existing_mpc:

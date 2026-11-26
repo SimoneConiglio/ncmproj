@@ -96,22 +96,36 @@ ops = ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid"
 ops = ncm.replace_tie("in.fem", "out.fem", method="waca", correction="rigid", search=None)
 ```
 
-`replace_tie` converts OptiStruct `TIE TID SSID MSID SRCHDIS ADJUST` cards:
-- **Sides:** SSID / MSID are `SURF` or `SET` ids.
-  - `SURF SID ids...` lists element SET ids (or element ids directly).
-  - `SET SID ELEM LIST ...` gives a surface: shell mid-surfaces or solid free faces.
-  - `SET SID GRID LIST ...` gives a 0D slave, i.e. a node-to-surface tie.
-- **Search distance:** slave points farther than SRCHDIS from the master (`search`
-  overrides it; default 5 % of the master element size) are left free.
-- **ADJUST:** not applied. The slave nodes are tied where they are, and a warning
-  names the TIEs that asked for it.
+`replace_tie` converts OptiStruct `TIE` cards, following the Altair OptiStruct
+reference (TIE, SURF and SET bulk data entries):
+
+| Card | Layout read | Meaning |
+|---|---|---|
+| `TIE` | `TID SSID MSID DOF SRCHDIS ADJUST` / `DISCRET GSETID ROT` | SSID: secondary side, always grid points (SURF or GRID SET); MSID: main side (SURF or ELEM SET) |
+| `SURF`, SET-like form | `SURF SID ELEM <LIST/PROP> ids` | shells + exposed faces of solids |
+| `SURF`, ELFACE form | `SURF SID ELFACE` / `EID GA GB NORMAL` per line | shell, or the solid face containing GA and GB |
+| `SET` | `SET SID TYPE SUBTYPE ids` | TYPE GRID / ELEM; SUBTYPE LIST, PROP, ELEM (grids of the elements); THRU, EXCEPT, ENDTHRU |
+
+The conversion works as follows:
+- **DOF:** only the listed translational components are tied (default 123).
+  Rotational components (4–6) are not tied by MPCs, and a warning names the TIEs
+  that asked for them.
+- **SRCHDIS:** only the secondary points within SRCHDIS of the main surface are tied
+  (`search` overrides it; default 5 % of the main element size). The GSETID grids
+  are tied whatever their distance.
+- **ADJUST:** not applied. The nodes are tied where they are, and a warning names
+  the TIEs.
+- **Not converted:** a GRID-set main side (node-to-node discretisation) and the SET
+  subtypes BBOX, MAT and ELTYPE. They are reported.
 - **Deck rewrite:** the TIE cards are commented out and the MPCs written before
   `ENDDATA`.
 - **No CEND:** decks without `CEND` (usual in OptiStruct) are read with the lines
   before `BEGIN BULK` as case control.
 
-The OptiStruct card layouts above were written without the OptiStruct reference
-manual at hand. Check them on a real deck before relying on the conversion.
+The field order and the card forms come from the Altair reference pages. Two
+positions are inferred rather than read from them, because the pages could not be
+fetched in full: DISCRET, GSETID and ROT in fields 2–4 of the TIE continuation line,
+and `EID GA GB NORMAL` in fields 2–5 of each ELFACE line. Check both on a real deck.
 
 **MPC request in the case control (both converters).** `MPC = sid` is added at the
 global level (after `CEND`, or before the first `SUBCASE`), so every subcase uses it.

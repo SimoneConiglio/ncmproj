@@ -121,8 +121,9 @@ def _logical_cards(lines):
 
 
 def _expand_ids(tokens):
-    """Integer list with THRU (and ``THRU ... BY``) support."""
-    out, i = [], 0
+    """Integer list with ``THRU`` (``THRU ... BY``), ``EXCEPT`` (removes the IDs
+    that follow from the range before it) and ``ENDTHRU`` (end of a range)."""
+    out, excl, i, excepting = [], set(), 0, False
     toks = [t.strip().upper() for t in tokens if str(t).strip()]
     while i < len(toks):
         t = toks[i]
@@ -130,14 +131,23 @@ def _expand_ids(tokens):
             a, b = out[-1], int(toks[i + 1]); step = 1; i += 2
             if i < len(toks) and toks[i] == "BY":
                 step = int(toks[i + 1]); i += 2
-            out.extend(range(a + step, b + 1, step))
+            out.extend(range(a + step, b + 1, step)); excepting = False
             continue
+        if t == "EXCEPT":
+            excepting = True; i += 1; continue
+        if t == "ENDTHRU":
+            excepting = False; i += 1; continue
         try:
-            out.append(int(t))
+            v = int(t)
         except ValueError:
-            pass
+            i += 1; continue
+        if excepting and out and v <= max(out):
+            excl.add(v)
+        else:
+            excepting = False
+            out.append(v)
         i += 1
-    return out
+    return [v for v in out if v not in excl]
 
 
 # --------------------------------------------------------------------------
@@ -195,7 +205,8 @@ class BulkModel:
         self.props = {}                       # pid -> card name
         self.sets = {}                        # SET1 / SET3 id -> ids
         self.bsurf, self.bcprop, self.bcbody, self.bconect, self.bconprg = {}, {}, {}, {}, {}
-        self.set_types, self.surf, self.tie = {}, {}, {}
+        self.set_types, self.surf, self.tie, self._os_sets = {}, {}, {}, {}
+        self.unsupported = []
         self.executive, self.case, self.bulk_raw = [], [], []
         self.cords = {}
         self.mpcs = defaultdict(list)          # sid -> [MPCEquation-like tuples]
@@ -252,17 +263,27 @@ class BulkModel:
                 m.sets[_int(f[0])] = _expand_ids(f[2:])
                 m.set_types[_int(f[0])] = f[1].strip().upper()
             elif name == "SET":
-                # OptiStruct: SET SID TYPE SUBTYPE ids... (TYPE GRID / ELEM, SUBTYPE LIST)
-                m.sets[_int(f[0])] = _expand_ids(f[3:])
-                m.set_types[_int(f[0])] = f[1].strip().upper()
+                # OptiStruct: SET SID TYPE SUBTYPE ids (TYPE GRID / ELEM ...; SUBTYPE LIST default,
+                # PROP, ELEM; THRU / EXCEPT / ENDTHRU); resolved once the elements are known
+                m._os_sets[_int(f[0])] = (f[1].strip().upper(), (f[2].strip().upper() or "LIST"), f[3:])
             elif name == "SURF":
-                # OptiStruct: SURF SID then element-SET ids or element ids
-                m.surf[_int(f[0])] = _expand_ids(f[1:])
+                # OptiStruct SURF: ELFACE form (EID GA GB NORMAL per continuation line) or the
+                # SET-like form (SURF SID ELEM SUBTYPE ids: shells + exposed solid faces)
+                if f[1].strip().upper() == "ELFACE":
+                    faces = []
+                    for k in range(8, len(f) - 3, 8):
+                        if str(f[k]).strip():
+                            faces.append((_int(f[k]), _int(f[k + 1]), _int(f[k + 2]), f[k + 3].strip().upper()))
+                    m.surf[_int(f[0])] = {"form": "ELFACE", "faces": faces}
+                else:
+                    m.surf[_int(f[0])] = {"form": "SET", "type": f[1].strip().upper() or "ELEM",
+                                          "subtype": f[2].strip().upper() or "LIST", "ids": f[3:]}
             elif name == "TIE":
-                # OptiStruct: TIE TID SSID MSID SRCHDIS ADJUST
-                m.tie[_int(f[0])] = {"slave": _int(f[1]), "master": _int(f[2]),
-                                     "srchdis": nastran_float(f[3]) if str(f[3]).strip() else None,
-                                     "adjust": f[4].strip().upper(), "raw": raw}
+                # OptiStruct: TIE TID SSID MSID DOF SRCHDIS ADJUST / DISCRET GSETID ROT
+                m.tie[_int(f[0])] = {"slave": _int(f[1]), "master": _int(f[2]), "dof": f[3].strip(),
+                                     "srchdis": nastran_float(f[4]) if str(f[4]).strip() else None,
+                                     "adjust": f[5].strip().upper(), "discret": f[8].strip().upper(),
+                                     "gsetid": _int(f[9]), "rot": f[10].strip().upper(), "raw": raw}
             elif name == "BSURF":
                 m.bsurf[_int(f[0])] = _expand_ids(f[1:])
             elif name == "BCPROP":
@@ -285,6 +306,7 @@ class BulkModel:
                 for k in range(0, len(toks) - 1, 2):
                     kv[toks[k].upper()] = toks[k + 1]
                 m.bconprg[_int(f[0])] = kv
+        m._resolve_optistruct_sets()
         for c in m.cords.values():
             c.resolve(m.cords)
         for gid, cp, x in grid_raw:
@@ -322,18 +344,60 @@ class BulkModel:
                 ids |= {e for e, (_, p, _) in self.elements.items() if p in set(self.bcprop[b])}
         return sorted(ids)
 
+    def _element_ids(self, subtype, tokens, what):
+        ids = _expand_ids(tokens)
+        if subtype == "LIST":
+            return ids
+        if subtype == "PROP":
+            return sorted(e for e, (_, p, _) in self.elements.items() if p in set(ids))
+        self.unsupported.append(f"{what}: subtype {subtype} not supported (LIST, PROP, ELEM are)")
+        return []
+
+    def _resolve_optistruct_sets(self):
+        for sid, (typ, sub, toks) in self._os_sets.items():
+            self.set_types[sid] = typ
+            if typ.startswith("GRID"):
+                if sub == "ELEM":            # grids of the listed elements
+                    self.sets[sid] = sorted({g for e in _expand_ids(toks) if e in self.elements
+                                             for g in self.elements[e][2]})
+                elif sub == "PROP":
+                    self.sets[sid] = sorted({g for e in self._element_ids("PROP", toks, f"SET {sid}")
+                                             for g in self.elements[e][2]})
+                else:
+                    self.sets[sid] = self._element_ids(sub, toks, f"SET {sid}")
+            elif typ.startswith("ELEM"):
+                self.sets[sid] = self._element_ids(sub, toks, f"SET {sid}")
+            else:
+                self.sets[sid] = []
+                self.unsupported.append(f"SET {sid}: TYPE {typ} not used by the TIE conversion")
+
+    def _elface_surface(self, faces, name):
+        quads, tris = [], []
+        for eid, ga, gb, _normal in faces:
+            card, _, g = self.elements[eid]
+            if card in SHELLS:
+                (quads if len(g) == 4 else tris).append(g); continue
+            cand = {"CHEXA": _HEX_FACES, "CTETRA": _TET_FACES, "CPENTA": _PENTA_FACES}[card]
+            fs = [[g[i] for i in f] for f in cand]
+            hit = [f for f in fs if ga in f and (not gb or gb in f)]
+            if not hit:
+                raise ValueError(f"SURF ELFACE: element {eid} has no face with grids {ga}, {gb}")
+            face = hit[0]
+            (quads if len(face) == 4 else tris).append(face)
+        return InterfaceMesh.from_global(self.grids, {"quad4": quads, "tri3": tris}, name)
+
     def optistruct_side(self, sid, name=""):
-        """Interface mesh of a TIE side: a GRID SET -> 0D, an ELEM SET or a SURF
-        -> surface (shells, solid free faces). SURF entries are element SET ids
-        when such sets exist, element ids otherwise."""
+        """Interface mesh of a TIE side.
+
+        * ``SURF`` (ELFACE form or SET-like ELEM form) or ``SET`` of TYPE ELEM ->
+          surface (shell mid-surfaces, exposed faces of solids);
+        * ``SET`` of TYPE GRID -> 0D (grid points)."""
         if sid in self.surf:
-            eids = []
-            for v in self.surf[sid]:
-                if self.set_types.get(v, "") in ("ELEM", "ELEMENT") and v in self.sets:
-                    eids += self.sets[v]
-                elif v in self.elements:
-                    eids.append(v)
-            return self.surface(elements=eids, name=name or f"SURF {sid}")
+            s = self.surf[sid]
+            if s["form"] == "ELFACE":
+                return self._elface_surface(s["faces"], name or f"SURF {sid}")
+            eids = self._element_ids(s["subtype"], s["ids"], f"SURF {sid}")
+            return self.surface(elements=[e for e in eids if e in self.elements], name=name or f"SURF {sid}")
         if sid in self.sets:
             kind = self.set_types.get(sid, "GRID")
             if kind.startswith("GRID"):
@@ -482,12 +546,12 @@ def _card_id(line):
         return None
 
 
-def _tie_pair(m, slave, master, tol, method, correction, kw):
+def _tie_pair(m, slave, master, tol, method, correction, kw, forced=()):
     """Restrict slave / master to the zone within ``tol`` and build the operator."""
     from ..api import connect
     from scipy.spatial import cKDTree
     d = master.project(slave.x).dist
-    keep = d <= tol
+    keep = (d <= tol) | np.isin(slave.node_ids, list(forced))
     if not keep.any():
         return None
     slave = slave.subset(keep) if slave.dim and keep.sum() >= 3 else \
@@ -564,7 +628,10 @@ def _mpc_block(ops, sid, card, mpcadd):
     out = []
     for cid, op in ops.items():
         out.append(f"$ ncmproj: {card} {cid} replaced by MPC SID {sid} ({op.strategy}, {op.correction})")
-        buf = _io.StringIO(); write_mpc(op, buf, sid, header=False); out.append(buf.getvalue().rstrip("\n"))
+        eqs = op.mpc_equations()
+        if getattr(op, "tie_dofs", None):
+            eqs = [e for e in eqs if e.comp in op.tie_dofs]
+        buf = _io.StringIO(); write_mpc(eqs, buf, sid, header=False); out.append(buf.getvalue().rstrip("\n"))
     for old, new in mpcadd.items():
         out.append(f"MPCADD,{new},{old},{sid}")
     return out
@@ -611,13 +678,19 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
 def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, search=None, **kw):
     """Replace the OptiStruct TIE contacts of a deck by MPCs.
 
-    ``TIE TID SSID MSID SRCHDIS ADJUST``: SSID / MSID are ``SURF`` (element
-    sets or elements) or ``SET`` ids (a GRID set gives a node-to-surface
-    connection, an ELEM set a surface: shells or solid free faces). The slave
-    points farther than SRCHDIS (``search`` overrides it; default 5 % of the
-    master element size) are left free. ADJUST (moving the slave nodes onto the
-    master) is not applied: the MPCs tie the nodes where they are, and a
-    warning lists the TIEs that asked for it. TIE cards are commented out and
+    ``TIE TID SSID MSID DOF SRCHDIS ADJUST / DISCRET GSETID ROT``
+    (OptiStruct reference, TIE bulk data entry):
+
+    * SSID (secondary, always grid points): a ``SURF`` or a ``SET`` of GRIDs;
+      MSID (main): a ``SURF`` or an ELEM ``SET`` (shells, exposed solid faces).
+      A GRID-set main side (node-to-node discretisation) is not converted.
+    * DOF: the components tied (default 123); rotational components are not
+      tied by the MPCs and are reported.
+    * SRCHDIS: only the secondary points within it are tied (``search``
+      overrides it; default 5 % of the main element size); the grid points of
+      GSETID are tied whatever their distance.
+    * ADJUST (moving the secondary nodes onto the main surface) is not applied:
+      the MPCs tie the nodes where they are, and a warning lists the TIEs. TIE cards are commented out and
     ``MPC = sid`` is added at the global level of the case control.
     Returns ``{tie_id: InterfaceOperator}``.
     """
@@ -625,18 +698,29 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
     if not m.tie:
         raise ValueError("no TIE card in the deck")
     sid = sid or (max(list(m.sets) + list(m.tie) + list(m.mpcs) + [0]) + 1000)
-    ops, skipped, adjust = {}, {}, []
+    ops, skipped, adjust, rot = {}, {}, [], []
     for tid, t in m.tie.items():
         slave, master = m.optistruct_side(t["slave"]), m.optistruct_side(t["master"])
         if master.dim == 0:
-            skipped[tid] = "master side is a GRID set: a TIE master must be a surface"; continue
+            skipped[tid] = "master is a GRID set (node-to-node TIE): not converted"; continue
         tol = search if search is not None else (t["srchdis"] or 0.05 * master.element_size())
-        op = _tie_pair(m, slave, master, tol, method, correction, kw)
+        forced = set(m.sets.get(t["gsetid"], [])) if t["gsetid"] else set()
+        op = _tie_pair(m, slave, master, tol, method, correction, kw, forced)
         if op is None:
             skipped[tid] = f"no slave grid point within {tol:g} of the master"; continue
+        dofs = [int(c) for c in t["dof"] if c in "123456"] if t["dof"] else [1, 2, 3]
+        if any(c > 3 for c in dofs):
+            rot.append(tid)
+        op.tie_dofs = [c for c in dofs if c <= 3] or [1, 2, 3]
         ops[tid] = op
-        if t["adjust"] and t["adjust"] not in ("NO", "0"):
+        if t["adjust"] and t["adjust"] not in ("NO", "0", "NONE"):
             adjust.append(tid)
+    if rot:
+        import warnings
+        warnings.warn(f"TIE {rot}: rotational DOFs (4-6) are not tied by the MPCs (translations only)")
+    if m.unsupported:
+        import warnings
+        warnings.warn("; ".join(m.unsupported))
     if adjust:
         import warnings
         warnings.warn(f"TIE {adjust}: ADJUST is not applied (slave nodes kept at their positions)")
