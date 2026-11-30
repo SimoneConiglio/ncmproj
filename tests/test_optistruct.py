@@ -124,7 +124,8 @@ def test_existing_global_request_is_combined(tmp_path):
 def test_dof_and_gsetid(tmp_path):
     deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
     optistruct_tie_deck(str(deck), gap=0.05)
-    txt = deck.read_text().replace("TIE,1,32,31,123,0.01,", "TIE,1,32,31,3,0.01,,,,+T1\n+T1,,99")
+    # continuation: DISCRET _ _ GSETID ROT
+    txt = deck.read_text().replace("TIE,1,,32,31,123,0.01,", "TIE,1,,32,31,3,0.01,,,+T1\n+T1,N2S,,,99,NO")
     deck.write_text(txt.replace("ENDDATA", "SET,99,GRID,LIST,1001,1002\nENDDATA"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -138,6 +139,21 @@ def test_dof_and_gsetid(tmp_path):
 def test_rotational_dofs_are_reported(tmp_path):
     deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
     optistruct_tie_deck(str(deck))
-    deck.write_text(deck.read_text().replace("TIE,1,32,31,123,", "TIE,1,32,31,123456,"))
+    deck.write_text(deck.read_text().replace("TIE,1,,32,31,123,", "TIE,1,,32,31,123456,"))
     with pytest.warns(UserWarning, match="rotational"):
+        ncm.replace_tie(str(deck), str(out))
+
+
+def test_reference_example_layout(tmp_path):
+    """The example of the Altair TIE page: TIE 5 _ 7 8 _ 0.01 / N2S _ _ 2."""
+    deck = tmp_path / "ex.fem"
+    deck.write_text("BEGIN BULK\nTIE     5               7       8               0.01\n        N2S                     2\nENDDATA\n")
+    t = ncm.read_deck(str(deck)).tie[5]
+    assert (t["slave"], t["master"], t["dof"], t["srchdis"], t["discret"], t["gsetid"]) == (7, 8, "", 0.01, "N2S", 2)
+
+
+def test_default_rot_on_shells_is_reported(tmp_path):
+    deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
+    optistruct_tie_deck(str(deck))
+    with pytest.warns(UserWarning, match="ROT is YES"):
         ncm.replace_tie(str(deck), str(out))

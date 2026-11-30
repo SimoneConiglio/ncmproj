@@ -279,11 +279,17 @@ class BulkModel:
                     m.surf[_int(f[0])] = {"form": "SET", "type": f[1].strip().upper() or "ELEM",
                                           "subtype": f[2].strip().upper() or "LIST", "ids": f[3:]}
             elif name == "TIE":
-                # OptiStruct: TIE TID SSID MSID DOF SRCHDIS ADJUST / DISCRET GSETID ROT
-                m.tie[_int(f[0])] = {"slave": _int(f[1]), "master": _int(f[2]), "dof": f[3].strip(),
-                                     "srchdis": nastran_float(f[4]) if str(f[4]).strip() else None,
-                                     "adjust": f[5].strip().upper(), "discret": f[8].strip().upper(),
-                                     "gsetid": _int(f[9]), "rot": f[10].strip().upper(), "raw": raw}
+                # OptiStruct TIE (Altair reference, Format table; field 3 and fields 3-4 of the
+                # continuation are blank):
+                #   TIE  TID  _  SSID  MSID  DOF  SRCHDIS  ADJUST
+                #        DISCRET  _  _  GSETID  ROT
+                for k in (2, 3, 11):
+                    if str(f[k]).strip() and not str(f[k]).strip().lstrip("+-").isdigit():
+                        raise ValueError(f"TIE {f[0]}: string labels are not supported ({f[k]!r})")
+                m.tie[_int(f[0])] = {"slave": _int(f[2]), "master": _int(f[3]), "dof": f[4].strip(),
+                                     "srchdis": nastran_float(f[5]) if str(f[5]).strip() else None,
+                                     "adjust": f[6].strip().upper(), "discret": f[8].strip().upper(),
+                                     "gsetid": _int(f[11]), "rot": f[12].strip().upper(), "raw": raw}
             elif name == "BSURF":
                 m.bsurf[_int(f[0])] = _expand_ids(f[1:])
             elif name == "BCPROP":
@@ -678,8 +684,8 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
 def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, search=None, **kw):
     """Replace the OptiStruct TIE contacts of a deck by MPCs.
 
-    ``TIE TID SSID MSID DOF SRCHDIS ADJUST / DISCRET GSETID ROT``
-    (OptiStruct reference, TIE bulk data entry):
+    ``TIE TID _ SSID MSID DOF SRCHDIS ADJUST / DISCRET _ _ GSETID ROT``
+    (OptiStruct reference, TIE bulk data entry; ``_`` = blank field):
 
     * SSID (secondary, always grid points): a ``SURF`` or a ``SET`` of GRIDs;
       MSID (main): a ``SURF`` or an ELEM ``SET`` (shells, exposed solid faces).
@@ -687,8 +693,10 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
     * DOF: the components tied (default 123); rotational components are not
       tied by the MPCs and are reported.
     * SRCHDIS: only the secondary points within it are tied (``search``
-      overrides it; default 5 % of the main element size); the grid points of
-      GSETID are tied whatever their distance.
+      overrides it; default half of the main element size, as OptiStruct);
+      the grid points of GSETID are tied whatever their distance.
+    * ROT (default YES): OptiStruct also matches the rotations of shell / beam
+      secondary nodes to the main patch; the MPCs do not (warning).
     * ADJUST (moving the secondary nodes onto the main surface) is not applied:
       the MPCs tie the nodes where they are, and a warning lists the TIEs. TIE cards are commented out and
     ``MPC = sid`` is added at the global level of the case control.
@@ -698,12 +706,13 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
     if not m.tie:
         raise ValueError("no TIE card in the deck")
     sid = sid or (max(list(m.sets) + list(m.tie) + list(m.mpcs) + [0]) + 1000)
-    ops, skipped, adjust, rot = {}, {}, [], []
+    ops, skipped, adjust, rot, rot_default = {}, {}, [], [], []
     for tid, t in m.tie.items():
         slave, master = m.optistruct_side(t["slave"]), m.optistruct_side(t["master"])
         if master.dim == 0:
             skipped[tid] = "master is a GRID set (node-to-node TIE): not converted"; continue
-        tol = search if search is not None else (t["srchdis"] or 0.05 * master.element_size())
+        # SRCHDIS default: half of the main element size (Altair reference)
+        tol = search if search is not None else (t["srchdis"] or 0.5 * master.element_size())
         forced = set(m.sets.get(t["gsetid"], [])) if t["gsetid"] else set()
         op = _tie_pair(m, slave, master, tol, method, correction, kw, forced)
         if op is None:
@@ -713,11 +722,19 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
             rot.append(tid)
         op.tie_dofs = [c for c in dofs if c <= 3] or [1, 2, 3]
         ops[tid] = op
-        if t["adjust"] and t["adjust"] not in ("NO", "0", "NONE"):
+        if t["adjust"] and t["adjust"] not in ("NO", "0", "0.", "0.0"):
             adjust.append(tid)
+        if t["discret"] == "N2N":
+            pass                                  # unreachable: N2N needs a GRID main side
+        if t["rot"] != "NO" and slave_has_rotations(m, t["slave"]):
+            rot_default.append(tid)
     if rot:
         import warnings
         warnings.warn(f"TIE {rot}: rotational DOFs (4-6) are not tied by the MPCs (translations only)")
+    if rot_default:
+        import warnings
+        warnings.warn(f"TIE {rot_default}: ROT is YES (default): OptiStruct also matches the rotations of the "
+                      "secondary (shell / beam) nodes to the main patch; the MPCs tie translations only")
     if m.unsupported:
         import warnings
         warnings.warn("; ".join(m.unsupported))
@@ -728,6 +745,20 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
     replace_tie.skipped = skipped
     _rewrite_deck(deck_in, deck_out, m, ops, sid, "TIE")
     return ops
+
+
+def slave_has_rotations(m, sid):
+    """True when the secondary side of a TIE has shell or beam grid points (rotational DOFs)."""
+    if sid in m.surf and m.surf[sid]["form"] == "SET":
+        eids = m._element_ids(m.surf[sid]["subtype"], m.surf[sid]["ids"], "")
+    elif sid in m.surf:
+        eids = [f[0] for f in m.surf[sid]["faces"]]
+    elif m.set_types.get(sid, "").startswith("ELEM"):
+        eids = m.sets.get(sid, [])
+    else:                                       # GRID set: grids used by shells / beams
+        g = set(m.sets.get(sid, []))
+        return any(c in SHELLS or c in BEAMS for c, _, gs in m.elements.values() if g & set(gs))
+    return any(m.elements[e][0] in SHELLS or m.elements[e][0] in BEAMS for e in eids if e in m.elements)
 
 
 def _warn_skipped(card, skipped):
