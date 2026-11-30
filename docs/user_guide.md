@@ -105,7 +105,7 @@ reference (TIE, SURF and SET bulk data entries):
 | `SURF`, SET-like form | `SURF SID ELEM <LIST/PROP> ids` | shells + exposed faces of solids |
 | `SURF`, ELFACE form | `SURF SID ELFACE` / `EID GA GB NORMAL` per line | shell (GA blank); CHEXA: face holding GA and the diagonally opposite GB; CPENTA: quad face as CHEXA, tria face with GB blank; CTETRA: face holding GA, **opposite** GB |
 | `SURF`, FACE form | `SURF SID FACE` / `GA GB GC [GD]` per line | facets of 3 or 4 grids |
-| `SET` | `SET SID TYPE SUBTYPE ids` | TYPE GRID / ELEM; SUBTYPE LIST, PROP, ELEM (grids of the elements); THRU, EXCEPT, ENDTHRU |
+| `SET` | `SET SID TYPE SUBTYPE …` / IDs from field 2 of the continuation lines | TYPE GRID / ELEM; SUBTYPE LIST, PROP, ELTYPE, ELEM (grids of the elements), BBOX (grids), booleans OR / AND / NOT / MINUS; THRU, EXCEPT … ENDTHRU, ALL [EXCEPT] |
 
 The conversion works as follows:
 - **DOF:** only the listed translational components are tied (default 123).
@@ -126,9 +126,10 @@ The conversion works as follows:
 - **No CEND:** decks without `CEND` (usual in OptiStruct) are read with the lines
   before `BEGIN BULK` as case control.
 
-The TIE and SURF layouts are those of the Altair OptiStruct reference pages (Format
-tables, examples and comments). CPYRAM faces and string labels are not supported.
-The SET layout comes from summaries of the reference page.
+The TIE, SURF and SET layouts are those of the Altair OptiStruct reference pages
+(Format tables, examples and comments); the examples of the pages are tests. Not
+supported (reported): string labels, CPYRAM faces, SET subtypes MAT, BBOXC, EXTER,
+RGTYPE, DMIG, ELEM BBOX, and part-qualified references (`PartName.number`).
 
 **MPC request in the case control (both converters).** `MPC = sid` is added at the
 global level (after `CEND`, or before the first `SUBCASE`), so every subcase uses it.

@@ -34,7 +34,7 @@ def test_set_keywords_and_subtypes(tmp_path):
         [11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 33, 34, 35]
     deck = tmp_path / "s.fem"
     optistruct_tie_deck(str(deck))
-    txt = deck.read_text().replace("ENDDATA", "SET,40,GRID,ELEM,1,2\nSET,41,ELEM,PROP,1\nENDDATA")
+    txt = deck.read_text().replace("ENDDATA", "SET,40,GRID,ELEM\n,1,2\nSET,41,ELEM,PROP\n,1\nENDDATA")
     deck.write_text(txt)
     m = ncm.read_deck(str(deck))
     assert m.sets[40] == [1, 2, 3, 6, 7, 8] and len(m.sets[41]) == 16
@@ -126,7 +126,7 @@ def test_dof_and_gsetid(tmp_path):
     optistruct_tie_deck(str(deck), gap=0.05)
     # continuation: DISCRET _ _ GSETID ROT
     txt = deck.read_text().replace("TIE,1,,32,31,123,0.01,", "TIE,1,,32,31,3,0.01,,,+T1\n+T1,N2S,,,99,NO")
-    deck.write_text(txt.replace("ENDDATA", "SET,99,GRID,LIST,1001,1002\nENDDATA"))
+    deck.write_text(txt.replace("ENDDATA", "SET,99,GRID,LIST\n,1001,1002\nENDDATA"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         ops = ncm.replace_tie(str(deck), str(out))
@@ -187,3 +187,51 @@ def test_face_format_facets(tmp_path):
     s = m.optistruct_side(63)
     assert s.dim == 2 and sorted(s.node_ids) == [1, 2, 3, 4, 5, 6]
     assert {b.etype.name for b in s.blocks} == {"quad4", "tri3"}
+
+
+# ----------------------------------------------- examples of the SET reference page
+def _sets_deck(tmp_path, sets):
+    lines = ["BEGIN BULK"]
+    for g in range(1, 130):
+        lines.append(f"GRID,{g},,{g % 10}.,{g // 10}.,0.")
+    for e in range(1, 130):
+        lines.append(f"CQUAD4,{e},{1 if e < 60 else 2},{e},{e + 1},{e + 11},{e + 10}")
+    lines += ["PSHELL,1,1,1.", "PSHELL,2,1,1.", "MAT1,1,1.,,.3"] + sets + ["ENDDATA"]
+    deck = tmp_path / "sets.fem"
+    deck.write_text("\n".join(lines) + "\n")
+    return ncm.read_deck(str(deck))
+
+
+def test_set_reference_example_1_and_2(tmp_path):
+    m = _sets_deck(tmp_path, [
+        "SET     56      GRID    LIST",
+        "        88      93      17      1       23      29      35      48",
+        "        33      102     22",
+        "SET     57      ELEM    LIST",
+        "        11      THRU    22",
+        "        33      THRU    45      EXCEPT  39      40",
+        "        94      THRU    111     EXCEPT  100     101     102     103",
+        "        104     105     ENDTHRU",
+        "        120     121     125"])
+    assert m.sets[56] == [1, 17, 22, 23, 29, 33, 35, 48, 88, 93, 102] or \
+        sorted(m.sets[56]) == [1, 17, 22, 23, 29, 33, 35, 48, 88, 93, 102]
+    expected = list(range(11, 23)) + [33, 34, 35, 36, 37, 38] + list(range(41, 46)) + \
+        list(range(94, 100)) + list(range(106, 112)) + [120, 121, 125]
+    assert sorted(m.sets[57]) == expected
+
+
+def test_set_booleans_eltype_all_except_and_bbox(tmp_path):
+    m = _sets_deck(tmp_path, [
+        "SET,29,ELEM,LIST", ",1,THRU,10",
+        "SET,30,ELEM,LIST", ",5,THRU,15",
+        "SET,50,ELEM,OR", ",29,30",
+        "SET,51,ELEM,AND", ",29,30",
+        "SET,52,ELEM,MINUS", ",29,30",
+        "SET,53,ELEM,ELTYPE", ",CQUAD4",
+        "SET,54,ELEM,LIST", ",ALL,EXCEPT,1,2,3",
+        "SET,55,GRID,BBOX", ",0.,0.,0.,2.,1.,0.",
+        "SET,58,ELEM,PROP", ",2"])
+    assert m.sets[50] == list(range(1, 16)) and m.sets[51] == list(range(5, 11))
+    assert m.sets[52] == [1, 2, 3, 4] and len(m.sets[53]) == 129
+    assert m.sets[54] == list(range(4, 130)) and m.sets[58] == list(range(60, 130))
+    assert m.sets[55] == [1, 2, 10, 11, 12]

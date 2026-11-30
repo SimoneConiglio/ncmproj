@@ -153,9 +153,10 @@ def optistruct_tie_deck(path, n_master=4, n_slave=7, gap=0.0, existing_mpc=False
     em, es = [e for e, _, _ in qm], [e for e, _, _ in qs]
     # OptiStruct reference layouts: SET SID TYPE SUBTYPE ids; SURF in its SET-like form;
     # TIE TID _ SSID MSID DOF SRCHDIS ADJUST
-    lines += [f"SURF,31,ELEM,LIST,{em[0]},THRU,{em[-1]}",                     # main surface
-              "SURF,32,ELEM,PROP,2",                                            # secondary surface (PSHELL 2)
-              "SET,23,GRID,LIST," + ",".join(map(str, spots)),                 # spot nodes
+    # IDs on the continuation line (field 2 on), as in the SET reference format
+    lines += ["SURF,31,ELEM,LIST", f",{em[0]},THRU,{em[-1]}",                 # main surface
+              "SURF,32,ELEM,PROP", ",2",                                        # secondary surface (PSHELL 2)
+              "SET,23,GRID,LIST", "," + ",".join(map(str, spots)),             # spot nodes
               # TIE TID _ SSID MSID DOF SRCHDIS ADJUST (field 3 blank)
               f"TIE,1,,32,31,123,0.01,{'AUTO' if adjust else ''}",
               "TIE,2,,23,31,,0.01"]

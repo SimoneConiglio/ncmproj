@@ -120,28 +120,40 @@ def _logical_cards(lines):
         yield cur + (raw,)
 
 
-def _expand_ids(tokens):
-    """Integer list with ``THRU`` (``THRU ... BY``), ``EXCEPT`` (removes the IDs
-    that follow from the range before it) and ``ENDTHRU`` (end of a range)."""
-    out, excl, i, excepting = [], set(), 0, False
-    toks = [t.strip().upper() for t in tokens if str(t).strip()]
+def _expand_ids(tokens, universe=None):
+    """Integer list of an ID list (Nastran / OptiStruct SET rules):
+
+    * ``N1 THRU N2`` (``BY step``): the range;
+    * ``N1 THRU N2 EXCEPT N3 N4 ... [ENDTHRU]``: IDs removed from that range;
+      the exception list goes on (across lines) until ``ENDTHRU`` or an ID
+      beyond N2, which starts the list again;
+    * ``ALL [EXCEPT ids]`` (first entry): every ID of ``universe``.
+    """
+    toks = [str(t).strip().upper() for t in tokens if str(t).strip()]
+    out, excl = [], set()
+    i, rng_end, excepting = 0, None, False
+    if toks and toks[0] == "ALL":
+        out = sorted(universe or []); i = 1
+        if i < len(toks) and toks[i] == "EXCEPT":
+            excl.update(int(t) for t in toks[i + 1:] if t.lstrip("+-").isdigit())
+        return [v for v in out if v not in excl]
     while i < len(toks):
         t = toks[i]
         if t == "THRU" and out:
             a, b = out[-1], int(toks[i + 1]); step = 1; i += 2
             if i < len(toks) and toks[i] == "BY":
                 step = int(toks[i + 1]); i += 2
-            out.extend(range(a + step, b + 1, step)); excepting = False
+            out.extend(range(a + step, b + 1, step)); rng_end, excepting = b, False
             continue
         if t == "EXCEPT":
-            excepting = True; i += 1; continue
+            excepting = rng_end is not None; i += 1; continue
         if t == "ENDTHRU":
             excepting = False; i += 1; continue
         try:
             v = int(t)
         except ValueError:
             i += 1; continue
-        if excepting and out and v <= max(out):
+        if excepting and v <= rng_end:
             excl.add(v)
         else:
             excepting = False
@@ -265,7 +277,11 @@ class BulkModel:
             elif name == "SET":
                 # OptiStruct: SET SID TYPE SUBTYPE ids (TYPE GRID / ELEM ...; SUBTYPE LIST default,
                 # PROP, ELEM; THRU / EXCEPT / ENDTHRU); resolved once the elements are known
-                m._os_sets[_int(f[0])] = (f[1].strip().upper(), (f[2].strip().upper() or "LIST"), f[3:])
+                # IDs start on the continuation line (field 2); fields 5+ of the first line
+                # hold options (SUBSYS, ISOL, OPTIONi...). Tolerated: IDs on the first line.
+                head = [x for x in f[3:8] if str(x).strip()]
+                body = f[8:] if any(str(x).strip() for x in f[8:]) else head
+                m._os_sets[_int(f[0])] = (f[1].strip().upper(), (f[2].strip().upper() or "LIST"), body)
             elif name == "SURF":
                 # OptiStruct SURF: ELFACE form (EID GA GB NORMAL per continuation line) or the
                 # SET-like form (SURF SID ELEM SUBTYPE ids: shells + exposed solid faces)
@@ -279,8 +295,10 @@ class BulkModel:
                             rows.append(tuple(_int(x) for x in f[k:k + 4]))
                     m.surf[_int(f[0])] = {"form": form, "faces": rows}
                 else:
+                    head = [x for x in f[3:8] if str(x).strip()]
+                    body = f[8:] if any(str(x).strip() for x in f[8:]) else head
                     m.surf[_int(f[0])] = {"form": "SET", "type": f[1].strip().upper() or "ELEM",
-                                          "subtype": f[2].strip().upper() or "LIST", "ids": f[3:]}
+                                          "subtype": f[2].strip().upper() or "LIST", "ids": body}
             elif name == "TIE":
                 # OptiStruct TIE (Altair reference, Format table; field 3 and fields 3-4 of the
                 # continuation are blank):
@@ -315,11 +333,11 @@ class BulkModel:
                 for k in range(0, len(toks) - 1, 2):
                     kv[toks[k].upper()] = toks[k + 1]
                 m.bconprg[_int(f[0])] = kv
-        m._resolve_optistruct_sets()
         for c in m.cords.values():
             c.resolve(m.cords)
         for gid, cp, x in grid_raw:
             m.grids[gid] = m.cords[cp].to_basic(x) if cp else np.array(x)
+        m._resolve_optistruct_sets()          # needs the grids and the elements
         return m
 
     @staticmethod
@@ -353,32 +371,66 @@ class BulkModel:
                 ids |= {e for e, (_, p, _) in self.elements.items() if p in set(self.bcprop[b])}
         return sorted(ids)
 
+    _BOOLEAN = ("OR", "AND", "NOT", "MINUS")
+
     def _element_ids(self, subtype, tokens, what):
-        ids = _expand_ids(tokens)
-        if subtype == "LIST":
-            return ids
-        if subtype == "PROP":
-            return sorted(e for e, (_, p, _) in self.elements.items() if p in set(ids))
-        self.unsupported.append(f"{what}: subtype {subtype} not supported (LIST, PROP, ELEM are)")
+        """Element IDs of an ELEM set definition (LIST, PROP, ELTYPE, BBOX, booleans)."""
+        return self._set_members("ELEM", subtype, tokens, what)
+
+    def _set_members(self, typ, sub, toks, what, _stack=()):
+        grid = typ.startswith("GRID")
+        universe = self.grids if grid else self.elements
+        if sub in self._BOOLEAN:                                   # SET comments 5-7
+            sids = [int(t) for t in toks if str(t).strip().lstrip("+-").isdigit()]
+            parts = []
+            for k in sids:
+                if k in _stack:
+                    raise ValueError(f"{what}: circular boolean SET reference {k}")
+                if k not in self._os_sets:
+                    raise KeyError(f"{what}: SET {k} is not defined")
+                t2, s2, b2 = self._os_sets[k]
+                parts.append(set(self._set_members(t2, s2, b2, f"SET {k}", _stack + (k,))))
+            if sub == "OR":
+                res = set().union(*parts)
+            elif sub == "AND":
+                res = set.intersection(*parts) if parts else set()
+            elif sub == "NOT":
+                res = set(universe) - parts[0]
+            else:                                                  # MINUS
+                res = parts[0] - parts[1]
+            return sorted(res)
+        if sub == "LIST":
+            return [i for i in _expand_ids(toks, universe) if i in universe]
+        if sub == "PROP":
+            pids = set(_expand_ids(toks, self.props))
+            eids = [e for e, (_, p, _) in self.elements.items() if p in pids]
+            return sorted({g for e in eids for g in self.elements[e][2]}) if grid else sorted(eids)
+        if sub == "ELEM" and grid:                                 # grids of the listed elements
+            return sorted({g for e in _expand_ids(toks, self.elements) if e in self.elements
+                           for g in self.elements[e][2]})
+        if sub == "ELTYPE":
+            names = {str(t).strip().upper() for t in toks if str(t).strip()}
+            eids = [e for e, (c, _, _) in self.elements.items() if c in names]
+            return sorted({g for e in eids for g in self.elements[e][2]}) if grid else sorted(eids)
+        if sub == "BBOX" and grid:                                 # X1 Y1 Z1 X2 Y2 Z2, or G1 G2
+            vals = [str(t).strip() for t in toks if str(t).strip()]
+            if len(vals) >= 6:
+                c = np.array([nastran_float(v) for v in vals[:6]]).reshape(2, 3)
+            else:
+                c = np.array([self.grids[int(vals[0])], self.grids[int(vals[1])]])
+            lo, hi = c.min(0), c.max(0)
+            return sorted(g for g, x in self.grids.items() if np.all(x >= lo) and np.all(x <= hi))
+        self.unsupported.append(f"{what}: TYPE {typ} SUBTYPE {sub} not supported "
+                                f"(LIST, PROP, ELTYPE, ELEM for GRID, BBOX for GRID, OR/AND/NOT/MINUS)")
         return []
 
     def _resolve_optistruct_sets(self):
         for sid, (typ, sub, toks) in self._os_sets.items():
             self.set_types[sid] = typ
-            if typ.startswith("GRID"):
-                if sub == "ELEM":            # grids of the listed elements
-                    self.sets[sid] = sorted({g for e in _expand_ids(toks) if e in self.elements
-                                             for g in self.elements[e][2]})
-                elif sub == "PROP":
-                    self.sets[sid] = sorted({g for e in self._element_ids("PROP", toks, f"SET {sid}")
-                                             for g in self.elements[e][2]})
-                else:
-                    self.sets[sid] = self._element_ids(sub, toks, f"SET {sid}")
-            elif typ.startswith("ELEM"):
-                self.sets[sid] = self._element_ids(sub, toks, f"SET {sid}")
+            if typ.startswith("GRID") or typ.startswith("ELEM"):
+                self.sets[sid] = self._set_members(typ, sub, toks, f"SET {sid}", (sid,))
             else:
                 self.sets[sid] = []
-                self.unsupported.append(f"SET {sid}: TYPE {typ} not used by the TIE conversion")
 
     def _elface_surface(self, faces, name):
         """Faces of a SURF ELFACE (Altair reference, SURF comment 1):
@@ -424,7 +476,7 @@ class BulkModel:
                 return self._elface_surface(s["faces"], name or f"SURF {sid}")
             if s["form"] == "FACE":
                 return self._facet_surface(s["faces"], name or f"SURF {sid}")
-            eids = self._element_ids(s["subtype"], s["ids"], f"SURF {sid}")
+            eids = self._set_members("ELEM", s["subtype"], s["ids"], f"SURF {sid}")
             return self.surface(elements=[e for e in eids if e in self.elements], name=name or f"SURF {sid}")
         if sid in self.sets:
             kind = self.set_types.get(sid, "GRID")
