@@ -269,12 +269,15 @@ class BulkModel:
             elif name == "SURF":
                 # OptiStruct SURF: ELFACE form (EID GA GB NORMAL per continuation line) or the
                 # SET-like form (SURF SID ELEM SUBTYPE ids: shells + exposed solid faces)
-                if f[1].strip().upper() == "ELFACE":
-                    faces = []
+                # (Altair reference: SURF SRFID ELFACE / EID GA GB NORMAL per line, fields 2-5;
+                #  SURF SRFID FACE / GA GB GC GD per line; or the SET-like form)
+                form = f[1].strip().upper()
+                if form in ("ELFACE", "FACE"):
+                    rows = []
                     for k in range(8, len(f) - 3, 8):
                         if str(f[k]).strip():
-                            faces.append((_int(f[k]), _int(f[k + 1]), _int(f[k + 2]), f[k + 3].strip().upper()))
-                    m.surf[_int(f[0])] = {"form": "ELFACE", "faces": faces}
+                            rows.append(tuple(_int(x) for x in f[k:k + 4]))
+                    m.surf[_int(f[0])] = {"form": form, "faces": rows}
                 else:
                     m.surf[_int(f[0])] = {"form": "SET", "type": f[1].strip().upper() or "ELEM",
                                           "subtype": f[2].strip().upper() or "LIST", "ids": f[3:]}
@@ -378,18 +381,35 @@ class BulkModel:
                 self.unsupported.append(f"SET {sid}: TYPE {typ} not used by the TIE conversion")
 
     def _elface_surface(self, faces, name):
+        """Faces of a SURF ELFACE (Altair reference, SURF comment 1):
+        shell: the element (GA blank); CHEXA: the face holding GA and GB
+        (diagonally opposite corners); CPENTA: quad face as CHEXA, tria face
+        with GB blank (the triangle holding GA); CTETRA: the face holding GA
+        and *not* GB (GB is the corner opposite the face)."""
         quads, tris = [], []
         for eid, ga, gb, _normal in faces:
             card, _, g = self.elements[eid]
             if card in SHELLS:
                 (quads if len(g) == 4 else tris).append(g); continue
-            cand = {"CHEXA": _HEX_FACES, "CTETRA": _TET_FACES, "CPENTA": _PENTA_FACES}[card]
+            cand = {"CHEXA": _HEX_FACES, "CTETRA": _TET_FACES, "CPENTA": _PENTA_FACES}.get(card)
+            if cand is None:
+                raise ValueError(f"SURF ELFACE: element {eid} ({card}) is not supported")
             fs = [[g[i] for i in f] for f in cand]
-            hit = [f for f in fs if ga in f and (not gb or gb in f)]
-            if not hit:
-                raise ValueError(f"SURF ELFACE: element {eid} has no face with grids {ga}, {gb}")
-            face = hit[0]
-            (quads if len(face) == 4 else tris).append(face)
+            if card == "CTETRA":
+                hit = [f for f in fs if ga in f and gb not in f]
+            elif gb:
+                hit = [f for f in fs if ga in f and gb in f]
+            else:                                  # CPENTA tria face
+                hit = [f for f in fs if ga in f and len(f) == 3]
+            if len(hit) != 1:
+                raise ValueError(f"SURF ELFACE: element {eid}: GA {ga}, GB {gb} do not identify one face")
+            (quads if len(hit[0]) == 4 else tris).append(hit[0])
+        return InterfaceMesh.from_global(self.grids, {"quad4": quads, "tri3": tris}, name)
+
+    def _facet_surface(self, rows, name):
+        """SURF FACE: facets given by 3 or 4 grids (GA GB GC [GD])."""
+        quads = [list(r) for r in rows if all(r)]
+        tris = [list(r[:3]) for r in rows if not r[3]]
         return InterfaceMesh.from_global(self.grids, {"quad4": quads, "tri3": tris}, name)
 
     def optistruct_side(self, sid, name=""):
@@ -402,6 +422,8 @@ class BulkModel:
             s = self.surf[sid]
             if s["form"] == "ELFACE":
                 return self._elface_surface(s["faces"], name or f"SURF {sid}")
+            if s["form"] == "FACE":
+                return self._facet_surface(s["faces"], name or f"SURF {sid}")
             eids = self._element_ids(s["subtype"], s["ids"], f"SURF {sid}")
             return self.surface(elements=[e for e in eids if e in self.elements], name=name or f"SURF {sid}")
         if sid in self.sets:
@@ -751,8 +773,11 @@ def slave_has_rotations(m, sid):
     """True when the secondary side of a TIE has shell or beam grid points (rotational DOFs)."""
     if sid in m.surf and m.surf[sid]["form"] == "SET":
         eids = m._element_ids(m.surf[sid]["subtype"], m.surf[sid]["ids"], "")
-    elif sid in m.surf:
+    elif sid in m.surf and m.surf[sid]["form"] == "ELFACE":
         eids = [f[0] for f in m.surf[sid]["faces"]]
+    elif sid in m.surf:                         # FACE: grids used by shells / beams
+        g = {x for r in m.surf[sid]["faces"] for x in r if x}
+        return any(c in SHELLS or c in BEAMS for c, _, gs in m.elements.values() if g & set(gs))
     elif m.set_types.get(sid, "").startswith("ELEM"):
         eids = m.sets.get(sid, [])
     else:                                       # GRID set: grids used by shells / beams

@@ -47,7 +47,7 @@ def test_elface_surface_on_a_solid(tmp_path):
     m = ncm.read_deck(str(deck))
     # top face of the first lower CHEXA: grids 4 of its corners at z = 0.5; GA, GB diagonal
     card, _, g = m.elements[1]
-    txt = deck.read_text().replace("ENDDATA", f"SURF,50,ELFACE\n,1,{g[4]},{g[6]},OUT\nENDDATA")
+    txt = deck.read_text().replace("ENDDATA", f"SURF,50,ELFACE\n,1,{g[4]},{g[6]},1\nENDDATA")
     deck.write_text(txt)
     s = ncm.read_deck(str(deck)).optistruct_side(50)
     assert s.dim == 2 and sorted(s.node_ids) == sorted(g[4:])
@@ -157,3 +157,33 @@ def test_default_rot_on_shells_is_reported(tmp_path):
     optistruct_tie_deck(str(deck))
     with pytest.warns(UserWarning, match="ROT is YES"):
         ncm.replace_tie(str(deck), str(out))
+
+
+def _solid_deck(tmp_path, extra):
+    deck = tmp_path / "solids.fem"
+    deck.write_text("BEGIN BULK\n"
+                    "GRID,1,,0.,0.,0.\nGRID,2,,1.,0.,0.\nGRID,3,,0.,1.,0.\nGRID,4,,0.,0.,1.\n"
+                    "GRID,5,,1.,1.,0.\nGRID,6,,1.,0.,1.\nGRID,7,,0.,1.,1.\n"
+                    "CTETRA,1,1,1,2,3,4\n"
+                    "CPENTA,2,1,1,2,3,4,6,7\n"
+                    "PSOLID,1,1\nMAT1,1,1.,,.3\n" + extra + "ENDDATA\n")
+    return ncm.read_deck(str(deck))
+
+
+def test_elface_tetra_gb_is_the_opposite_corner(tmp_path):
+    # face of CTETRA 1 holding grid 1 and opposite grid 4: the base (1, 2, 3)
+    m = _solid_deck(tmp_path, "SURF,60,ELFACE\n,1,1,4\n")
+    assert sorted(m.optistruct_side(60).node_ids) == [1, 2, 3]
+
+
+def test_elface_penta_tria_and_quad_faces(tmp_path):
+    m = _solid_deck(tmp_path, "SURF,61,ELFACE\n,2,4\nSURF,62,ELFACE\n,2,1,6\n")
+    assert sorted(m.optistruct_side(61).node_ids) == [4, 6, 7]          # tria face holding 4, GB blank
+    assert sorted(m.optistruct_side(62).node_ids) == [1, 2, 4, 6]       # quad face, 1 and 6 diagonal
+
+
+def test_face_format_facets(tmp_path):
+    m = _solid_deck(tmp_path, "SURF,63,FACE\n,1,2,5,3\n,2,6,4\n")
+    s = m.optistruct_side(63)
+    assert s.dim == 2 and sorted(s.node_ids) == [1, 2, 3, 4, 5, 6]
+    assert {b.etype.name for b in s.blocks} == {"quad4", "tri3"}

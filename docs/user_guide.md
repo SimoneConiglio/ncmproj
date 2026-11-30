@@ -103,7 +103,8 @@ reference (TIE, SURF and SET bulk data entries):
 |---|---|---|
 | `TIE` | `TID _ SSID MSID DOF SRCHDIS ADJUST` / `DISCRET _ _ GSETID ROT` (`_` = blank field) | SSID: secondary side, always grid points (SURF, GRID SET, or ELEM SET: their nodes); MSID: main side (SURF or ELEM SET) |
 | `SURF`, SET-like form | `SURF SID ELEM <LIST/PROP> ids` | shells + exposed faces of solids |
-| `SURF`, ELFACE form | `SURF SID ELFACE` / `EID GA GB NORMAL` per line | shell, or the solid face containing GA and GB |
+| `SURF`, ELFACE form | `SURF SID ELFACE` / `EID GA GB NORMAL` per line | shell (GA blank); CHEXA: face holding GA and the diagonally opposite GB; CPENTA: quad face as CHEXA, tria face with GB blank; CTETRA: face holding GA, **opposite** GB |
+| `SURF`, FACE form | `SURF SID FACE` / `GA GB GC [GD]` per line | facets of 3 or 4 grids |
 | `SET` | `SET SID TYPE SUBTYPE ids` | TYPE GRID / ELEM; SUBTYPE LIST, PROP, ELEM (grids of the elements); THRU, EXCEPT, ENDTHRU |
 
 The conversion works as follows:
@@ -125,10 +126,9 @@ The conversion works as follows:
 - **No CEND:** decks without `CEND` (usual in OptiStruct) are read with the lines
   before `BEGIN BULK` as case control.
 
-The TIE layout is that of the Altair OptiStruct 2025 reference page (Format table and
-example). The SURF and SET layouts come from the reference pages' summaries.
-`EID GA GB NORMAL` in fields 2–5 of each ELFACE line is inferred: check it on a real
-deck.
+The TIE and SURF layouts are those of the Altair OptiStruct reference pages (Format
+tables, examples and comments). CPYRAM faces and string labels are not supported.
+The SET layout comes from summaries of the reference page.
 
 **MPC request in the case control (both converters).** `MPC = sid` is added at the
 global level (after `CEND`, or before the first `SUBCASE`), so every subcase uses it.
