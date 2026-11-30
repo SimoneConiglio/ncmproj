@@ -6,7 +6,7 @@ Reading
   16 chars), continuations (``+``/``*``/blank first field, or free-field
   trailing lines), ``$`` comments, ``INCLUDE``, Nastran reals (``1.-3``);
 * cards: GRID (with CORD2R / CORD2C / CORD2S, nested), CQUAD4/CQUADR/CQUAD8,
-  CTRIA3/CTRIAR/CTRIA6, CBAR/CBEAM/CROD/CONROD, CHEXA, CTETRA, CPENTA,
+  CTRIA3/CTRIAR/CTRIA6, CBAR/CBEAM/CROD/CONROD, CHEXA, CTETRA, CPENTA, CPYRAM,
   PSHELL/PCOMP/PCOMPG/PSOLID/PBAR/PBARL/PBEAM/PBEAML/PROD, SET1, SET3,
   BSURF, BCPROP, BCBODY, BCONECT, BCONPRG, MPC; OptiStruct SET, SURF, TIE;
   unknown cards are kept verbatim. Decks without CEND (OptiStruct) take the
@@ -41,11 +41,14 @@ from ..mesh import InterfaceMesh
 
 SHELLS = {"CQUAD4": 4, "CQUADR": 4, "CQUAD8": 4, "CTRIA3": 3, "CTRIAR": 3, "CTRIA6": 3}
 BEAMS = {"CBAR": 2, "CBEAM": 2, "CROD": 2, "CONROD": 2}
-SOLIDS = {"CHEXA": 8, "CTETRA": 4, "CPENTA": 6}
+SOLIDS = {"CHEXA": 8, "CTETRA": 4, "CPENTA": 6, "CPYRAM": 5}
 PROPS = {"PSHELL", "PCOMP", "PCOMPG", "PSOLID", "PBAR", "PBARL", "PBEAM", "PBEAML", "PROD"}
 _HEX_FACES = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
 _TET_FACES = [(0, 2, 1), (0, 1, 3), (1, 2, 3), (0, 3, 2)]
 _PENTA_FACES = [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]
+# CPYRAM: G1-G4 base (quad), G5 apex; four triangles on the base edges
+_PYRAM_FACES = [(0, 3, 2, 1), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]
+_SOLID_FACES = {"CHEXA": _HEX_FACES, "CTETRA": _TET_FACES, "CPENTA": _PENTA_FACES, "CPYRAM": _PYRAM_FACES}
 
 
 # --------------------------------------------------------------------------
@@ -265,7 +268,7 @@ class BulkModel:
                 m.elements[_int(f[0])] = (name, 0, [_int(f[1]), _int(f[2])])
             elif name in SOLIDS:
                 n = SOLIDS[name]
-                g = [_int(x) for x in f[2:2 + (8 if name == "CHEXA" else 6 if name == "CPENTA" else 4)]]
+                g = [_int(x) for x in f[2:2 + n]]       # corner grids (mid-side grids ignored)
                 m.elements[_int(f[0])] = (name, _int(f[1]), g[:n])
             elif name in PROPS:
                 m.props[_int(f[0])] = name
@@ -437,18 +440,23 @@ class BulkModel:
         shell: the element (GA blank); CHEXA: the face holding GA and GB
         (diagonally opposite corners); CPENTA: quad face as CHEXA, tria face
         with GB blank (the triangle holding GA); CTETRA: the face holding GA
-        and *not* GB (GB is the corner opposite the face)."""
+        and *not* GB (GB is the corner opposite the face); CPYRAM: quad face
+        (the base) with GB blank, tria face holding the edge GA-GB it shares
+        with the base."""
         quads, tris = [], []
         for eid, ga, gb, _normal in faces:
             card, _, g = self.elements[eid]
             if card in SHELLS:
                 (quads if len(g) == 4 else tris).append(g); continue
-            cand = {"CHEXA": _HEX_FACES, "CTETRA": _TET_FACES, "CPENTA": _PENTA_FACES}.get(card)
+            cand = _SOLID_FACES.get(card)
             if cand is None:
                 raise ValueError(f"SURF ELFACE: element {eid} ({card}) is not supported")
             fs = [[g[i] for i in f] for f in cand]
             if card == "CTETRA":
                 hit = [f for f in fs if ga in f and gb not in f]
+            elif card == "CPYRAM":
+                hit = [f for f in fs if len(f) == 3 and ga in f and gb in f] if gb else \
+                    [f for f in fs if len(f) == 4 and ga in f]
             elif gb:
                 hit = [f for f in fs if ga in f and gb in f]
             else:                                  # CPENTA tria face
@@ -495,7 +503,7 @@ class BulkModel:
             if card in SHELLS:
                 (quads if len(g) == 4 else tris).append(g)
             elif card in SOLIDS:
-                faces = {"CHEXA": _HEX_FACES, "CTETRA": _TET_FACES, "CPENTA": _PENTA_FACES}[card]
+                faces = _SOLID_FACES[card]
                 for f in faces:
                     face = [g[i] for i in f]
                     solid_faces[tuple(sorted(face))].append(face)
@@ -526,7 +534,9 @@ class BulkModel:
         return InterfaceMesh.points(np.array([self.grids[i] for i in g]), np.array(g), name)
 
     def volume(self, name="", **sel):
-        """3D master (solid elements) for 0D/1D -> 3D connections."""
+        """3D master (solid elements) for 0D/1D -> 3D connections. CPENTA and
+        CPYRAM are split into tetrahedra (3 and 2): inside them the
+        interpolation is piecewise linear, not their own shape functions."""
         hexes, tets = [], []
         for e in self.select(**sel):
             card, _, g = self.elements[e]
@@ -534,6 +544,10 @@ class BulkModel:
                 hexes.append(g)
             elif card == "CTETRA":
                 tets.append(g)
+            elif card == "CPYRAM":
+                tets += [[g[0], g[1], g[2], g[4]], [g[0], g[2], g[3], g[4]]]
+            elif card == "CPENTA":
+                tets += [[g[0], g[1], g[2], g[3]], [g[1], g[2], g[3], g[4]], [g[2], g[3], g[4], g[5]]]
         return InterfaceMesh.from_global(self.grids, {"hex8": hexes, "tet4": tets}, name)
 
     def next_id(self, kind="set"):

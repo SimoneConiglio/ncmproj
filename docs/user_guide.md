@@ -83,7 +83,7 @@ master = model.surface(pids=[1])                # shells, or free faces of solid
 slave  = model.surface(elements=[...])          # also set_id=..., bcbody=...
 edges  = model.edges(pids=[2])                  # beams / rods, shell free edges
 pts    = model.nodes(set_id=10)                 # 0D
-solid  = model.volume(pids=[5])                 # 3D master
+solid  = model.volume(pids=[5])                 # 3D master (CPENTA / CPYRAM split into tetrahedra)
 
 op = ncm.connect(master, slave)
 ncm.write_mpc(op, "mpc.bdf", sid=100)           # MPC* large field, 10 significant digits
@@ -103,7 +103,7 @@ reference (TIE, SURF and SET bulk data entries):
 |---|---|---|
 | `TIE` | `TID _ SSID MSID DOF SRCHDIS ADJUST` / `DISCRET _ _ GSETID ROT` (`_` = blank field) | SSID: secondary side, always grid points (SURF, GRID SET, or ELEM SET: their nodes); MSID: main side (SURF or ELEM SET) |
 | `SURF`, SET-like form | `SURF SID ELEM <LIST/PROP> ids` | shells + exposed faces of solids |
-| `SURF`, ELFACE form | `SURF SID ELFACE` / `EID GA GB NORMAL` per line | shell (GA blank); CHEXA: face holding GA and the diagonally opposite GB; CPENTA: quad face as CHEXA, tria face with GB blank; CTETRA: face holding GA, **opposite** GB |
+| `SURF`, ELFACE form | `SURF SID ELFACE` / `EID GA GB NORMAL` per line | shell (GA blank); CHEXA: face holding GA and the diagonally opposite GB; CPENTA: quad face as CHEXA, tria face with GB blank; CTETRA: face holding GA, **opposite** GB; CPYRAM: base (quad) with GB blank, tria face holding the base edge GA–GB |
 | `SURF`, FACE form | `SURF SID FACE` / `GA GB GC [GD]` per line | facets of 3 or 4 grids |
 | `SET` | `SET SID TYPE SUBTYPE …` / IDs from field 2 of the continuation lines | TYPE GRID / ELEM; SUBTYPE LIST, PROP, ELTYPE, ELEM (grids of the elements), BBOX (grids), booleans OR / AND / NOT / MINUS; THRU, EXCEPT … ENDTHRU, ALL [EXCEPT] |
 
@@ -128,7 +128,7 @@ The conversion works as follows:
 
 The TIE, SURF and SET layouts are those of the Altair OptiStruct reference pages
 (Format tables, examples and comments); the examples of the pages are tests. Not
-supported (reported): string labels, CPYRAM faces, SET subtypes MAT, BBOXC, EXTER,
+supported (reported): string labels, SET subtypes MAT, BBOXC, EXTER,
 RGTYPE, DMIG, ELEM BBOX, and part-qualified references (`PartName.number`).
 
 **MPC request in the case control (both converters).** `MPC = sid` is added at the

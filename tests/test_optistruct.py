@@ -235,3 +235,39 @@ def test_set_booleans_eltype_all_except_and_bbox(tmp_path):
     assert m.sets[52] == [1, 2, 3, 4] and len(m.sets[53]) == 129
     assert m.sets[54] == list(range(4, 130)) and m.sets[58] == list(range(60, 130))
     assert m.sets[55] == [1, 2, 10, 11, 12]
+
+
+# ------------------------------------------------------------------ CPYRAM
+def _pyramid_deck(tmp_path, extra=""):
+    deck = tmp_path / "pyr.fem"
+    deck.write_text("BEGIN BULK\n"
+                    "GRID,1,,0.,0.,0.\nGRID,2,,1.,0.,0.\nGRID,3,,1.,1.,0.\nGRID,4,,0.,1.,0.\nGRID,5,,.5,.5,1.\n"
+                    "CPYRAM,1,1,1,2,3,4,5\nPSOLID,1,1\nMAT1,1,1.,,.3\n" + extra + "ENDDATA\n")
+    return ncm.read_deck(str(deck))
+
+
+def test_pyramid_is_read_and_its_free_faces_found(tmp_path):
+    m = _pyramid_deck(tmp_path)
+    assert m.elements[1] == ("CPYRAM", 1, [1, 2, 3, 4, 5])
+    s = m.surface(elements=[1])                               # all 5 faces are free
+    assert {b.etype.name: len(b.conn) for b in s.blocks} == {"quad4": 1, "tri3": 4}
+
+
+def test_elface_pyramid_quad_and_tria_faces(tmp_path):
+    # quad face: GB blank; tria face: GA-GB = its edge on the base (SURF comment 1)
+    m = _pyramid_deck(tmp_path, "SURF,70,ELFACE\n,1,2\nSURF,71,ELFACE\n,1,2,3\n")
+    assert sorted(m.optistruct_side(70).node_ids) == [1, 2, 3, 4]
+    assert sorted(m.optistruct_side(71).node_ids) == [2, 3, 5]
+    with pytest.raises(ValueError, match="one face"):
+        _pyramid_deck(tmp_path, "SURF,72,ELFACE\n,1,5\n").optistruct_side(72)   # apex, GB blank
+
+
+def test_node_inside_a_pyramid(tmp_path):
+    m = _pyramid_deck(tmp_path)
+    vol = m.volume(elements=[1])
+    op = ncm.connect(vol, ncm.nodes([[0.5, 0.4, 0.3]]))
+    c = op.check()
+    assert c["force_balance"] < 1e-12 and c["moment_balance"] < 1e-12
+    # linear field reproduced (tetrahedral split)
+    u = vol.x @ np.array([[1.0, 2.0, -1.0]]).T * np.ones((1, 3))
+    assert np.allclose(op.interpolate(u), np.array([[0.5 * 1 + 0.4 * 2 - 0.3]] * 3).T)
