@@ -120,3 +120,41 @@ Status: **all done**. 1, 4 and 6 in v0.4.x; 2, 3 and 5 in v0.5 (`ncmproj.kernels
 | 6 | Make the backend choice a context manager / parameter (`with ncm.backend.use("cpp"):`) | low | no process-wide switch in tests and threads |
 
 The `archlens/` folder is generated from the current code.
+
+## 6. Review after the detour test, diagnostics and shared slaves (2026-12-01)
+
+ArchLens on the current code: 39 modules, 34 classes, 31 relations; ~4 240 non-blank lines
+of Python. Patterns found (unchanged design, one new data class):
+
+| Pattern | Participants | Confidence |
+|---|---|---|
+| Strategy | `InterfaceOperator` → `InterpolationStrategy` (5 concrete) | 0.85 |
+| Strategy | `InterfaceOperator` → `Correction` (3 concrete) | 0.85 |
+| Decorator | `WACAStrategy` over `InterpolationStrategy` | 0.90 |
+| Composite | `Pipeline` of `Correction`s | 0.90 |
+| Factory | `InterpolationStrategy` registry (`make_strategy`) | 0.80 |
+| Command | `Correction.apply` | 0.70 |
+| Context manager | `backend.use` | 1.00 |
+| Data classes | `Diagnostic` (new), `MPCEquation`, `ElementBlock`, `Projection`, `paper.benchmark.Config` | 1.00 |
+
+No top-level import cycle. The new modules sit low in the layers: `features` and
+`diagnostics` import only `mesh` (and `features`); `api` and `io.convert` import
+`diagnostics`.
+
+Recommendations (not yet applied):
+
+1. **Duck typing across the strategy boundary.** `diagnostics._uses_rbf` / the support
+   radius lookup and `api._set_feature_angle` walk `strategy.base` and test attributes
+   (`radius`, `feature_angle`, `detour_ratio`) or class names. A small protocol on
+   `InterpolationStrategy` (`support_radius(master) -> float | None`,
+   `configure(feature_angle=..., detour_ratio=...)`, overridden by RBF and forwarded by the
+   WACA decorator) would remove the `hasattr` / name checks.
+2. **`io/convert.py` has three jobs** (307 lines): deck rewriting, grouping of cards with
+   shared slaves, MPC dependency checks. Move `_connect_pairs` and `_check_dependencies` to
+   `io/dependencies.py`.
+3. **`mesh.py` is the largest module** (380 lines): the element types (`ElementType` and
+   its flyweights) could move to `elements.py`, leaving `InterfaceMesh` (with `merge`,
+   `subset`, projection) in `mesh.py`.
+4. **One warning channel.** Conversions still issue `UserWarning` and log the same message;
+   the strategies and corrections log through `diagnostics`. Keep the `UserWarning`s for
+   compatibility, but document the logger as the primary channel.
