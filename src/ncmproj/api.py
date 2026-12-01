@@ -41,7 +41,8 @@ DEFAULTS = {
 
 
 def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction="rigid",
-            local=True, rings=3, integration="common", **strategy_options) -> InterfaceOperator:
+            local=True, rings=3, integration="common", feature_angle=30.0,
+            **strategy_options) -> InterfaceOperator:
     """Build the interface operator tying ``slave`` to ``master``.
 
     Parameters
@@ -59,6 +60,10 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
     rings : pattern radius in element sizes for local corrections.
     integration : ``"common"`` (slave facets, as mortar) or ``"own"`` for the
         traction columns.
+    feature_angle : feature-edge angle (degrees) splitting a 2D master into
+        smooth patches; RBF / WACA stencils and correction patterns of a slave
+        node stay on the patches nearest to it (U / L profiles, boxes, narrow
+        gaps between facing flanges). ``None`` disables it.
     **strategy_options : passed to the strategy factory (e.g. ``base="mortar"``
         for WACA, ``radius_factor=4`` for RBF, ``tol=1.0`` for projection).
 
@@ -70,12 +75,24 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
     if key not in DEFAULTS:
         raise ValueError(f"unsupported connection: {slave.dim}D slave on {master.dim}D master "
                          f"(supported: {sorted(DEFAULTS)})")
-    strategy = make_strategy(method or DEFAULTS[key], **strategy_options)
+    name = method or DEFAULTS[key]
+    if feature_angle != 30.0 and isinstance(name, str) and name.lower() in ("rbf", "rl-rbf"):
+        strategy_options.setdefault("feature_angle", feature_angle)
+    strategy = make_strategy(name, **strategy_options)
+    _set_feature_angle(strategy, feature_angle)
     corr = correction if isinstance(correction, Correction) else \
-        make_correction(correction, local=local, rings=rings, integration=integration)
+        make_correction(correction, local=local, rings=rings, integration=integration, feature_angle=feature_angle)
     if corr is not None and slave.dim < 2 and _needs_2d(corr):
         raise ValueError("static/bending corrections need a 2D-2D interface; use correction='rigid'")
     return InterfaceOperator(slave, master, strategy, corr)
+
+
+def _set_feature_angle(strategy, angle):
+    """Propagate the feature angle to the RBF strategies (also inside WACA)."""
+    if hasattr(strategy, "feature_angle"):
+        strategy.feature_angle = angle
+    if hasattr(strategy, "base"):
+        _set_feature_angle(strategy.base, angle)
 
 
 def _needs_2d(corr):
@@ -98,7 +115,6 @@ def surface(coords, quads=None, tris=None, node_ids=None, name=""):
 
 def line(coords, segments=None, node_ids=None, name=""):
     """1D interface mesh (beam line, shell edge). Default: a polyline."""
-    import numpy as np
     n = len(coords)
     segments = [[i, i + 1] for i in range(n - 1)] if segments is None else segments
     return InterfaceMesh(coords, {"line2": segments}, node_ids, name)

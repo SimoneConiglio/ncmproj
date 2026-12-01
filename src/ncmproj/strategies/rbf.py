@@ -23,12 +23,16 @@ class RBFStrategy(InterpolationStrategy):
 
     radius_factor : support radius = factor x mean master element size.
     relocalized   : rescale rows to sum to one (RL-RBF, eq. 22).
+    feature_angle : split a 2D master along its feature edges (degrees) and
+                    interpolate each slave node from the patches nearest to it
+                    only (:mod:`ncmproj.features`); ``None`` disables it.
     """
 
-    def __init__(self, radius_factor=3.0, relocalized=True, radius=None):
+    def __init__(self, radius_factor=3.0, relocalized=True, radius=None, feature_angle=30.0):
         self.radius_factor: float = radius_factor
         self.relocalized: bool = relocalized
         self.fixed_radius: float | None = radius           # absolute radius (frozen); None = from mesh size
+        self.feature_angle: float | None = feature_angle
 
     def radius(self, master):
         return self.fixed_radius if self.fixed_radius is not None else self.radius_factor * master.element_size()
@@ -39,10 +43,20 @@ class RBFStrategy(InterpolationStrategy):
         return c
 
     def build(self, slave, master):
+        from ..features import allowed_master_nodes
         rs = self.radius(master)
-        Phi = wendland(cdist(master.x, master.x), rs)
-        Psi = wendland(cdist(slave.x, master.x), rs)
-        P = solve(Phi, Psi.T, assume_a="sym").T
+        allowed = allowed_master_nodes(master, slave.x, self.feature_angle)
+        groups = {(): (np.arange(slave.n), np.arange(master.n))} if allowed is None else {}
+        if allowed is not None:
+            rows = {}
+            for j, a in enumerate(allowed):
+                rows.setdefault(tuple(a), []).append(j)
+            groups = {k: (np.array(v), np.array(k)) for k, v in rows.items()}
+        P = np.zeros((slave.n, master.n))
+        for rows, cols in groups.values():
+            Phi = wendland(cdist(master.x[cols], master.x[cols]), rs)
+            Psi = wendland(cdist(slave.x[rows], master.x[cols]), rs)
+            P[np.ix_(rows, cols)] = solve(Phi, Psi.T, assume_a="sym").T
         if self.relocalized:
             P = P / P.sum(axis=1, keepdims=True)
         return P

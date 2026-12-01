@@ -71,6 +71,32 @@ Options: `local=True` (sparse, radius pattern of `rings` element sizes) or
 `False` (dense, global minimum); `integration="common"` (slave facets, as
 mortar) or `"own"`. A list of corrections, or `ncm.Pipeline(...)`, chains them.
 
+**Sharp edges (U / L profiles, boxes).** A neighbourhood measured with the Euclidean
+distance crosses sharp edges and, on a narrow profile, the gap between facing flanges:
+without care, an RBF couples a slave node of one flange to master nodes of the other (15 %
+of the weight on a U whose gap is one element wide). `connect(..., feature_angle=30)`
+(the default) splits a 2D master into smooth patches along the edges whose dihedral angle
+exceeds the angle (`ncmproj.features`). The RBF / WACA stencils and the correction patterns
+of a slave node then use only the patches nearest to it; a node on a corner is equidistant
+to both sides and keeps both. Smooth masters have one patch and are not affected;
+`feature_angle=None` disables the split. Projection and mortar are local by construction
+and need no split.
+
+Narrow U profile (flange gap ≈ one master element), coarse master / fine slave, field opening
+the U (kink at the corners), max interpolation error:
+
+| Strategy | without patches | with patches (default) |
+|---|---|---|
+| projection, mortar (± rigid) | 0.00–0.04 % | 0.00–0.01 % |
+| RBF / RBF + rigid | 5.4 / 4.8 % | 1.9 / 0.73 % |
+| WACA / WACA + rigid | 16.9 / 17.1 % | 8.2 / 2.6 % |
+| projection + rigid+static | 0.34 % | 0.09 % |
+
+WACA keeps an error at the corners: its weighted averages (`S⁻¹M`) are taken over shape
+functions whose support straddles the corner, so the kink of the field is smoothed; the
+moment correction removes most of it. Projection or mortar are preferable on profiles
+with sharp edges.
+
 On collinear (1D) masters the force balance is kept exact. Only the moment
 about the line axis can't be balanced, since translational forces on collinear
 nodes produce no axial moment.
@@ -196,6 +222,7 @@ mesh.py               InterfaceMesh, ElementType flyweights (point/line2/tri3/qu
 strategies/           Strategy pattern + registry/factory; WACA = decorator over a base strategy
 corrections.py        Correction strategies, Pipeline composite, make_correction factory
 kernels.py            shared numerical kernels (row constraints, stress states, constrained solvers)
+features.py           feature edges and smooth patches (sharp-edged masters)
 interface_operator.py InterfaceOperator: result object (apply, check, export, derivative, rebuild)
 derivatives.py        OperatorDerivative: JVP / VJP / LinearOperator
 backend.py, cpp/      C++/OpenMP kernels with Python fallback; scoped backend choice
