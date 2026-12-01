@@ -42,7 +42,8 @@ DEFAULTS = {
 
 def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction="rigid",
             local=True, rings=3, integration="common", feature_angle=30.0,
-            detour_ratio=1.5, **strategy_options) -> InterfaceOperator:
+            detour_ratio=1.5, diagnose=True, search=None, label="",
+            **strategy_options) -> InterfaceOperator:
     """Build the interface operator tying ``slave`` to ``master``.
 
     Parameters
@@ -69,6 +70,13 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
         straight distance (a stencil jumping across a gap, e.g. a U profile
         with filleted corners, which feature edges do not split). ``None``
         disables it.
+    diagnose : look for dangerous situations before building (gaps, unmatched
+        nodes, graded or finer master, narrow gaps, ...), log them on the
+        ``"ncmproj"`` logger and keep them on ``operator.diagnostics``
+        (:mod:`ncmproj.diagnostics`).
+    search : distance beyond which a slave node is reported unmatched
+        (default half of the master element size).
+    label : prefix of the logged messages (e.g. the card being converted).
     **strategy_options : passed to the strategy factory (e.g. ``base="mortar"``
         for WACA, ``radius_factor=4`` for RBF, ``tol=1.0`` for projection).
 
@@ -90,7 +98,15 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
                         detour_ratio=detour_ratio)
     if corr is not None and slave.dim < 2 and _needs_2d(corr):
         raise ValueError("static/bending corrections need a 2D-2D interface; use correction='rigid'")
-    return InterfaceOperator(slave, master, strategy, corr)
+    diags = []
+    if diagnose:
+        from .diagnostics import inspect, log
+        diags = inspect(master, slave, strategy, corr, search=search, detour_ratio=detour_ratio,
+                        feature_angle=feature_angle)
+        log(diags, label)
+    op = InterfaceOperator(slave, master, strategy, corr)
+    op.diagnostics = diags
+    return op
 
 
 def _set_feature_angle(strategy, angle, detour_ratio=1.5):

@@ -71,6 +71,35 @@ Options: `local=True` (sparse, radius pattern of `rings` element sizes) or
 `False` (dense, global minimum); `integration="common"` (slave facets, as
 mortar) or `"own"`. A list of corrections, or `ncm.Pipeline(...)`, chains them.
 
+**A priori diagnostics.** Before building, `connect` looks for dangerous situations
+(`ncmproj.diagnostics`), logs them on the `"ncmproj"` logger and keeps them on
+`operator.diagnostics` (a list of `Diagnostic(code, level, message, nodes)`, `nodes` being the
+slave nodes concerned). `ncm.inspect(master, slave, method)` runs the checks without building;
+`diagnose=False` turns them off, `label="..."` prefixes the messages.
+
+| Code | Level | Situation |
+|---|---|---|
+| `unmatched` | WARNING | slave nodes farther than `search` (default ½ master element) from the master: extrapolated |
+| `gap` | INFO, WARNING above 20 % of an element | geometric gap (fillet against a sharp corner, offset mid-surfaces): an error of that order remains |
+| `graded_master` | WARNING for RBF / WACA | master edge lengths varying by more than 6 x: ill-conditioned RBF, amplified by WACA |
+| `master_finer` | WARNING | master finer than slave: swap them |
+| `narrow_gap` | INFO (WARNING with `detour_ratio=None`) | facing parts of the master inside a stencil, reached only by a detour |
+| `sharp_edges` | INFO for WACA | feature edges on the master: WACA smooths the kinks |
+| `degenerate` | WARNING | zero-length edges |
+
+Deck conversions (`replace_bconect`, `replace_tie`) label the messages with the card
+(`TIE 1: [gap] ...`), keep the findings in `result.diagnostics[card_id]`, also log their
+conversion warnings, and warn when slave grid points lie just beyond the search distance
+(up to 3 x): probably meant to be tied (a fillet or offset gap).
+
+```python
+import logging
+logging.basicConfig(filename="ncmproj.log", level=logging.INFO)   # INFO to keep everything
+op = ncm.connect(master, slave)
+for d in op.diagnostics:
+    print(d.code, d.message)
+```
+
 **Sharp edges (U / L profiles, boxes).** A neighbourhood measured with the Euclidean
 distance crosses sharp edges and, on a narrow profile, the gap between facing flanges:
 without care, an RBF couples a slave node of one flange to master nodes of the other (15 %
@@ -120,7 +149,8 @@ The remaining ~1–2 % comes from the geometric gap between the fillet and the s
 BCONECT `ERROR`) at least as large. WACA fails on the coarse filleted master for another
 reason: fillet edges twelve times shorter than their neighbours make the RBF base
 ill-conditioned (weights of ±2.8), and `S⁻¹M` amplifies it, even with a projection base
-(12 %). WACA therefore warns when the master edge lengths vary by more than 6 x; on a graded
+(12 %). The a priori diagnostics log a `graded_master` warning when the master edge lengths vary
+by more than 6 x; on a graded
 master (fillet elements close to their neighbours) WACA + rigid is back to 3.6 %.
 
 On collinear (1D) masters the force balance is kept exact. Only the moment
@@ -249,6 +279,7 @@ strategies/           Strategy pattern + registry/factory; WACA = decorator over
 corrections.py        Correction strategies, Pipeline composite, make_correction factory
 kernels.py            shared numerical kernels (row constraints, stress states, constrained solvers)
 features.py           feature edges and smooth patches (sharp-edged masters)
+diagnostics.py        a priori checks of dangerous connections, logged on "ncmproj"
 interface_operator.py InterfaceOperator: result object (apply, check, export, derivative, rebuild)
 derivatives.py        OperatorDerivative: JVP / VJP / LinearOperator
 backend.py, cpp/      C++/OpenMP kernels with Python fallback; scoped backend choice

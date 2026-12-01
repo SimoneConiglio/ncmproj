@@ -35,6 +35,8 @@ class InterfaceOperator:
     matrix : scipy CSR (3 n_s x 3 n_m)
     strategy, correction : the objects used (kept to rebuild / differentiate)
     timings : dict of build times (s)
+    diagnostics : list of :class:`~ncmproj.diagnostics.Diagnostic` found before
+        building (filled by :func:`ncmproj.connect`)
     """
 
     def __init__(self, slave: InterfaceMesh, master: InterfaceMesh, strategy: InterpolationStrategy,
@@ -45,6 +47,7 @@ class InterfaceOperator:
         self.correction: Optional[Correction] = correction
         self.drop_tol: float = drop_tol
         self.timings: dict = {}
+        self.diagnostics: list = []
         self.matrix: csr_matrix = self._build(slave, master)
 
     # -- building ------------------------------------------------------------
@@ -76,6 +79,7 @@ class InterfaceOperator:
         op = object.__new__(type(self))
         op.slave, op.master, op.strategy, op.correction, op.drop_tol = s, m, self.strategy, self.correction, 0
         op.timings = {}
+        op.diagnostics = self.diagnostics
         op.matrix = op._build(s, m)
         return op
 

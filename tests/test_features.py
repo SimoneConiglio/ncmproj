@@ -141,7 +141,10 @@ def test_filleted_master_rbf_does_not_couple_across_the_gap():
     assert c["force_balance"] < 1e-12 and c["moment_balance"] < 1e-12
 
 
-def test_waca_warns_on_a_strongly_graded_master():
+def test_waca_on_a_strongly_graded_master_is_logged(caplog):
     M, S = filleted_u(1.0, 3.0, 3, 3, 0.2, 4), u_surface(1.0, 3.0, 7, 6, n_len=9)
-    with pytest.warns(UserWarning, match="edge lengths"):
-        ncm.connect(M, S, method="waca", correction=None)
+    with caplog.at_level("INFO", logger="ncmproj"):
+        op = ncm.connect(M, S, method="waca", correction=None, label="U")
+    codes = {d.code for d in op.diagnostics}
+    assert {"graded_master", "gap", "narrow_gap"} <= codes
+    assert any(r.levelname == "WARNING" and "U: [graded_master]" in r.getMessage() for r in caplog.records)

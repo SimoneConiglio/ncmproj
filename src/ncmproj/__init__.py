@@ -18,14 +18,15 @@ from .corrections import make_correction, KinematicCorrection, StaticCorrection,
 from .interface_operator import InterfaceOperator, MPCEquation
 from .api import connect, surface, line, nodes, volume
 from .io import read_deck, write_mpc, write_rbe3, replace_bconect, replace_tie, BulkModel, ConversionResult
-from . import backend, kernels, paper
+from . import backend, diagnostics, kernels, paper
+from .diagnostics import Diagnostic, inspect
 
 # --- paper reproduction (versions <= 0.3 API) ------------------------------
 from .paper import (Surface, expand, rbf, esf, wrm, mortar_mass, waca, internodes_q, wendland,
                     moment_correction, moment_balance_residual, kinematic_correction, reproduction_error,
                     Subdomain, solve_tied, interface_residual, fem, metrics)
 
-__all__ = ["Surface", "expand", "rbf", "esf", "wrm", "mortar_mass", "waca",
+__all__ = ["Diagnostic", "inspect", "diagnostics", "Surface", "expand", "rbf", "esf", "wrm", "mortar_mass", "waca",
            "internodes_q", "wendland", "moment_correction", "moment_balance_residual", "kinematic_correction", "reproduction_error",
            "Subdomain", "solve_tied", "interface_residual", "fem", "metrics",
            "InterfaceMesh", "ElementBlock", "element_type", "make_strategy", "available_strategies",

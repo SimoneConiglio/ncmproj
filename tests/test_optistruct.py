@@ -271,3 +271,16 @@ def test_node_inside_a_pyramid(tmp_path):
     # linear field reproduced (tetrahedral split)
     u = vol.x @ np.array([[1.0, 2.0, -1.0]]).T * np.ones((1, 3))
     assert np.allclose(op.interpolate(u), np.array([[0.5 * 1 + 0.4 * 2 - 0.3]] * 3).T)
+
+
+def test_tie_near_miss_and_diagnostics_are_logged(tmp_path, caplog):
+    deck, out = tmp_path / "tie.fem", tmp_path / "out.fem"
+    optistruct_tie_deck(str(deck), gap=0.5)              # plates 10 x 10, master elements 2.5
+    with caplog.at_level("INFO", logger="ncmproj"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ops = ncm.replace_tie(str(deck), str(out), method="mortar", search=0.3)
+    assert "just beyond the search distance" in caplog.text
+    with caplog.at_level("INFO", logger="ncmproj"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ops = ncm.replace_tie(str(deck), str(out), method="mortar", search=1.0)
+    assert any(d.code == "gap" for d in ops.diagnostics[1]) and "TIE 1: [gap]" in caplog.text

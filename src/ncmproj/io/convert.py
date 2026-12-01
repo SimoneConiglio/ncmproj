@@ -23,7 +23,9 @@ class ConversionResult(dict):
     * ``skipped``: ``{contact_id: reason}`` of the contacts left unchanged;
     * ``dofs``: ``{contact_id: [components]}`` of the tied translational DOFs;
     * ``warnings``: the messages of the conversion (also issued as
-      :class:`UserWarning`).
+      :class:`UserWarning` and logged on the ``"ncmproj"`` logger);
+    * ``diagnostics``: card id -> the a priori findings of its connection
+      (:mod:`ncmproj.diagnostics`), also logged.
     """
 
     def __init__(self, sid):
@@ -32,10 +34,13 @@ class ConversionResult(dict):
         self.skipped: dict = {}
         self.dofs: dict = {}
         self.warnings: list[str] = []
+        self.diagnostics: dict = {}       # card id -> list of Diagnostic (ncmproj.diagnostics)
 
     def warn(self, message):
         import warnings
+        from ..diagnostics import LOGGER
         self.warnings.append(message)
+        LOGGER.warning(message)
         warnings.warn(message, stacklevel=3)
 
     def __repr__(self):
@@ -57,6 +62,12 @@ def _tie_pair(m, slave, master, tol, method, correction, kw, forced=()):
     from scipy.spatial import cKDTree
     d = master.project(slave.x).dist
     keep = (d <= tol) | np.isin(slave.node_ids, list(forced))
+    near_miss = (~keep) & (d <= 3 * tol)
+    if near_miss.any():
+        from ..diagnostics import LOGGER
+        LOGGER.warning("%s: %d slave grid point(s) just beyond the search distance %.3g (up to %.3g): "
+                       "probably meant to be tied (a fillet or offset gap); raise the search distance",
+                       kw.get("label", ""), near_miss.sum(), tol, d[near_miss].max())
     if not keep.any():
         return None
     slave = slave.subset(keep) if slave.dim and keep.sum() >= 3 else \
@@ -65,7 +76,7 @@ def _tie_pair(m, slave, master, tol, method, correction, kw, forced=()):
         return None
     near = cKDTree(slave.x).query(master.x)[0] <= tol + 2 * master.element_size()
     master = master.subset(near)
-    return connect(master, slave, method=method, correction=correction, **kw)
+    return connect(master, slave, method=method, correction=correction, search=tol, **kw)
 
 
 def _rewrite_deck(deck_in, deck_out, m, ops, card, case_request=None):
@@ -169,10 +180,11 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
                            elements=sorted({e for b in c["masters"] for e in m.select(bcbody=b)}))
         tol = search if search is not None else (
             nastran_float(prg["ERROR"]) if "ERROR" in prg else 0.05 * master.element_size())
-        op = _tie_pair(m, slave, master, tol, method, correction, kw)
+        op = _tie_pair(m, slave, master, tol, method, correction, {**kw, "label": f"BCONECT {cid}"})
         if op is None:
             skipped[cid] = f"no slave grid point within {tol:g} of the master"; continue
         ops[cid] = op
+        ops.diagnostics[cid] = op.diagnostics
     if skipped:
         ops.warn(f"BCONECT left unchanged: {skipped}")
     _rewrite_deck(deck_in, deck_out, m, ops, "BCONECT", r"BCONTACT\s*=")
@@ -213,7 +225,7 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
         # SRCHDIS default: half of the main element size (Altair reference)
         tol = search if search is not None else (t["srchdis"] or 0.5 * master.element_size())
         forced = set(m.sets.get(t["gsetid"], [])) if t["gsetid"] else set()
-        op = _tie_pair(m, slave, master, tol, method, correction, kw, forced)
+        op = _tie_pair(m, slave, master, tol, method, correction, {**kw, "label": f"TIE {tid}"}, forced)
         if op is None:
             skipped[tid] = f"no slave grid point within {tol:g} of the master"; continue
         dofs = [int(c) for c in t["dof"] if c in "123456"] if t["dof"] else [1, 2, 3]
@@ -221,6 +233,7 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
             rot.append(tid)
         ops.dofs[tid] = [c for c in dofs if c <= 3] or [1, 2, 3]
         ops[tid] = op
+        ops.diagnostics[tid] = op.diagnostics
         if t["adjust"] and t["adjust"] not in ("NO", "0", "0.", "0.0"):
             adjust.append(tid)
         if t["rot"] != "NO" and slave_has_rotations(m, t["slave"]):
