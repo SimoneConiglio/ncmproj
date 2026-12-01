@@ -16,6 +16,8 @@ is the closest one to the original (eq. 76):
 """
 import numpy as np
 
+from ..kernels import affine_constraint_matrix, constraint_matrix  # noqa: F401 (re-exported)
+
 # Extension (affine / kinematic patch test)
 # -----------------------------------------
 # Rigid velocities v = t + w x x pass through Pi exactly iff eq. (22) and
@@ -25,16 +27,6 @@ import numpy as np
 # 9 - 3 = 6 conditions (symmetric part of G: constant strain rates):
 #     sum_i Pi_{k2,(i,d1)} (x_i - x_j)_m = 0      for all d1, m,
 # 12 conditions per line in total, solved with the same closed form (77).
-
-
-def constraint_matrix(x_master, xj):
-    """A_k2 (6 x 3 n1) for slave node at ``xj`` (shared by its 3 DOF lines)."""
-    n1 = len(x_master)
-    E = np.eye(3)
-    ones = np.tile(E, (n1, 1))                                 # 1_Γ1 (3n1 x 3)
-    r = x_master - xj                                          # P_j P_i
-    B = np.cross(r[:, None, :], E[None, :, :]).reshape(3 * n1, 3)
-    return np.hstack([ones, B]).T
 
 
 def moment_correction(Pi, x_master, x_slave, rcond=1e-12):
@@ -59,19 +51,6 @@ def moment_balance_residual(Pi, x_master, x_slave):
         A = constraint_matrix(np.asarray(x_master, float), xj)
         err = max(err, np.abs(A @ Pi[3 * j:3 * j + 3].T - b).max())
     return err
-
-
-def affine_constraint_matrix(x_master, xj, scale=1.0):
-    """A_k2 (12 x 3 n1): 3 translation rows + 9 first-moment rows
-    (``(x_i - x_j)_m`` on the ``d1`` component), the latter divided by ``scale``."""
-    n1 = len(x_master)
-    r = (x_master - xj) / scale
-    A = np.zeros((12, 3 * n1))
-    for d1 in range(3):
-        A[d1, d1::3] = 1.0
-        for m in range(3):
-            A[3 + 3 * d1 + m, d1::3] = r[:, m]
-    return A
 
 
 def _rhs(nrows):

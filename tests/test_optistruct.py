@@ -29,7 +29,7 @@ def test_reader_sets_surf_tie(tmp_path):
 
 
 def test_set_keywords_and_subtypes(tmp_path):
-    from ncmproj.io.nastran import _expand_ids
+    from ncmproj.io.fields import expand_ids as _expand_ids
     assert _expand_ids(["11", "THRU", "22", "EXCEPT", "15", "16", "33", "THRU", "35"]) == \
         [11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 33, 34, 35]
     deck = tmp_path / "s.fem"

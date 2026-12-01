@@ -22,8 +22,9 @@ import numpy as np
 from scipy.sparse import csr_matrix, issparse
 from scipy.spatial import cKDTree
 
-from .moment_correction import affine_constraint_matrix, constraint_matrix
-from .patch_correction import equilibrated_linear_states, kinematic_basis, two_sided_solve
+from .mesh import subdivided_rule
+from .kernels import (equilibrated_linear_states, kinematic_basis, row_matrix, two_sided_lsmr,
+                      two_sided_solve, two_stage_row_correction)
 
 
 # --------------------------------------------------------------------------
@@ -43,28 +44,6 @@ def radius_patterns(master, slave, rings=3):
     return pats
 
 
-def _two_stage(R, A, b, rcond=1e-10):
-    """Rows (3 x m) corrected so that the 3 force rows of A hold exactly and the
-    remaining (moment / first-moment) rows in the least-squares sense inside
-    the force null space.  Equal to the joint minimum-norm solution whenever
-    all rows can be met; on collinear masters (1D) only the unachievable axial
-    moment is left over, the force balance stays exact."""
-    Af, Am = A[:3], A[3:]
-    Gf = np.linalg.pinv(Af @ Af.T, rcond=rcond)
-    R = R + (Af.T @ Gf @ (b[:3] - Af @ R.T)).T
-    Am_t = Am - (Am @ Af.T) @ Gf @ Af                     # moment rows projected on null(Af)
-    R = R + (Am_t.T @ np.linalg.pinv(Am_t @ Am_t.T, rcond=rcond) @ (b[3:] - Am @ R.T)).T
-    return R
-
-
-def row_matrix(xm, xj, level, L):
-    if level == "affine":
-        return affine_constraint_matrix(xm, xj, L)
-    A = constraint_matrix(xm, xj)
-    A[3:] /= L
-    return A
-
-
 def state_forces(mesh, states, nsub=2, other=None):
     """Consistent nodal forces ``∫ N_i (σ_s(x) n) dΓ`` of stress states on a 2D
     mesh (3n x ns). With ``other`` (the slave), integration is done on the
@@ -79,8 +58,7 @@ def state_forces(mesh, states, nsub=2, other=None):
         et = b.etype
         if et.dim != 2:
             continue
-        from .mesh import _subdivided_rule
-        P, W = _subdivided_rule(et, nsub, 2)
+        P, W = subdivided_rule(et, nsub, 2)
         N, dN = et.shape(P)
         X = integ.x[b.conn]
         xg = np.einsum("ga,eai->egi", N, X)
@@ -138,7 +116,7 @@ class KinematicCorrection(Correction):
         for j, xj in enumerate(xs):
             cd = (3 * pats[j][:, None] + np.arange(3)).ravel()
             A = row_matrix(xm[pats[j]], xj, self.level, L)
-            R = _two_stage(P[3 * j:3 * j + 3][:, cd], A, b)
+            R = two_stage_row_correction(P[3 * j:3 * j + 3][:, cd], A, b)
             for d in range(3):
                 rows.append(np.full(len(cd), 3 * j + d)); cols.append(cd); vals.append(R[d])
         return csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=P.shape)
@@ -186,9 +164,8 @@ class StaticCorrection(Correction):
             A = np.stack([row_matrix(xm, xj, "rigid", L) for xj in xs])
             b = np.zeros((6, 3)); b[:3] = np.eye(3)
             return two_sided_solve(P0, A, F1, F2, b)
-        from .local_correction import _two_sided_core
         pats = radius_patterns(master, slave, self.rings)
-        return _two_sided_core(P0, xm, xs, pats, F1, F2, L, self.atol)
+        return two_sided_lsmr(P0, xm, xs, pats, F1, F2, L, self.atol)
 
 
 class Pipeline(Correction):

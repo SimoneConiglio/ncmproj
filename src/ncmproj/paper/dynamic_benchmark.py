@@ -16,7 +16,7 @@ import argparse
 import numpy as np
 
 from . import fem
-from .benchmark import CONFIGS, METHODS, LABEL, _domain, other_tol, tie
+from .benchmark import CONFIGS, METHODS, LABEL, domain, other_tol, tie
 from .coupling import Subdomain, tie_operators, block_diag2
 from .dynamics import kinetic_energy_error, run_dynamic, velocity_field
 
@@ -24,8 +24,8 @@ RHO = 7.85e-9  # t/mm^3 (steel, consistent with mm, MPa, s)
 
 
 def dynamic_case(method, n, master, level, cfg, t_end, nsteps, rho=RHO):
-    m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
-    m_lo, K_lo, S2 = _domain(cfg, "lower", n)
+    m_up, K_up, S1 = domain(cfg, "upper", cfg.n_upper)
+    m_lo, K_lo, S2 = domain(cfg, "lower", n)
     tol = 0.25 * min(S1.element_size(), S2.element_size())
     a1, a2 = other_tol(S1, S2, tol), other_tol(S2, S1, tol)
     up = Subdomain(K_up, np.zeros(m_up.ndof), S1.global_nodes[a1])

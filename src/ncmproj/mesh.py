@@ -11,7 +11,7 @@ Supported types: ``point`` (0D), ``line2`` (1D), ``tri3``/``quad4`` (2D),
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 from scipy.sparse import coo_matrix
@@ -361,7 +361,7 @@ class InterfaceMesh:
             et = b.etype
             if et.dim != self.dim or et.dim == 0:
                 continue
-            P, W = _subdivided_rule(et, nsub, order)
+            P, W = subdivided_rule(et, nsub, order)
             N, dN = et.shape(P)                                           # (ng, nn), (ng, nn, dim)
             X = self.x[b.conn]
             xg = np.einsum("ga,eai->egi", N, X)
@@ -399,7 +399,7 @@ class InterfaceMesh:
         return f"InterfaceMesh({self.name!r}, {self.n} nodes, dim={self.dim}: {types})"
 
 
-def _subdivided_rule(et, nsub, order):
+def subdivided_rule(et, nsub, order):
     P, W = et.quadrature(order)
     if nsub <= 1 or et.name not in ("line2", "quad4"):
         return P, W

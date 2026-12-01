@@ -3,7 +3,7 @@ import pytest
 
 from ncmproj import (Surface, esf, expand, internodes_q, moment_balance_residual,
                      moment_correction, rbf, waca, wrm)
-from ncmproj.benchmark import Config, run
+from ncmproj.paper.benchmark import Config, run
 
 
 def surf(n, radius=15.0, a=5.0, z0=20.0, jitter=0.0):
@@ -93,7 +93,7 @@ def test_config2_conforming_reference_is_exact():
     assert r["E_d"] < 1e-8 and r["E_M"] < 1e-8
 
 
-from ncmproj.moment_correction import kinematic_correction, reproduction_error
+from ncmproj.paper.moment_correction import kinematic_correction, reproduction_error
 
 
 @pytest.mark.parametrize("level,kinds", [("rigid", ["rigid"]), ("affine", ["rigid", "affine"])])
@@ -113,7 +113,7 @@ def test_affine_includes_moment_balance():
 
 @pytest.mark.parametrize("level", [None, "rigid", "affine"])
 def test_dynamic_conservation(level):
-    from ncmproj.dynamic_benchmark import dynamic_case
+    from ncmproj.paper.dynamic_benchmark import dynamic_case
     r = dynamic_case("WACA", 3, "2", level, small, t_end=5e-5, nsteps=50)
     assert r["dE"] < 1e-6 and r["dP"] < 1e-6          # any elimination operator
     if level:
@@ -125,7 +125,7 @@ def test_dynamic_conservation(level):
 
 
 from dataclasses import replace
-from ncmproj.patch_correction import patch_correction, static_residual
+from ncmproj.paper.patch_correction import patch_correction, static_residual
 
 
 def test_patch_correction_both_sides_flat():
@@ -144,13 +144,13 @@ def test_rigid_static_compatible_on_curved():
 
 @pytest.mark.parametrize("method", ["RL-RBF", "WACA", "Internodes"])
 def test_constant_stress_patch_test_flat(method):
-    from ncmproj.benchmark import patch_test
+    from ncmproj.paper.benchmark import patch_test
     flat = replace(small, radius=float("inf"))
     assert patch_test(method, 3, "2", None, flat) > 1e-3
     assert patch_test(method, 3, "2", "affine+static", flat) < 1e-8
 
 
-from ncmproj.operators import common_traction_forces
+from ncmproj.paper.operators import common_traction_forces
 
 
 def test_wrm_satisfies_common_static_condition():
@@ -169,14 +169,14 @@ def test_common_surface_reduces_incompatibility():
 
 
 def test_common_levels_balance_force_and_work():
-    from ncmproj.benchmark import run
+    from ncmproj.paper.benchmark import run
     r, _, _ = run("WACA", 3, "2", "bending-traction", "rigid+common", small)
     # force and work exact; moments balanced about the projected points P x_j,
     # so the moment error about the real node positions is small but not zero
     assert r["E_R"] < 1e-8 and r["E_c"] < 1e-8 and 1e-6 < r["E_M"] < 1.0
 
 
-from ncmproj.patch_correction import constrained_mortar
+from ncmproj.paper.patch_correction import constrained_mortar
 
 
 @pytest.mark.parametrize("norm", ["energy", "l2"])
@@ -196,12 +196,12 @@ def test_constrained_mortar_rows_exact_on_curved(norm, level):
 
 
 def test_constrained_mortar_benchmark_conserves():
-    from ncmproj.benchmark import run
+    from ncmproj.paper.benchmark import run
     r, _, _ = run("CM-energy", 3, "2", "bending-traction", "rigid", small)
     assert r["E_R"] < 1e-8 and r["E_M"] < 1e-8 and r["E_c"] < 1e-8
 
 
-from ncmproj.operators import lumped_mortar
+from ncmproj.paper.operators import lumped_mortar
 
 
 def test_from_scratch_equals_corrected_minimiser_lumped():
@@ -219,7 +219,7 @@ def test_lumped_mortar_satisfies_constant_traction_columns():
     assert np.allclose(L.T @ S2.mass().sum(1), S1.mass().sum(1))
 
 
-from ncmproj.patch_correction import (bending_correction, equilibrated_linear_states,
+from ncmproj.paper.patch_correction import (bending_correction, equilibrated_linear_states,
                                       stress_state_forces, two_sided_solve)
 
 
@@ -240,7 +240,7 @@ def test_bending_correction_flat_is_exact():
     assert moment_balance_residual(P, S1.x, S2.x) < 1e-10
 
 
-from ncmproj.local_correction import (local_kinematic_correction, local_two_sided,
+from ncmproj.paper.local_correction import (local_kinematic_correction, local_two_sided,
                                       master_adjacency, projection_patterns)
 
 

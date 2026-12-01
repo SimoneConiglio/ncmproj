@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from typing import TYPE_CHECKING, Optional
 
@@ -96,7 +96,6 @@ class InterfaceOperator:
         """Conservation diagnostics: max row-sum error (eq. 22) and max
         moment-balance error (eq. 73) over all lines."""
         P = self.matrix
-        n_m = self.master.n
         e_force, e_moment = 0.0, 0.0
         L = np.ptp(self.master.x, axis=0).max() or 1.0
         for j in range(self.slave.n):

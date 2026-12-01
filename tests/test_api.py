@@ -25,7 +25,7 @@ def grid(n, kind="quad4", R=25.0, a=5.0, z=0.0):
 # ---------------------------------------------------------------- strategies
 def test_strategies_match_legacy_functions():
     from test_paper import surf
-    from ncmproj.operators import lumped_mortar
+    from ncmproj.paper.operators import lumped_mortar
     L1, L2 = surf(4), surf(10)
     M = ncm.InterfaceMesh(L1.x, {"quad4": L1.quads}); S = ncm.InterfaceMesh(L2.x, {"quad4": L2.quads})
     for name, ref in [("rbf", ncm.rbf(L2, L1)), ("mortar", ncm.wrm(L2, L1)), ("esf", ncm.esf(L2, L1)),

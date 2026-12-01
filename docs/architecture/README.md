@@ -5,26 +5,30 @@ Static review of `src/ncmproj` (Python) and `cpp/ncm_core.cpp` (C++) with
 analysis. The interactive report is in [`archlens/index.html`](archlens/index.html)
 (open it from disk: class diagrams per package / module, pattern pages).
 
-Regenerate:
+Regenerate (on a copy of the package that includes the C++ core):
 
 ```bash
 pip install 'archlens[cpp]'            # from github.com/SimoneConiglio/archlens
-cp -r cpp src/ncmproj/cpp              # temporarily, to include the C++ core
-archlens src/ncmproj -o docs/architecture/archlens -t "ncmproj architecture"
+mkdir -p /tmp/ncm && cp -r src/ncmproj /tmp/ncm/ && cp -r cpp /tmp/ncm/ncmproj/cpp
+archlens /tmp/ncm/ncmproj -o docs/architecture/archlens -t "ncmproj architecture"
 ```
+
+**Status: all six recommendations of section 5 are applied** (v0.5). Sections 3 and 4
+describe the code before and after them.
 
 ## 1. Size
 
-28 modules, 30 classes, ~3 600 non-blank lines of Python, 1 C++ translation unit
-(12 free functions, no class). Two layers coexist:
+37 modules, 33 classes, ~3 700 non-blank lines of Python, 1 C++ translation unit
+(12 free functions). Three parts:
 
-| Layer | Modules | LOC | Role |
-|---|---|---|---|
-| **Object-oriented API** (v0.4) | `api`, `mesh`, `strategies/*`, `corrections`, `interface_operator`, `derivatives`, `io/nastran`, `backend` | ~1 900 | public API: meshes of any dimension, strategies, corrections, operator, decks |
-| **Paper reproduction / reference** (v0.1–0.3) | `operators`, `moment_correction`, `patch_correction`, `local_correction`, `interface`, `coupling`, `fem`, `metrics`, `benchmark`, `dynamics`, `dynamic_benchmark` | ~1 500 | functional implementations on quad surfaces, hex8 FEM, benchmarks |
+| Part | Modules | Role |
+|---|---|---|
+| **Object-oriented API** | `api`, `mesh`, `strategies/*`, `corrections`, `kernels`, `interface_operator`, `derivatives`, `backend` | meshes of any dimension, strategies, corrections, operator, derivatives |
+| **Deck I/O** | `io/fields`, `coords`, `cards`, `optistruct`, `model`, `writers`, `convert` (+ `nastran` facade) | independent Nastran / OptiStruct parser and writer, BCONECT / TIE conversion |
+| **Paper reproduction** | `paper/*` (11 modules) | reference implementations on quad surfaces, hex8 FEM, benchmarks |
 
-Largest modules: `io/nastran` (748 LOC, 39 functions), `mesh` (328), `benchmark` (327),
-`patch_correction` (289).
+Largest modules: `mesh` (328 LOC), `paper/benchmark` (327), `io/model` (227),
+`paper/patch_correction` (221); before the split, `io/nastran.py` had 748.
 
 ## 2. Design patterns
 
@@ -61,55 +65,50 @@ The "Factory Method" label on the strategies is a false positive of the heuristi
 
 ## 3. Dependencies between modules
 
+Now (v0.5):
+
 ```
-api ─► corrections ─► moment_correction, patch_correction, local_correction   (legacy)
- │  └─► strategies ─► mesh ─► backend ─► _core (C++)
+api ─► corrections ─► kernels, mesh ─► backend ─► _core (C++)
+ │  └─► strategies ─► mesh
  └─► interface_operator ─► derivatives ─► strategies
-io.nastran ─► api, mesh
-benchmark, dynamics ─► coupling, interface, operators, fem, ... (legacy only)
+io.convert ─► api, io.model ─► io.optistruct, io.cards, io.coords, io.fields, mesh
+paper.* ─► kernels                       (the API never imports paper)
 ```
 
-Findings:
+No module imports a private name of another module, and only `io.convert` (the
+contact conversion) uses the `api` facade.
 
-1. **New layer depends on the legacy layer.** `corrections` imports
-   `moment_correction`, `patch_correction` and `local_correction`
-   (`affine_constraint_matrix`, `equilibrated_linear_states`, `two_sided_solve`,
-   `_two_sided_core`). The legacy modules are therefore not optional: they are the
-   numerical kernel of the public corrections.
-2. **Private names cross module boundaries** (6 imports): `corrections` ←
-   `local_correction._two_sided_core`, `mesh._subdivided_rule`;
-   `local_correction` ← `patch_correction._row_matrix`, `_VOIGT`;
-   `dynamic_benchmark` ← `benchmark._domain`. They are de facto public APIs without
-   the stability of one.
-3. **Inverted layering in I/O.** `io/nastran.replace_bconect / replace_tie` call
-   `api.connect`: the file-format layer depends on the high-level facade.
-4. **Duplications between the two layers**: `interface.Surface` (quads only) and
-   `mesh.InterfaceMesh` (any element type); `operators.mortar_mass` and
-   `strategies.mortar.coupling_mass`; `local_correction.radius_patterns` and
-   `corrections.radius_patterns`; `operators.rbf/esf/wrm/waca` and the strategies
-   (kept equal by `test_strategies_match_legacy_functions`).
-5. **Global mutable state** (fixed): the backend choice is a `ContextVar` with a
-   scoped `with backend.use(...)`, and `replace_bconect` / `replace_tie` return a
-   `ConversionResult` (operators, `skipped`, `dofs`, `warnings`) instead of storing
-   results as function attributes. The strategy `_REGISTRY` remains, as expected for
-   a registry.
+Before (v0.4), the review found:
+
+1. **The new layer depended on the legacy layer**: `corrections` imported
+   `moment_correction`, `patch_correction` and `local_correction`. *Fixed*: the shared
+   numerics are in `ncmproj.kernels` (`constraint_matrix`, `affine_constraint_matrix`,
+   `row_matrix`, `kinematic_basis`, `VOIGT`, `equilibrated_linear_states`,
+   `two_stage_row_correction`, `two_sided_solve`, `two_sided_lsmr`, `node_dofs`).
+2. **Private names crossed module boundaries** (6 imports). *Fixed*: they are public
+   kernels, `mesh.subdivided_rule` and `paper.benchmark.domain`.
+3. **Inverted layering in I/O**: the file-format code called `api.connect`. *Fixed*:
+   confined to `io.convert`; reading and writing (`io.model`, `io.writers`) do not.
+4. **Duplications between the two layers** (`Surface` / `InterfaceMesh`, two mortar
+   coupling matrices, two `radius_patterns`, paper operators / strategies). *Contained*:
+   the paper copies are in `ncmproj.paper`, kept as the reference implementations the
+   strategies are tested against; the API does not use them.
+5. **Global mutable state**. *Fixed*: `ContextVar` backend with a scoped
+   `with backend.use(...)`; `ConversionResult` instead of function attributes.
 
 ## 4. Hot spots
 
-* **`io/nastran.py` (748 LOC)**: one module does lexing (`_logical_cards`, fields,
-  reals), the model (`BulkModel`: 13 dictionaries, OptiStruct SET resolution, surface /
-  edge / volume extraction), writing (`write_mpc`, `write_rbe3`) and two deck
-  conversions (`replace_bconect`, `replace_tie`, with case-control rewriting).
-  `BulkModel` is close to a god class.
-* **`mesh.py` (328 LOC, 44 functions)**: element types, meshes, projection, mass and
-  quadrature in one module; cohesive, but the element types could live apart.
-* **C++ core**: flat free functions behind a tagged `enum ET` switch — fine at this size;
-  a per-element-type template would be the next step if more elements are added.
+* `io/nastran.py` (748 LOC, model + lexer + OptiStruct + writers + conversions) is split
+  into seven modules of 30–230 LOC; `nastran.py` is a 40-line compatibility facade.
+* `mesh.py` (328 LOC) stays the largest module of the API: element types, meshes,
+  projection, mass and quadrature; cohesive, splittable if more element types come.
+* The C++ core is flat free functions behind a tagged `enum ET` switch; fine at this size.
 
 ## 5. Recommendations (by value / effort)
 
-Status: **1, 4 and 6 are done** (commit "Apply architecture review recommendations 1-3");
-2, 3 and 5 are open.
+Status: **all done**. 1, 4 and 6 in v0.4.x; 2, 3 and 5 in v0.5 (`ncmproj.kernels`, the
+`io` split, `ncmproj.paper`). For 5, the paper code was moved, not re-implemented on
+`InterfaceMesh`: it stays the reference the strategies are tested against.
 
 | # | Action | Effort | Effect |
 |---|---|---|---|

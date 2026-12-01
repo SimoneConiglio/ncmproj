@@ -17,12 +17,11 @@ sharing a quad).  Within the pattern the same minimum-norm problems are solved:
   problem with LSMR (no dense Schur complement).
 """
 import numpy as np
-from scipy.sparse import coo_matrix, csr_matrix
-from scipy.sparse.linalg import LinearOperator, lsmr
+from scipy.sparse import csr_matrix
 
-from .moment_correction import affine_constraint_matrix, constraint_matrix
-from .patch_correction import (_row_matrix, common_state_forces, equilibrated_linear_states,
-                               kinematic_basis, stress_state_forces)
+from ..kernels import (affine_constraint_matrix, constraint_matrix, equilibrated_linear_states,
+                      kinematic_basis, node_dofs, two_sided_lsmr)
+from .patch_correction import common_state_forces, stress_state_forces
 
 
 def master_adjacency(master, act=None):
@@ -103,10 +102,6 @@ def radius_patterns(master, slave, rings=3, act_master=None, act_slave=None):
     return pats
 
 
-def _dofs(nodes):
-    return (3 * nodes[:, None] + np.arange(3)).ravel()
-
-
 def local_kinematic_correction(Pi, x_master, x_slave, patterns, level="rigid", rcond=1e-10):
     """Row correction (eq. 77) restricted to each slave node's pattern. Returns CSR."""
     P = Pi.toarray() if hasattr(Pi, "toarray") else np.asarray(Pi, float)
@@ -116,7 +111,7 @@ def local_kinematic_correction(Pi, x_master, x_slave, patterns, level="rigid", r
     b = np.zeros((q, 3)); b[:3] = np.eye(3)
     rows, cols, vals = [], [], []
     for j, xj in enumerate(np.asarray(x_slave, float)):
-        cd = _dofs(patterns[j])
+        cd = node_dofs(patterns[j])
         if level == "affine":
             A = affine_constraint_matrix(xm[patterns[j]], xj, L)
         else:
@@ -145,7 +140,6 @@ def local_two_sided(Pi, master, slave, patterns, columns="static", static="own",
     least-squares problem to full convergence only adds large oscillating
     weights (|ΔΠ| 5 -> 40) for no gain; early stopping regularises.
     """
-    from .patch_correction import _VOIGT  # noqa: F401  (documentation of state order)
     am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
     as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
     xm, xs = master.x[am], slave.x[as_]
@@ -171,63 +165,7 @@ def local_two_sided(Pi, master, slave, patterns, columns="static", static="own",
     if info is not None:
         info["shift"] = float(np.abs(shift).max() / max(np.abs(F1).max(), 1e-300))
     F1 = F1 + shift
-    ns = F2.shape[1]
 
-    return _two_sided_core(P0, xm, xs, patterns, F1, F2, L, atol, iter_lim, info)
+    return two_sided_lsmr(P0, xm, xs, patterns, F1, F2, L, atol, iter_lim, info)
 
 
-def _two_sided_core(P0, xm, xs, patterns, F1, F2, L, atol=1e-5, iter_lim=5000, info=None):
-    """Hard rigid rows + least-squares columns ``Π^T F2 = F1`` on the patterns
-    (F1, F2 already scaled, whitened and made compatible)."""
-    P0 = P0.toarray() if hasattr(P0, "toarray") else np.asarray(P0, float)
-    N2, N1 = P0.shape
-    ns = F2.shape[1]
-    # unknowns Delta[r, c], r = (j, d), c in dofs(pattern_j); padded per row
-    mlen = np.array([3 * len(p) for p in patterns])
-    mmax = mlen.max()
-    n2 = len(xs)
-    idx = -np.ones((N2, mmax), int)              # column (master DOF) of each slot
-    A = np.zeros((N2, 6, mmax)); G = np.zeros((N2, mmax, 6))
-    for j, xj in enumerate(xs):
-        cd = _dofs(patterns[j]); m = len(cd)
-        Aj = constraint_matrix(xm[patterns[j]], xj); Aj[3:] /= L
-        Gj = Aj.T @ np.linalg.pinv(Aj @ Aj.T, rcond=1e-10)
-        for d in range(3):
-            r = 3 * j + d
-            idx[r, :m] = cd; A[r, :, :m] = Aj; G[r, :m, :] = Gj
-    mask = idx >= 0
-    rows_of = np.repeat(np.arange(N2)[:, None], mmax, axis=1)
-    b = np.zeros((6, 3)); b[:3] = np.eye(3)
-    P0row = np.where(mask, P0[rows_of, np.maximum(idx, 0)], 0.0)
-    # 1) exact minimum-norm row fix (rows hard)
-    drow = b.T[np.arange(N2) % 3] - np.einsum("rqm,rm->rq", A, P0row)
-    D0 = np.einsum("rmq,rq->rm", G, drow)                       # (N2, mmax)
-
-    def null_proj(X):                                           # I - A^+ A, per row
-        return X - np.einsum("rmq,rq->rm", G, np.einsum("rqm,rm->rq", A, X))
-
-    # 2) columns: Π^T F2 = F1 in least squares, within the rows' null spaces
-    vr, vc = rows_of[mask], idx[mask]
-    Ccol = coo_matrix((F2[vr].T.ravel(),
-                       ((np.arange(ns)[:, None] * N1 + vc[None, :]).ravel(),
-                        np.tile(np.arange(len(vr)), ns))), shape=(ns * N1, len(vr))).tocsr()
-    Ptr = csr_matrix((P0row[mask], (vr, vc)), shape=P0.shape)     # base truncated to the patterns
-    rhs = (F1.T - (Ptr.T @ F2).T).ravel() - Ccol @ D0[mask]
-
-    def mv(x):
-        X = np.zeros((N2, mmax)); X[mask] = x
-        return Ccol @ null_proj(X)[mask]
-
-    def rmv(y):
-        X = np.zeros((N2, mmax)); X[mask] = Ccol.T @ y
-        return null_proj(X)[mask]
-
-    op = LinearOperator((ns * N1, len(vr)), matvec=mv, rmatvec=rmv, dtype=float)
-    sol = lsmr(op, rhs, atol=atol, btol=atol, maxiter=iter_lim)
-    X = np.zeros((N2, mmax)); X[mask] = sol[0]
-    Dfin = D0 + null_proj(X)
-    if info is not None:
-        info["iterations"] = int(sol[2])
-        info["column_residual"] = float(np.linalg.norm(mv(sol[0]) - rhs) / max(np.linalg.norm(rhs), 1e-300))
-    # entries outside the patterns are dropped (rows were fixed on the pattern)
-    return csr_matrix(((P0row + Dfin)[mask], (vr, vc)), shape=P0.shape)

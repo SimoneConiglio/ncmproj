@@ -71,7 +71,7 @@ CONFIGS = {"1": CONFIG1, "2": CONFIG2}
 
 
 @lru_cache(maxsize=None)
-def _domain(cfg, which, n):
+def domain(cfg, which, n):
     if which == "upper":
         a, z0, h, nz, face = cfg.half_width_upper, cfg.h_lower, cfg.h_upper, cfg.nz_upper, "zmin"
     else:
@@ -187,8 +187,8 @@ def tie(method, S1, S2, a1, a2, master, corrected):
 
 
 def _free_column(cfg, n, f_up_fn, f_lo_fn, method, master, corrected):
-    m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
-    m_lo, K_lo, S2 = _domain(cfg, "lower", n)
+    m_up, K_up, S1 = domain(cfg, "upper", cfg.n_upper)
+    m_lo, K_lo, S2 = domain(cfg, "lower", n)
     tol = 0.25 * min(S1.element_size(), S2.element_size())
     a1, a2 = other_tol(S1, S2, tol), other_tol(S2, S1, tol)
     nx = m_lo.shape[0]
@@ -230,8 +230,8 @@ def patch_test(method, n, master="2", corrected=None, cfg=CONFIG1, sigma_zz=30.2
     """Constant stress patch test: uniaxial sigma_zz on the free column
     (3-2-1 supports). Returns max relative stress error (%) over all Gauss
     points of both subdomains."""
-    m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
-    m_lo, K_lo, S2 = _domain(cfg, "lower", n)
+    m_up, K_up, S1 = domain(cfg, "upper", cfg.n_upper)
+    m_lo, K_lo, S2 = domain(cfg, "lower", n)
     tol = 0.25 * min(S1.element_size(), S2.element_size())
     a1, a2 = other_tol(S1, S2, tol), other_tol(S2, S1, tol)
     sig = np.zeros((3, 3)); sig[2, 2] = sigma_zz
@@ -255,8 +255,8 @@ def patch_test(method, n, master="2", corrected=None, cfg=CONFIG1, sigma_zz=30.2
 def run(method, n, master="1", load="pure traction", corrected=False, cfg=CONFIG1):
     """Solve one case. ``corrected``: False, True/'rigid' or 'affine'.
     Returns (dict of results, upper displacement, Γ1 u)."""
-    m_up, K_up, S1 = _domain(cfg, "upper", cfg.n_upper)
-    m_lo, K_lo, S2 = _domain(cfg, "lower", n)
+    m_up, K_up, S1 = domain(cfg, "upper", cfg.n_upper)
+    m_lo, K_lo, S2 = domain(cfg, "lower", n)
     tol = 0.25 * min(S1.element_size(), S2.element_size())
     a1 = other_tol(S1, S2, tol)
     a2 = other_tol(S2, S1, tol)
@@ -308,7 +308,7 @@ def restrict(P, act_rows, act_cols):
 def reference(load, cfg=CONFIG1):
     """Conforming solution (lower mesh n_ref, coincident interface nodes)."""
     _, u_up, g1 = run("ESF", cfg.n_ref, "1", load, cfg=cfg)
-    m_up = _domain(cfg, "upper", cfg.n_upper)[0]
+    m_up = domain(cfg, "upper", cfg.n_upper)[0]
     vm = fem.von_mises(fem.gauss_stresses(m_up, u_up, cfg.E, cfg.nu))
     return g1, vm
 
@@ -317,7 +317,7 @@ def benchmark(ns=None, methods=METHODS, masters=("1", "2"),
               loads=tuple(LOADS), cfg=CONFIG1, corrections=LEVELS):
     ns = cfg.n_values if ns is None else ns
     rows = []
-    m_up = _domain(cfg, "upper", cfg.n_upper)[0]
+    m_up = domain(cfg, "upper", cfg.n_upper)[0]
     for load in loads:
         g_ref, vm_ref = reference(load, cfg)
         for n in ns:

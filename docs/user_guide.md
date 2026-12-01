@@ -191,14 +191,26 @@ If the build fails (no compiler), the pure-Python backend is used.
 ## 5. Architecture
 
 ```
+api.py                connect() facade + mesh constructors
 mesh.py               InterfaceMesh, ElementType flyweights (point/line2/tri3/quad4/tet4/hex8)
 strategies/           Strategy pattern + registry/factory; WACA = decorator over a base strategy
-corrections.py        Correction decorators, Pipeline composite, make_correction factory
+corrections.py        Correction strategies, Pipeline composite, make_correction factory
+kernels.py            shared numerical kernels (row constraints, stress states, constrained solvers)
 interface_operator.py InterfaceOperator: result object (apply, check, export, derivative, rebuild)
 derivatives.py        OperatorDerivative: JVP / VJP / LinearOperator
-io/nastran.py         BulkModel reader, MPC/RBE3 writers, replace_bconect
-api.py                connect() facade + mesh constructors
-backend.py, cpp/      C++/OpenMP kernels with Python fallback
-(legacy)              operators.py, moment_correction.py, patch_correction.py, local_correction.py,
-                      fem.py, benchmark.py: paper reproduction and reference implementations
+backend.py, cpp/      C++/OpenMP kernels with Python fallback; scoped backend choice
+io/                   independent Nastran / OptiStruct parser and writer:
+  fields.py             field reader (free / small / large field, continuations, ID lists)
+  coords.py             CORD2R / CORD2C / CORD2S
+  cards.py              element and face tables, MPC cards
+  optistruct.py         SET / SURF resolution
+  model.py              BulkModel, read_deck, interface extraction
+  writers.py            MPC* / RBE3* writers
+  convert.py            replace_bconect, replace_tie, ConversionResult (only io module using api)
+  nastran.py            compatibility facade
+paper/                reproduction of the paper (reference implementations, hex8 FEM, benchmarks)
 ```
+
+Dependencies go one way: `api` → `corrections`, `strategies`, `interface_operator` →
+`kernels`, `mesh` → `backend`; `io.convert` → `api`; `paper` → `kernels` only. The
+object-oriented API never imports `paper`.

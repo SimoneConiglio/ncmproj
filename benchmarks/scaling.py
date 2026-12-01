@@ -11,9 +11,9 @@ import tracemalloc
 import numpy as np
 
 from ncmproj import Surface, expand, esf, rbf, wrm, waca, internodes_q, kinematic_correction
-from ncmproj.operators import lumped_mortar
-from ncmproj.patch_correction import patch_correction, bending_correction, constrained_mortar
-from ncmproj.local_correction import local_kinematic_correction, local_two_sided, radius_patterns
+from ncmproj.paper.operators import lumped_mortar
+from ncmproj.paper.patch_correction import patch_correction, bending_correction, constrained_mortar
+from ncmproj.paper.local_correction import local_kinematic_correction, local_two_sided, radius_patterns
 
 
 def surf(n, R=25.0, a=5.0, z0=20.0):

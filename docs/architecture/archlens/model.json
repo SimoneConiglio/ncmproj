@@ -41,28 +41,10 @@
       "file": "__init__.py",
       "is_package": true,
       "language": "python",
-      "docstring": "ncmproj: tying non-matching finite element meshes.\n\nReproduces Coniglio, Gogu & Morlier, \"Weighted Average Continuity Approach and\nMoment Correction: new strategies for non-consistent mesh projection in\nstructural mechanics\", Arch. Comput. Methods Eng. (2018),\ndoi:10.1007/s11831-018-9285-0.",
+      "docstring": "ncmproj: tying non-matching finite element meshes.\n\nReproduces Coniglio, Gogu & Morlier, \"Weighted Average Continuity Approach and\nMoment Correction: new strategies for non-consistent mesh projection in\nstructural mechanics\", Arch. Comput. Methods Eng. (2018),\ndoi:10.1007/s11831-018-9285-0.\n\nPublic API: :func:`connect` and the mesh constructors (:mod:`ncmproj.api`),\nstrategies, corrections, :class:`InterfaceOperator`, the deck reader / writer\n(:mod:`ncmproj.io`) and the shared numerical kernels (:mod:`ncmproj.kernels`).\nThe paper reproduction lives in :mod:`ncmproj.paper`; its functions are also\nexported here for compatibility with versions <= 0.3.",
       "classes": [],
       "functions": [],
       "imports": {
-        "Surface": "ncmproj.interface.Surface",
-        "expand": "ncmproj.operators.expand",
-        "rbf": "ncmproj.operators.rbf",
-        "esf": "ncmproj.operators.esf",
-        "wrm": "ncmproj.operators.wrm",
-        "mortar_mass": "ncmproj.operators.mortar_mass",
-        "waca": "ncmproj.operators.waca",
-        "internodes_q": "ncmproj.operators.internodes_q",
-        "wendland": "ncmproj.operators.wendland",
-        "moment_correction": "ncmproj.moment_correction.moment_correction",
-        "moment_balance_residual": "ncmproj.moment_correction.moment_balance_residual",
-        "kinematic_correction": "ncmproj.moment_correction.kinematic_correction",
-        "reproduction_error": "ncmproj.moment_correction.reproduction_error",
-        "Subdomain": "ncmproj.coupling.Subdomain",
-        "solve_tied": "ncmproj.coupling.solve_tied",
-        "interface_residual": "ncmproj.coupling.interface_residual",
-        "fem": "ncmproj.fem",
-        "metrics": "ncmproj.metrics",
         "InterfaceMesh": "ncmproj.mesh.InterfaceMesh",
         "ElementBlock": "ncmproj.mesh.ElementBlock",
         "element_type": "ncmproj.mesh.element_type",
@@ -79,13 +61,34 @@
         "line": "ncmproj.api.line",
         "nodes": "ncmproj.api.nodes",
         "volume": "ncmproj.api.volume",
-        "read_deck": "ncmproj.io.nastran.read_deck",
-        "write_mpc": "ncmproj.io.nastran.write_mpc",
-        "write_rbe3": "ncmproj.io.nastran.write_rbe3",
-        "replace_bconect": "ncmproj.io.nastran.replace_bconect",
-        "replace_tie": "ncmproj.io.nastran.replace_tie",
-        "BulkModel": "ncmproj.io.nastran.BulkModel",
-        "backend": "ncmproj.backend"
+        "read_deck": "ncmproj.io.read_deck",
+        "write_mpc": "ncmproj.io.write_mpc",
+        "write_rbe3": "ncmproj.io.write_rbe3",
+        "replace_bconect": "ncmproj.io.replace_bconect",
+        "replace_tie": "ncmproj.io.replace_tie",
+        "BulkModel": "ncmproj.io.BulkModel",
+        "ConversionResult": "ncmproj.io.ConversionResult",
+        "backend": "ncmproj.backend",
+        "kernels": "ncmproj.kernels",
+        "paper": "ncmproj.paper",
+        "Surface": "ncmproj.paper.Surface",
+        "expand": "ncmproj.paper.expand",
+        "rbf": "ncmproj.paper.rbf",
+        "esf": "ncmproj.paper.esf",
+        "wrm": "ncmproj.paper.wrm",
+        "mortar_mass": "ncmproj.paper.mortar_mass",
+        "waca": "ncmproj.paper.waca",
+        "internodes_q": "ncmproj.paper.internodes_q",
+        "wendland": "ncmproj.paper.wendland",
+        "moment_correction": "ncmproj.paper.moment_correction",
+        "moment_balance_residual": "ncmproj.paper.moment_balance_residual",
+        "kinematic_correction": "ncmproj.paper.kinematic_correction",
+        "reproduction_error": "ncmproj.paper.reproduction_error",
+        "Subdomain": "ncmproj.paper.Subdomain",
+        "solve_tied": "ncmproj.paper.solve_tied",
+        "interface_residual": "ncmproj.paper.interface_residual",
+        "fem": "ncmproj.paper.fem",
+        "metrics": "ncmproj.paper.metrics"
       }
     },
     {
@@ -142,65 +145,6 @@
       }
     },
     {
-      "name": "ncmproj.benchmark",
-      "file": "benchmark.py",
-      "is_package": false,
-      "language": "python",
-      "docstring": "Benchmarks modelled on configurations (1) and (2) of the paper (section 4).\n\nTwo hex8 subdomains tied along a curved interface.  As in the paper, every\nmesh is obtained by translating a constant-curvature spherical cap\n``delta(x, y) = sqrt(R^2 - x^2 - y^2) - R`` along z, so every layer of nodes\n(interface, top and bottom ends included) lies on the same sphere shifted\nin z.\n\n* Configuration (1): column. Upper Ω1 10x10x10, lower Ω2 n x n x 20, same\n  cross-section; reference n = 10.\n* Configuration (2): the lower Ω2 is wider (twice the width) and shorter,\n  meshed m x m x 5; reference m = 20.  The interface surfaces do not have\n  the same boundaries: Γ2 nodes outside the intersection are eliminated from\n  the tie (paper p. 23) and stay free.\n\nBottom face clamped, top face loaded with 30.25 MPa along z (\"pure\ntraction\") or along z and x (\"bending-traction\").  Dimensions, material and\nsphere radius are not given in the paper and are assumptions (``Config``).\n\nRun ``python -m ncmproj.benchmark --help``.",
-      "classes": [
-        "ncmproj.benchmark.Config"
-      ],
-      "functions": [
-        "_domain",
-        "node_operator",
-        "_level",
-        "_local_patterns",
-        "tie",
-        "_free_column",
-        "bending_patch_test",
-        "patch_test",
-        "run",
-        "other_tol",
-        "restrict",
-        "reference",
-        "benchmark",
-        "format_table",
-        "summary",
-        "main"
-      ],
-      "imports": {
-        "argparse": "argparse",
-        "time": "time",
-        "dataclass": "dataclasses.dataclass",
-        "lru_cache": "functools.lru_cache",
-        "np": "numpy",
-        "fem": "ncmproj.fem",
-        "metrics": "ncmproj.metrics",
-        "Subdomain": "ncmproj.coupling.Subdomain",
-        "interface_residual": "ncmproj.coupling.interface_residual",
-        "solve_tied": "ncmproj.coupling.solve_tied",
-        "Surface": "ncmproj.interface.Surface",
-        "kinematic_correction": "ncmproj.moment_correction.kinematic_correction",
-        "bending_correction": "ncmproj.patch_correction.bending_correction",
-        "constrained_mortar": "ncmproj.patch_correction.constrained_mortar",
-        "patch_correction": "ncmproj.patch_correction.patch_correction",
-        "local_kinematic_correction": "ncmproj.local_correction.local_kinematic_correction",
-        "local_two_sided": "ncmproj.local_correction.local_two_sided",
-        "master_adjacency": "ncmproj.local_correction.master_adjacency",
-        "projection_patterns": "ncmproj.local_correction.projection_patterns",
-        "radius_patterns": "ncmproj.local_correction.radius_patterns",
-        "esf": "ncmproj.operators.esf",
-        "expand": "ncmproj.operators.expand",
-        "internodes_q": "ncmproj.operators.internodes_q",
-        "lumped_mortar": "ncmproj.operators.lumped_mortar",
-        "rbf": "ncmproj.operators.rbf",
-        "waca": "ncmproj.operators.waca",
-        "wrm": "ncmproj.operators.wrm",
-        "replace": "dataclasses.replace",
-        "csv": "csv"
-      }
-    },
-    {
       "name": "ncmproj.corrections",
       "file": "corrections.py",
       "is_package": false,
@@ -214,8 +158,6 @@
       ],
       "functions": [
         "radius_patterns",
-        "_two_stage",
-        "row_matrix",
         "state_forces",
         "make_correction"
       ],
@@ -227,40 +169,14 @@
         "csr_matrix": "scipy.sparse.csr_matrix",
         "issparse": "scipy.sparse.issparse",
         "cKDTree": "scipy.spatial.cKDTree",
-        "affine_constraint_matrix": "ncmproj.moment_correction.affine_constraint_matrix",
-        "constraint_matrix": "ncmproj.moment_correction.constraint_matrix",
-        "equilibrated_linear_states": "ncmproj.patch_correction.equilibrated_linear_states",
-        "kinematic_basis": "ncmproj.patch_correction.kinematic_basis",
-        "two_sided_solve": "ncmproj.patch_correction.two_sided_solve",
-        "_subdivided_rule": "ncmproj.mesh._subdivided_rule",
-        "_be": "ncmproj.backend",
-        "_two_sided_core": "ncmproj.local_correction._two_sided_core"
-      }
-    },
-    {
-      "name": "ncmproj.coupling",
-      "file": "coupling.py",
-      "is_package": false,
-      "language": "python",
-      "docstring": "Two-subdomain tying with non-matching interfaces.\n\nElimination methods (RBF, ESF, WRM/Mortar, WACA) solve the symmetric reduced\nsystem of eq. (23)/(69): with :math:`u = T q` where the slave interface DOFs\nare :math:`u_{Γ_s} = Π\\, u_{Γ_m}`, :math:`K_r = T^T K T`, :math:`f_r = T^T f`.\n\nInternodes (eq. 61) uses the same kinematics but balances the interface\nforces with :math:`Q` instead of :math:`Π^T`: :math:`K_r = L^T K T` where\n``L`` equals ``T`` with the slave block replaced by :math:`Q^T`.",
-      "classes": [
-        "ncmproj.coupling.Subdomain"
-      ],
-      "functions": [
-        "tie_operators",
-        "block_diag2",
-        "solve_tied",
-        "interface_residual"
-      ],
-      "imports": {
-        "np": "numpy",
-        "bmat": "scipy.sparse.bmat",
-        "coo_matrix": "scipy.sparse.coo_matrix",
-        "csr_matrix": "scipy.sparse.csr_matrix",
-        "identity": "scipy.sparse.identity",
-        "issparse": "scipy.sparse.issparse",
-        "lil_matrix": "scipy.sparse.lil_matrix",
-        "spsolve": "scipy.sparse.linalg.spsolve"
+        "subdivided_rule": "ncmproj.mesh.subdivided_rule",
+        "equilibrated_linear_states": "ncmproj.kernels.equilibrated_linear_states",
+        "kinematic_basis": "ncmproj.kernels.kinematic_basis",
+        "row_matrix": "ncmproj.kernels.row_matrix",
+        "two_sided_lsmr": "ncmproj.kernels.two_sided_lsmr",
+        "two_sided_solve": "ncmproj.kernels.two_sided_solve",
+        "two_stage_row_correction": "ncmproj.kernels.two_stage_row_correction",
+        "_be": "ncmproj.backend"
       }
     },
     {
@@ -296,104 +212,6 @@
       }
     },
     {
-      "name": "ncmproj.dynamic_benchmark",
-      "file": "dynamic_benchmark.py",
-      "is_package": false,
-      "language": "python",
-      "docstring": "Dynamic benchmark: free vibration of the two tied blocks of\nconfiguration (1) (or 2), unconstrained, with an initial velocity made of a\nrigid motion plus a constant strain-rate field.\n\nFor every method and correction level it reports\n\n* ``Ek_rigid``, ``Ek_affine``: a priori kinetic energy error (%) of the tied\n  model for a rigid / affine initial velocity field;\n* ``dE``, ``dP``, ``dH``: maximum drift (%) of total energy, linear and\n  angular momentum during the Newmark integration.\n\nRun ``python -m ncmproj.dynamic_benchmark --help``.",
-      "classes": [],
-      "functions": [
-        "dynamic_case",
-        "main"
-      ],
-      "imports": {
-        "argparse": "argparse",
-        "np": "numpy",
-        "fem": "ncmproj.fem",
-        "CONFIGS": "ncmproj.benchmark.CONFIGS",
-        "METHODS": "ncmproj.benchmark.METHODS",
-        "LABEL": "ncmproj.benchmark.LABEL",
-        "_domain": "ncmproj.benchmark._domain",
-        "other_tol": "ncmproj.benchmark.other_tol",
-        "tie": "ncmproj.benchmark.tie",
-        "Subdomain": "ncmproj.coupling.Subdomain",
-        "tie_operators": "ncmproj.coupling.tie_operators",
-        "block_diag2": "ncmproj.coupling.block_diag2",
-        "kinetic_energy_error": "ncmproj.dynamics.kinetic_energy_error",
-        "run_dynamic": "ncmproj.dynamics.run_dynamic",
-        "velocity_field": "ncmproj.dynamics.velocity_field",
-        "csv": "csv"
-      }
-    },
-    {
-      "name": "ncmproj.dynamics",
-      "file": "dynamics.py",
-      "is_package": false,
-      "language": "python",
-      "docstring": "Free-vibration (dynamic) benchmark for tied non-matching meshes.\n\nTied semi-discrete system (elimination: ``L = T``; Internodes: ``L != T``)\n\n.. math:: L^T M T\\,\\ddot q + L^T K T\\,q = 0,\\qquad u = T q,\n\nintegrated with the trapezoidal (average acceleration) Newmark scheme, which\nconserves the discrete energy of a symmetric linear system exactly.  The two\nblocks are free-floating, so the exact solution conserves\n\n* total energy  :math:`E = \\tfrac12 \\dot u^T M \\dot u + \\tfrac12 u^T K u`,\n* linear momentum :math:`P = \\sum_i (M\\dot u)_i`,\n* angular momentum :math:`H = \\sum_i X_i \\times (M\\dot u)_i` (linearized).\n\nConservation of P and H holds iff the rigid velocity fields lie in the range\nof ``T`` (``Pi`` reproduces rigid motions = a priori moment correction); E is\nconserved by every elimination operator and not by Internodes.\n\n:func:`kinetic_energy_error` measures the *a priori* kinetic energy error of\nthe tied model for rigid and affine velocity fields.",
-      "classes": [],
-      "functions": [
-        "newmark",
-        "invariants",
-        "velocity_field",
-        "kinetic_energy_error",
-        "run_dynamic"
-      ],
-      "imports": {
-        "np": "numpy",
-        "splu": "scipy.sparse.linalg.splu",
-        "block_diag2": "ncmproj.coupling.block_diag2",
-        "tie_operators": "ncmproj.coupling.tie_operators"
-      }
-    },
-    {
-      "name": "ncmproj.fem",
-      "file": "fem.py",
-      "is_package": false,
-      "language": "python",
-      "docstring": "Minimal linear-elastic hexahedral (hex8) finite element toolkit.\n\nEnough to reproduce the benchmarks of the paper: structured (mapped) brick\nmeshes, stiffness assembly with complete 2x2x2 Gauss quadrature, surface\ntraction loads and Gauss-point stresses / von Mises stress.",
-      "classes": [
-        "ncmproj.fem.HexMesh"
-      ],
-      "functions": [
-        "hex8_shape",
-        "box_mesh",
-        "elasticity_matrix",
-        "_B_matrices",
-        "_elem_dofs",
-        "assemble_stiffness",
-        "assemble_mass",
-        "gauss_stresses",
-        "von_mises",
-        "traction_load",
-        "stress_load"
-      ],
-      "imports": {
-        "np": "numpy",
-        "coo_matrix": "scipy.sparse.coo_matrix",
-        "quad_shape": "ncmproj.interface.quad_shape",
-        "GAUSS_QUAD": "ncmproj.interface.GAUSS_QUAD"
-      }
-    },
-    {
-      "name": "ncmproj.interface",
-      "file": "interface.py",
-      "is_package": false,
-      "language": "python",
-      "docstring": "Interface surfaces made of bilinear quads: mass matrices and\nnode-to-element closest-point projection (paper eq. 32-35).",
-      "classes": [
-        "ncmproj.interface.Surface"
-      ],
-      "functions": [
-        "quad_shape"
-      ],
-      "imports": {
-        "np": "numpy",
-        "coo_matrix": "scipy.sparse.coo_matrix",
-        "cKDTree": "scipy.spatial.cKDTree"
-      }
-    },
-    {
       "name": "ncmproj.interface_operator",
       "file": "interface_operator.py",
       "is_package": false,
@@ -408,7 +226,6 @@
         "annotations": "__future__.annotations",
         "time": "time",
         "dataclass": "dataclasses.dataclass",
-        "field": "dataclasses.field",
         "TYPE_CHECKING": "typing.TYPE_CHECKING",
         "Optional": "typing.Optional",
         "np": "numpy",
@@ -428,58 +245,60 @@
       "file": "io/__init__.py",
       "is_package": true,
       "language": "python",
-      "docstring": "Solver deck input / output.",
+      "docstring": "Solver deck input / output (independent Nastran / OptiStruct parser and writer).\n\nfields      bulk-data field reader (free / small / large field, continuations, ID lists)\ncoords      CORD2R / CORD2C / CORD2S coordinate systems\ncards       element and face tables, MPC cards\noptistruct  OptiStruct SET / SURF resolution\nmodel       BulkModel, read_deck, interface extraction\nwriters     MPC* / RBE3* cards\nconvert     BCONECT / TIE -> MPC conversion (ConversionResult)",
       "classes": [],
       "functions": [],
       "imports": {
-        "BulkModel": "ncmproj.io.nastran.BulkModel",
-        "ConversionResult": "ncmproj.io.nastran.ConversionResult",
-        "read_deck": "ncmproj.io.nastran.read_deck",
-        "write_mpc": "ncmproj.io.nastran.write_mpc",
-        "write_rbe3": "ncmproj.io.nastran.write_rbe3",
-        "replace_bconect": "ncmproj.io.nastran.replace_bconect",
-        "replace_tie": "ncmproj.io.nastran.replace_tie"
+        "ConversionResult": "ncmproj.io.convert.ConversionResult",
+        "replace_bconect": "ncmproj.io.convert.replace_bconect",
+        "replace_tie": "ncmproj.io.convert.replace_tie",
+        "BulkModel": "ncmproj.io.model.BulkModel",
+        "read_deck": "ncmproj.io.model.read_deck",
+        "write_mpc": "ncmproj.io.writers.write_mpc",
+        "write_rbe3": "ncmproj.io.writers.write_rbe3"
       }
     },
     {
-      "name": "ncmproj.io.nastran",
-      "file": "io/nastran.py",
+      "name": "ncmproj.io.cards",
+      "file": "io/cards.py",
       "is_package": false,
       "language": "python",
-      "docstring": "Nastran / OptiStruct bulk data: reading, interface extraction, MPC writing.\n\nReading\n-------\n* formats: free field (commas), small field (8 chars), large field (``*``,\n  16 chars), continuations (``+``/``*``/blank first field, or free-field\n  trailing lines), ``$`` comments, ``INCLUDE``, Nastran reals (``1.-3``);\n* cards: GRID (with CORD2R / CORD2C / CORD2S, nested), CQUAD4/CQUADR/CQUAD8,\n  CTRIA3/CTRIAR/CTRIA6, CBAR/CBEAM/CROD/CONROD, CHEXA, CTETRA, CPENTA, CPYRAM,\n  PSHELL/PCOMP/PCOMPG/PSOLID/PBAR/PBARL/PBEAM/PBEAML/PROD, SET1, SET3,\n  BSURF, BCPROP, BCBODY, BCONECT, BCONPRG, MPC; OptiStruct SET, SURF, TIE;\n  unknown cards are kept verbatim. Decks without CEND (OptiStruct) take the\n  lines before BEGIN BULK as case control.\n\nInterfaces (``BulkModel``)\n--------------------------\n``surface(...)``  2D: shell mid-surfaces, or solid free faces;\n``edges(...)``    1D: beam/rod lines or shell free edges;\n``nodes(...)``    0D: node sets;\nselection by element IDs, property IDs, SET ids or BCBODY ids.\n\nWriting\n-------\n``write_mpc`` (large-field MPC*, full precision) and ``write_rbe3``;\n``replace_bconect`` turns every glued ``BCONECT`` of an MSC Nastran deck into\nMPCs computed with any strategy / correction, comments the BCONECT cards and\n``BCONTACT`` requests out and adds ``MPC = sid`` to the case control; ``replace_tie`` does the same for the\nOptiStruct TIE cards.\nOnly translational DOFs (1-3) are tied by MPCs; use RBE3 output to transfer\nmoments to 0D/1D slave nodes with rotational DOFs.",
+      "docstring": "Element and face tables, and the interpretation of MPC cards.",
+      "classes": [],
+      "functions": [
+        "parse_mpc"
+      ],
+      "imports": {
+        "nastran_float": "ncmproj.io.fields.nastran_float",
+        "parse_int": "ncmproj.io.fields.parse_int"
+      }
+    },
+    {
+      "name": "ncmproj.io.convert",
+      "file": "io/convert.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Conversion of glued contacts to MPCs: MSC Nastran BCONECT and OptiStruct TIE.\n\nThe only part of :mod:`ncmproj.io` that depends on :func:`ncmproj.api.connect`.",
       "classes": [
-        "ncmproj.io.nastran._Cord",
-        "ncmproj.io.nastran.BulkModel",
-        "ncmproj.io.nastran.ConversionResult"
+        "ncmproj.io.convert.ConversionResult"
       ],
       "functions": [
-        "nastran_float",
-        "_int",
-        "_split_fixed",
-        "_free_fields",
-        "_logical_cards",
-        "_expand_ids",
-        "_parse_mpc",
-        "read_deck",
-        "_fmt16",
-        "_large_card",
-        "write_mpc",
-        "write_rbe3",
         "_card_id",
         "_tie_pair",
         "_rewrite_deck",
         "_mpc_block",
         "replace_bconect",
-        "replace_tie",
-        "slave_has_rotations"
+        "replace_tie"
       ],
       "imports": {
-        "annotations": "__future__.annotations",
-        "os": "os",
         "re": "re",
-        "defaultdict": "collections.defaultdict",
         "np": "numpy",
         "InterfaceMesh": "ncmproj.mesh.InterfaceMesh",
+        "nastran_float": "ncmproj.io.fields.nastran_float",
+        "parse_int": "ncmproj.io.fields.parse_int",
+        "read_deck": "ncmproj.io.model.read_deck",
+        "slave_has_rotations": "ncmproj.io.optistruct.slave_has_rotations",
+        "write_mpc": "ncmproj.io.writers.write_mpc",
         "connect": "ncmproj.api.connect",
         "cKDTree": "scipy.spatial.cKDTree",
         "_io": "io",
@@ -487,37 +306,166 @@
       }
     },
     {
-      "name": "ncmproj.local_correction",
-      "file": "local_correction.py",
+      "name": "ncmproj.io.coords",
+      "file": "io/coords.py",
       "is_package": false,
       "language": "python",
-      "docstring": "Localised (sparse) versions of the a priori corrections.\n\nThe dense corrections of :mod:`ncmproj.moment_correction` and\n:mod:`ncmproj.patch_correction` spread every corrected line of Π over all\nmaster nodes (70-100 % non-zeros), which densifies the interface block of the\nreduced stiffness and makes the two-sided corrections O(n^3) / O(n^2).\n\nHere each slave node j may only use a **pattern** of master nodes: the\nsupport of its base row plus ``rings`` rings of master neighbours (nodes\nsharing a quad).  Within the pattern the same minimum-norm problems are solved:\n\n* row corrections (rigid / affine): eq. (77) restricted to the pattern; the\n  constraints are still satisfied exactly because the base row vanishes\n  outside the pattern;\n* two-sided corrections (rows + constant-traction or bending columns): the\n  minimum-norm change on the pattern, solved as a sparse least-squares\n  problem with LSMR (no dense Schur complement).",
+      "docstring": "Coordinate systems CORD2R / CORD2C / CORD2S (nested references resolved).",
+      "classes": [
+        "ncmproj.io.coords.CoordinateSystem"
+      ],
+      "functions": [],
+      "imports": {
+        "np": "numpy"
+      }
+    },
+    {
+      "name": "ncmproj.io.fields",
+      "file": "io/fields.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Nastran / OptiStruct bulk-data field reader (independent of any other package).\n\nFree field (commas), small field (8 characters), large field (``*``, 16\ncharacters) and their continuations; Nastran reals (``1.-3``); ID lists with\n``THRU`` / ``BY`` / ``EXCEPT`` / ``ENDTHRU`` / ``ALL``.",
       "classes": [],
       "functions": [
-        "master_adjacency",
-        "row_patterns",
-        "projection_patterns",
-        "radius_patterns",
-        "_dofs",
-        "local_kinematic_correction",
-        "local_two_sided",
-        "_two_sided_core"
+        "nastran_float",
+        "parse_int",
+        "split_fixed",
+        "free_fields",
+        "logical_cards",
+        "expand_ids"
+      ],
+      "imports": {
+        "re": "re"
+      }
+    },
+    {
+      "name": "ncmproj.io.model",
+      "file": "io/model.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Nastran / OptiStruct bulk data: reading, interface extraction, MPC writing.\n\nReading\n-------\n* formats: free field (commas), small field (8 chars), large field (``*``,\n  16 chars), continuations (``+``/``*``/blank first field, or free-field\n  trailing lines), ``$`` comments, ``INCLUDE``, Nastran reals (``1.-3``);\n* cards: GRID (with CORD2R / CORD2C / CORD2S, nested), CQUAD4/CQUADR/CQUAD8,\n  CTRIA3/CTRIAR/CTRIA6, CBAR/CBEAM/CROD/CONROD, CHEXA, CTETRA, CPENTA, CPYRAM,\n  PSHELL/PCOMP/PCOMPG/PSOLID/PBAR/PBARL/PBEAM/PBEAML/PROD, SET1, SET3,\n  BSURF, BCPROP, BCBODY, BCONECT, BCONPRG, MPC; OptiStruct SET, SURF, TIE;\n  unknown cards are kept verbatim. Decks without CEND (OptiStruct) take the\n  lines before BEGIN BULK as case control.\n\nInterfaces (``BulkModel``)\n--------------------------\n``surface(...)``  2D: shell mid-surfaces, or solid free faces;\n``edges(...)``    1D: beam/rod lines or shell free edges;\n``nodes(...)``    0D: node sets;\nselection by element IDs, property IDs, SET ids or BCBODY ids.",
+      "classes": [
+        "ncmproj.io.model.BulkModel"
+      ],
+      "functions": [
+        "read_deck"
+      ],
+      "imports": {
+        "annotations": "__future__.annotations",
+        "os": "os",
+        "defaultdict": "collections.defaultdict",
+        "np": "numpy",
+        "InterfaceMesh": "ncmproj.mesh.InterfaceMesh",
+        "BEAMS": "ncmproj.io.cards.BEAMS",
+        "PROPS": "ncmproj.io.cards.PROPS",
+        "SHELLS": "ncmproj.io.cards.SHELLS",
+        "SOLID_FACES": "ncmproj.io.cards.SOLID_FACES",
+        "SOLIDS": "ncmproj.io.cards.SOLIDS",
+        "parse_mpc": "ncmproj.io.cards.parse_mpc",
+        "CoordinateSystem": "ncmproj.io.coords.CoordinateSystem",
+        "expand_ids": "ncmproj.io.fields.expand_ids",
+        "logical_cards": "ncmproj.io.fields.logical_cards",
+        "nastran_float": "ncmproj.io.fields.nastran_float",
+        "parse_int": "ncmproj.io.fields.parse_int",
+        "OptiStructSets": "ncmproj.io.optistruct.OptiStructSets"
+      }
+    },
+    {
+      "name": "ncmproj.io.nastran",
+      "file": "io/nastran.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Nastran / OptiStruct bulk data: reading, interface extraction, MPC writing.\n\nReading\n-------\n* formats: free field (commas), small field (8 chars), large field (``*``,\n  16 chars), continuations (``+``/``*``/blank first field, or free-field\n  trailing lines), ``$`` comments, ``INCLUDE``, Nastran reals (``1.-3``);\n* cards: GRID (with CORD2R / CORD2C / CORD2S, nested), CQUAD4/CQUADR/CQUAD8,\n  CTRIA3/CTRIAR/CTRIA6, CBAR/CBEAM/CROD/CONROD, CHEXA, CTETRA, CPENTA, CPYRAM,\n  PSHELL/PCOMP/PCOMPG/PSOLID/PBAR/PBARL/PBEAM/PBEAML/PROD, SET1, SET3,\n  BSURF, BCPROP, BCBODY, BCONECT, BCONPRG, MPC; OptiStruct SET, SURF, TIE;\n  unknown cards are kept verbatim. Decks without CEND (OptiStruct) take the\n  lines before BEGIN BULK as case control.\n\nInterfaces (``BulkModel``)\n--------------------------\n``surface(...)``  2D: shell mid-surfaces, or solid free faces;\n``edges(...)``    1D: beam/rod lines or shell free edges;\n``nodes(...)``    0D: node sets;\nselection by element IDs, property IDs, SET ids or BCBODY ids.\n\nWriting\n-------\n``write_mpc`` (large-field MPC*, full precision) and ``write_rbe3``;\n``replace_bconect`` turns every glued ``BCONECT`` of an MSC Nastran deck into\nMPCs computed with any strategy / correction, comments the BCONECT cards and\n``BCONTACT`` requests out and adds ``MPC = sid`` to the case control; ``replace_tie`` does the same for the\nOptiStruct TIE cards.\nOnly translational DOFs (1-3) are tied by MPCs; use RBE3 output to transfer\nmoments to 0D/1D slave nodes with rotational DOFs.\nThis module is a facade: the implementation lives in :mod:`ncmproj.io.fields`,\n:mod:`~ncmproj.io.coords`, :mod:`~ncmproj.io.cards`, :mod:`~ncmproj.io.optistruct`,\n:mod:`~ncmproj.io.model`, :mod:`~ncmproj.io.writers` and :mod:`~ncmproj.io.convert`.",
+      "classes": [],
+      "functions": [],
+      "imports": {
+        "BEAMS": "ncmproj.io.cards.BEAMS",
+        "PROPS": "ncmproj.io.cards.PROPS",
+        "SHELLS": "ncmproj.io.cards.SHELLS",
+        "SOLID_FACES": "ncmproj.io.cards.SOLID_FACES",
+        "SOLIDS": "ncmproj.io.cards.SOLIDS",
+        "parse_mpc": "ncmproj.io.cards.parse_mpc",
+        "ConversionResult": "ncmproj.io.convert.ConversionResult",
+        "replace_bconect": "ncmproj.io.convert.replace_bconect",
+        "replace_tie": "ncmproj.io.convert.replace_tie",
+        "CoordinateSystem": "ncmproj.io.coords.CoordinateSystem",
+        "expand_ids": "ncmproj.io.fields.expand_ids",
+        "free_fields": "ncmproj.io.fields.free_fields",
+        "logical_cards": "ncmproj.io.fields.logical_cards",
+        "nastran_float": "ncmproj.io.fields.nastran_float",
+        "parse_int": "ncmproj.io.fields.parse_int",
+        "split_fixed": "ncmproj.io.fields.split_fixed",
+        "BulkModel": "ncmproj.io.model.BulkModel",
+        "read_deck": "ncmproj.io.model.read_deck",
+        "OptiStructSets": "ncmproj.io.optistruct.OptiStructSets",
+        "slave_has_rotations": "ncmproj.io.optistruct.slave_has_rotations",
+        "write_mpc": "ncmproj.io.writers.write_mpc",
+        "write_rbe3": "ncmproj.io.writers.write_rbe3"
+      }
+    },
+    {
+      "name": "ncmproj.io.optistruct",
+      "file": "io/optistruct.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "OptiStruct SET / SURF resolution (Altair OptiStruct reference, SET and SURF\nbulk data entries): SET subtypes LIST / PROP / ELTYPE / ELEM / BBOX and the\nboolean OR / AND / NOT / MINUS sets, SURF in its SET-like, ELFACE and FACE\nforms. Mixed into :class:`~ncmproj.io.model.BulkModel`.",
+      "classes": [
+        "ncmproj.io.optistruct.OptiStructSets"
+      ],
+      "functions": [
+        "slave_has_rotations"
+      ],
+      "imports": {
+        "np": "numpy",
+        "InterfaceMesh": "ncmproj.mesh.InterfaceMesh",
+        "BEAMS": "ncmproj.io.cards.BEAMS",
+        "SHELLS": "ncmproj.io.cards.SHELLS",
+        "SOLID_FACES": "ncmproj.io.cards.SOLID_FACES",
+        "expand_ids": "ncmproj.io.fields.expand_ids",
+        "nastran_float": "ncmproj.io.fields.nastran_float"
+      }
+    },
+    {
+      "name": "ncmproj.io.writers",
+      "file": "io/writers.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Writing MPC* and RBE3* cards (large field, full precision).",
+      "classes": [],
+      "functions": [
+        "_fmt16",
+        "_large_card",
+        "write_mpc",
+        "write_rbe3"
+      ],
+      "imports": {
+        "np": "numpy"
+      }
+    },
+    {
+      "name": "ncmproj.kernels",
+      "file": "kernels.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Numerical kernels shared by the corrections (public, stable names).\n\nRow (kinematic) constraints, kinematic bases, linear equilibrated stress\nstates and the constrained least-squares solvers of the a priori corrections\n(paper eq. 70-77 and the extensions of this library). Used by\n:mod:`ncmproj.corrections` and by the paper reproduction in\n:mod:`ncmproj.paper`.",
+      "classes": [],
+      "functions": [
+        "constraint_matrix",
+        "affine_constraint_matrix",
+        "row_matrix",
+        "kinematic_basis",
+        "equilibrated_linear_states",
+        "two_stage_row_correction",
+        "two_sided_solve",
+        "node_dofs",
+        "two_sided_lsmr"
       ],
       "imports": {
         "np": "numpy",
         "coo_matrix": "scipy.sparse.coo_matrix",
         "csr_matrix": "scipy.sparse.csr_matrix",
         "LinearOperator": "scipy.sparse.linalg.LinearOperator",
-        "lsmr": "scipy.sparse.linalg.lsmr",
-        "affine_constraint_matrix": "ncmproj.moment_correction.affine_constraint_matrix",
-        "constraint_matrix": "ncmproj.moment_correction.constraint_matrix",
-        "_row_matrix": "ncmproj.patch_correction._row_matrix",
-        "common_state_forces": "ncmproj.patch_correction.common_state_forces",
-        "equilibrated_linear_states": "ncmproj.patch_correction.equilibrated_linear_states",
-        "kinematic_basis": "ncmproj.patch_correction.kinematic_basis",
-        "stress_state_forces": "ncmproj.patch_correction.stress_state_forces",
-        "cKDTree": "scipy.spatial.cKDTree",
-        "_VOIGT": "ncmproj.patch_correction._VOIGT"
+        "lsmr": "scipy.sparse.linalg.lsmr"
       }
     },
     {
@@ -540,12 +488,11 @@
       ],
       "functions": [
         "element_type",
-        "_subdivided_rule"
+        "subdivided_rule"
       ],
       "imports": {
         "annotations": "__future__.annotations",
         "dataclass": "dataclasses.dataclass",
-        "field": "dataclasses.field",
         "np": "numpy",
         "coo_matrix": "scipy.sparse.coo_matrix",
         "cKDTree": "scipy.spatial.cKDTree",
@@ -553,8 +500,249 @@
       }
     },
     {
-      "name": "ncmproj.metrics",
-      "file": "metrics.py",
+      "name": "ncmproj.paper",
+      "file": "paper/__init__.py",
+      "is_package": true,
+      "language": "python",
+      "docstring": "Reproduction of Coniglio, Gogu & Morlier (2018) and the studies built on it.\n\nFunctional reference implementations on quad4 interface surfaces\n(:class:`~ncmproj.paper.interface.Surface`), the hex8 finite element model of\nthe benchmarks, the error measures of the paper and the benchmark drivers:\n\noperators          RBF / RL-RBF, ESF, WRM / Mortar, lumped mortar, Internodes, WACA\nmoment_correction  a priori moment correction (eq. 70-77) and its affine extension\npatch_correction   two-sided (rows + columns) corrections, constrained mortar\nlocal_correction   their sparse, pattern-restricted versions\ninterface, fem, coupling, metrics, dynamics\nbenchmark, dynamic_benchmark   ``python -m ncmproj.paper.benchmark --config 1``\n\nThe object-oriented API (:mod:`ncmproj.api`, strategies, corrections) does\nnot depend on this package; it shares the numerical kernels of\n:mod:`ncmproj.kernels`. The paper operators are kept as the reference the\nstrategies are tested against (``test_strategies_match_legacy_functions``).",
+      "classes": [],
+      "functions": [],
+      "imports": {
+        "expand": "ncmproj.paper.operators.expand",
+        "rbf": "ncmproj.paper.operators.rbf",
+        "esf": "ncmproj.paper.operators.esf",
+        "wrm": "ncmproj.paper.operators.wrm",
+        "mortar_mass": "ncmproj.paper.operators.mortar_mass",
+        "waca": "ncmproj.paper.operators.waca",
+        "internodes_q": "ncmproj.paper.operators.internodes_q",
+        "wendland": "ncmproj.paper.operators.wendland",
+        "moment_correction": "ncmproj.paper.moment_correction.moment_correction",
+        "moment_balance_residual": "ncmproj.paper.moment_correction.moment_balance_residual",
+        "kinematic_correction": "ncmproj.paper.moment_correction.kinematic_correction",
+        "reproduction_error": "ncmproj.paper.moment_correction.reproduction_error",
+        "Subdomain": "ncmproj.paper.coupling.Subdomain",
+        "solve_tied": "ncmproj.paper.coupling.solve_tied",
+        "interface_residual": "ncmproj.paper.coupling.interface_residual",
+        "Surface": "ncmproj.paper.interface.Surface",
+        "fem": "ncmproj.paper.fem",
+        "metrics": "ncmproj.paper.metrics"
+      }
+    },
+    {
+      "name": "ncmproj.paper.benchmark",
+      "file": "paper/benchmark.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Benchmarks modelled on configurations (1) and (2) of the paper (section 4).\n\nTwo hex8 subdomains tied along a curved interface.  As in the paper, every\nmesh is obtained by translating a constant-curvature spherical cap\n``delta(x, y) = sqrt(R^2 - x^2 - y^2) - R`` along z, so every layer of nodes\n(interface, top and bottom ends included) lies on the same sphere shifted\nin z.\n\n* Configuration (1): column. Upper Ω1 10x10x10, lower Ω2 n x n x 20, same\n  cross-section; reference n = 10.\n* Configuration (2): the lower Ω2 is wider (twice the width) and shorter,\n  meshed m x m x 5; reference m = 20.  The interface surfaces do not have\n  the same boundaries: Γ2 nodes outside the intersection are eliminated from\n  the tie (paper p. 23) and stay free.\n\nBottom face clamped, top face loaded with 30.25 MPa along z (\"pure\ntraction\") or along z and x (\"bending-traction\").  Dimensions, material and\nsphere radius are not given in the paper and are assumptions (``Config``).\n\nRun ``python -m ncmproj.benchmark --help``.",
+      "classes": [
+        "ncmproj.paper.benchmark.Config"
+      ],
+      "functions": [
+        "domain",
+        "node_operator",
+        "_level",
+        "_local_patterns",
+        "tie",
+        "_free_column",
+        "bending_patch_test",
+        "patch_test",
+        "run",
+        "other_tol",
+        "restrict",
+        "reference",
+        "benchmark",
+        "format_table",
+        "summary",
+        "main"
+      ],
+      "imports": {
+        "argparse": "argparse",
+        "time": "time",
+        "dataclass": "dataclasses.dataclass",
+        "lru_cache": "functools.lru_cache",
+        "np": "numpy",
+        "fem": "ncmproj.paper.fem",
+        "metrics": "ncmproj.paper.metrics",
+        "Subdomain": "ncmproj.paper.coupling.Subdomain",
+        "interface_residual": "ncmproj.paper.coupling.interface_residual",
+        "solve_tied": "ncmproj.paper.coupling.solve_tied",
+        "Surface": "ncmproj.paper.interface.Surface",
+        "kinematic_correction": "ncmproj.paper.moment_correction.kinematic_correction",
+        "bending_correction": "ncmproj.paper.patch_correction.bending_correction",
+        "constrained_mortar": "ncmproj.paper.patch_correction.constrained_mortar",
+        "patch_correction": "ncmproj.paper.patch_correction.patch_correction",
+        "local_kinematic_correction": "ncmproj.paper.local_correction.local_kinematic_correction",
+        "local_two_sided": "ncmproj.paper.local_correction.local_two_sided",
+        "master_adjacency": "ncmproj.paper.local_correction.master_adjacency",
+        "projection_patterns": "ncmproj.paper.local_correction.projection_patterns",
+        "radius_patterns": "ncmproj.paper.local_correction.radius_patterns",
+        "esf": "ncmproj.paper.operators.esf",
+        "expand": "ncmproj.paper.operators.expand",
+        "internodes_q": "ncmproj.paper.operators.internodes_q",
+        "lumped_mortar": "ncmproj.paper.operators.lumped_mortar",
+        "rbf": "ncmproj.paper.operators.rbf",
+        "waca": "ncmproj.paper.operators.waca",
+        "wrm": "ncmproj.paper.operators.wrm",
+        "replace": "dataclasses.replace",
+        "csv": "csv"
+      }
+    },
+    {
+      "name": "ncmproj.paper.coupling",
+      "file": "paper/coupling.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Two-subdomain tying with non-matching interfaces.\n\nElimination methods (RBF, ESF, WRM/Mortar, WACA) solve the symmetric reduced\nsystem of eq. (23)/(69): with :math:`u = T q` where the slave interface DOFs\nare :math:`u_{Γ_s} = Π\\, u_{Γ_m}`, :math:`K_r = T^T K T`, :math:`f_r = T^T f`.\n\nInternodes (eq. 61) uses the same kinematics but balances the interface\nforces with :math:`Q` instead of :math:`Π^T`: :math:`K_r = L^T K T` where\n``L`` equals ``T`` with the slave block replaced by :math:`Q^T`.",
+      "classes": [
+        "ncmproj.paper.coupling.Subdomain"
+      ],
+      "functions": [
+        "tie_operators",
+        "block_diag2",
+        "solve_tied",
+        "interface_residual"
+      ],
+      "imports": {
+        "np": "numpy",
+        "bmat": "scipy.sparse.bmat",
+        "coo_matrix": "scipy.sparse.coo_matrix",
+        "csr_matrix": "scipy.sparse.csr_matrix",
+        "identity": "scipy.sparse.identity",
+        "issparse": "scipy.sparse.issparse",
+        "lil_matrix": "scipy.sparse.lil_matrix",
+        "spsolve": "scipy.sparse.linalg.spsolve"
+      }
+    },
+    {
+      "name": "ncmproj.paper.dynamic_benchmark",
+      "file": "paper/dynamic_benchmark.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Dynamic benchmark: free vibration of the two tied blocks of\nconfiguration (1) (or 2), unconstrained, with an initial velocity made of a\nrigid motion plus a constant strain-rate field.\n\nFor every method and correction level it reports\n\n* ``Ek_rigid``, ``Ek_affine``: a priori kinetic energy error (%) of the tied\n  model for a rigid / affine initial velocity field;\n* ``dE``, ``dP``, ``dH``: maximum drift (%) of total energy, linear and\n  angular momentum during the Newmark integration.\n\nRun ``python -m ncmproj.dynamic_benchmark --help``.",
+      "classes": [],
+      "functions": [
+        "dynamic_case",
+        "main"
+      ],
+      "imports": {
+        "argparse": "argparse",
+        "np": "numpy",
+        "fem": "ncmproj.paper.fem",
+        "CONFIGS": "ncmproj.paper.benchmark.CONFIGS",
+        "METHODS": "ncmproj.paper.benchmark.METHODS",
+        "LABEL": "ncmproj.paper.benchmark.LABEL",
+        "domain": "ncmproj.paper.benchmark.domain",
+        "other_tol": "ncmproj.paper.benchmark.other_tol",
+        "tie": "ncmproj.paper.benchmark.tie",
+        "Subdomain": "ncmproj.paper.coupling.Subdomain",
+        "tie_operators": "ncmproj.paper.coupling.tie_operators",
+        "block_diag2": "ncmproj.paper.coupling.block_diag2",
+        "kinetic_energy_error": "ncmproj.paper.dynamics.kinetic_energy_error",
+        "run_dynamic": "ncmproj.paper.dynamics.run_dynamic",
+        "velocity_field": "ncmproj.paper.dynamics.velocity_field",
+        "csv": "csv"
+      }
+    },
+    {
+      "name": "ncmproj.paper.dynamics",
+      "file": "paper/dynamics.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Free-vibration (dynamic) benchmark for tied non-matching meshes.\n\nTied semi-discrete system (elimination: ``L = T``; Internodes: ``L != T``)\n\n.. math:: L^T M T\\,\\ddot q + L^T K T\\,q = 0,\\qquad u = T q,\n\nintegrated with the trapezoidal (average acceleration) Newmark scheme, which\nconserves the discrete energy of a symmetric linear system exactly.  The two\nblocks are free-floating, so the exact solution conserves\n\n* total energy  :math:`E = \\tfrac12 \\dot u^T M \\dot u + \\tfrac12 u^T K u`,\n* linear momentum :math:`P = \\sum_i (M\\dot u)_i`,\n* angular momentum :math:`H = \\sum_i X_i \\times (M\\dot u)_i` (linearized).\n\nConservation of P and H holds iff the rigid velocity fields lie in the range\nof ``T`` (``Pi`` reproduces rigid motions = a priori moment correction); E is\nconserved by every elimination operator and not by Internodes.\n\n:func:`kinetic_energy_error` measures the *a priori* kinetic energy error of\nthe tied model for rigid and affine velocity fields.",
+      "classes": [],
+      "functions": [
+        "newmark",
+        "invariants",
+        "velocity_field",
+        "kinetic_energy_error",
+        "run_dynamic"
+      ],
+      "imports": {
+        "np": "numpy",
+        "splu": "scipy.sparse.linalg.splu",
+        "block_diag2": "ncmproj.paper.coupling.block_diag2",
+        "tie_operators": "ncmproj.paper.coupling.tie_operators"
+      }
+    },
+    {
+      "name": "ncmproj.paper.fem",
+      "file": "paper/fem.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Minimal linear-elastic hexahedral (hex8) finite element toolkit.\n\nEnough to reproduce the benchmarks of the paper: structured (mapped) brick\nmeshes, stiffness assembly with complete 2x2x2 Gauss quadrature, surface\ntraction loads and Gauss-point stresses / von Mises stress.",
+      "classes": [
+        "ncmproj.paper.fem.HexMesh"
+      ],
+      "functions": [
+        "hex8_shape",
+        "box_mesh",
+        "elasticity_matrix",
+        "_B_matrices",
+        "_elem_dofs",
+        "assemble_stiffness",
+        "assemble_mass",
+        "gauss_stresses",
+        "von_mises",
+        "traction_load",
+        "stress_load"
+      ],
+      "imports": {
+        "np": "numpy",
+        "coo_matrix": "scipy.sparse.coo_matrix",
+        "quad_shape": "ncmproj.paper.interface.quad_shape",
+        "GAUSS_QUAD": "ncmproj.paper.interface.GAUSS_QUAD"
+      }
+    },
+    {
+      "name": "ncmproj.paper.interface",
+      "file": "paper/interface.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Interface surfaces made of bilinear quads: mass matrices and\nnode-to-element closest-point projection (paper eq. 32-35).",
+      "classes": [
+        "ncmproj.paper.interface.Surface"
+      ],
+      "functions": [
+        "quad_shape"
+      ],
+      "imports": {
+        "np": "numpy",
+        "coo_matrix": "scipy.sparse.coo_matrix",
+        "cKDTree": "scipy.spatial.cKDTree"
+      }
+    },
+    {
+      "name": "ncmproj.paper.local_correction",
+      "file": "paper/local_correction.py",
+      "is_package": false,
+      "language": "python",
+      "docstring": "Localised (sparse) versions of the a priori corrections.\n\nThe dense corrections of :mod:`ncmproj.moment_correction` and\n:mod:`ncmproj.patch_correction` spread every corrected line of Π over all\nmaster nodes (70-100 % non-zeros), which densifies the interface block of the\nreduced stiffness and makes the two-sided corrections O(n^3) / O(n^2).\n\nHere each slave node j may only use a **pattern** of master nodes: the\nsupport of its base row plus ``rings`` rings of master neighbours (nodes\nsharing a quad).  Within the pattern the same minimum-norm problems are solved:\n\n* row corrections (rigid / affine): eq. (77) restricted to the pattern; the\n  constraints are still satisfied exactly because the base row vanishes\n  outside the pattern;\n* two-sided corrections (rows + constant-traction or bending columns): the\n  minimum-norm change on the pattern, solved as a sparse least-squares\n  problem with LSMR (no dense Schur complement).",
+      "classes": [],
+      "functions": [
+        "master_adjacency",
+        "row_patterns",
+        "projection_patterns",
+        "radius_patterns",
+        "local_kinematic_correction",
+        "local_two_sided"
+      ],
+      "imports": {
+        "np": "numpy",
+        "csr_matrix": "scipy.sparse.csr_matrix",
+        "affine_constraint_matrix": "ncmproj.kernels.affine_constraint_matrix",
+        "constraint_matrix": "ncmproj.kernels.constraint_matrix",
+        "equilibrated_linear_states": "ncmproj.kernels.equilibrated_linear_states",
+        "kinematic_basis": "ncmproj.kernels.kinematic_basis",
+        "node_dofs": "ncmproj.kernels.node_dofs",
+        "two_sided_lsmr": "ncmproj.kernels.two_sided_lsmr",
+        "common_state_forces": "ncmproj.paper.patch_correction.common_state_forces",
+        "stress_state_forces": "ncmproj.paper.patch_correction.stress_state_forces",
+        "cKDTree": "scipy.spatial.cKDTree"
+      }
+    },
+    {
+      "name": "ncmproj.paper.metrics",
+      "file": "paper/metrics.py",
       "is_package": false,
       "language": "python",
       "docstring": "Error measures of the paper (eq. 78-83), all in percent.",
@@ -573,28 +761,28 @@
       }
     },
     {
-      "name": "ncmproj.moment_correction",
-      "file": "moment_correction.py",
+      "name": "ncmproj.paper.moment_correction",
+      "file": "paper/moment_correction.py",
       "is_package": false,
       "language": "python",
       "docstring": "A priori conservation of moments (paper section 3.5, eq. 70-77).\n\nFor each line ``k2`` of the DOF-level operator Π21 (slave DOF = node ``j``,\ndirection ``d``) the balance of resultant (eq. 22) and of moments about the\nslave node :math:`P_j` (eq. 72-73) read\n\n.. math:: (Π_{21})_{k_2} A_{k_2}^T = b^T,\\qquad\n          A_{k_2}^T = [\\,\\mathbf 1_{Γ_1}\\;\\; B_{k_2}],\\qquad\n          (B_{k_2})_{(k_1,n_d)} = (P_jP_i \\times n_d^{(k_1)})_{n_d},\n\nwith :math:`b^T = [(\\mathbf 1_{Γ_2})_{k_2}\\;\\; \\mathbf 0]`.  The corrected line\nis the closest one to the original (eq. 76):\n\n.. math:: (Π_{21})^{(c)T}_{k_2} = (Π_{21})^T_{k_2}\n          + A_{k_2}^T (A_{k_2}A_{k_2}^T)^{-1}(b - A_{k_2}(Π_{21})^T_{k_2}).",
       "classes": [],
       "functions": [
-        "constraint_matrix",
         "moment_correction",
         "moment_balance_residual",
-        "affine_constraint_matrix",
         "_rhs",
         "kinematic_correction",
         "reproduction_error"
       ],
       "imports": {
-        "np": "numpy"
+        "np": "numpy",
+        "affine_constraint_matrix": "ncmproj.kernels.affine_constraint_matrix",
+        "constraint_matrix": "ncmproj.kernels.constraint_matrix"
       }
     },
     {
-      "name": "ncmproj.operators",
-      "file": "operators.py",
+      "name": "ncmproj.paper.operators",
+      "file": "paper/operators.py",
       "is_package": false,
       "language": "python",
       "docstring": "Interface projection operators between non-matching surfaces.\n\nAll operators are returned at *node* level (``n_slave x n_master``); use\n:func:`expand` to get the DOF-level operator (``⊗ I_3``).  The naming follows\nthe paper: :math:`u_{Γ_2} = Π_{21} u_{Γ_1}` (Γ1 master, Γ2 slave).",
@@ -614,38 +802,36 @@
       "imports": {
         "np": "numpy",
         "solve": "scipy.linalg.solve",
-        "quad_shape": "ncmproj.interface.quad_shape"
+        "quad_shape": "ncmproj.paper.interface.quad_shape"
       }
     },
     {
-      "name": "ncmproj.patch_correction",
-      "file": "patch_correction.py",
+      "name": "ncmproj.paper.patch_correction",
+      "file": "paper/patch_correction.py",
       "is_package": false,
       "language": "python",
       "docstring": "Two-sided (kinematic + static) correction: a priori patch test.\n\nA constant stress state is reproduced exactly by the tied problem iff\n\n* **rows** (kinematics): every affine (or rigid) field passes through Π21,\n  :math:`(\\Pi_{21})_{k_2} A_{k_2}^T = b_{k_2}^T` (see\n  :mod:`ncmproj.moment_correction`);\n* **columns** (statics): the consistent nodal forces of every constant stress\n  are mapped onto each other by the force operator,\n  :math:`\\Pi_{21}^T F_{\\Gamma_2} = F_{\\Gamma_1}`, with\n  :math:`F_{\\Gamma_s}[\\,3i+d, s] = \\int N_i (\\sigma_s n)_d\\, d\\Gamma`\n  (6 unit stresses).  On a flat interface this is :math:`\\Pi_{21}^T S_2 1 = S_1 1`.\n\nThe corrected operator is the closest one (Frobenius norm) satisfying both\nsets:  :math:`\\Pi = \\Pi_0 + \\Delta`, :math:`\\Delta = C^T y`,\n:math:`C C^T y = d`.  The row block of :math:`CC^T` is block diagonal, so the\nsystem is reduced to a Schur complement on the column multipliers\n(size :math:`6 \\cdot 3 n_1`).  When the two surfaces do not coincide\n(geometric inconsistency) the two sets are slightly incompatible; the\npseudo-inverse then returns the least-squares compromise.",
       "classes": [],
       "functions": [
-        "kinematic_basis",
-        "_row_matrix",
         "projected_slave_nodes",
         "patch_correction",
         "static_residual",
         "constrained_mortar",
-        "equilibrated_linear_states",
         "stress_state_forces",
-        "two_sided_solve",
         "bending_correction",
         "common_state_forces"
       ],
       "imports": {
         "np": "numpy",
-        "affine_constraint_matrix": "ncmproj.moment_correction.affine_constraint_matrix",
-        "constraint_matrix": "ncmproj.moment_correction.constraint_matrix",
+        "equilibrated_linear_states": "ncmproj.kernels.equilibrated_linear_states",
+        "kinematic_basis": "ncmproj.kernels.kinematic_basis",
+        "row_matrix": "ncmproj.kernels.row_matrix",
+        "two_sided_solve": "ncmproj.kernels.two_sided_solve",
         "solve": "scipy.linalg.solve",
-        "expand": "ncmproj.operators.expand",
-        "mortar_mass": "ncmproj.operators.mortar_mass",
-        "quad_shape": "ncmproj.interface.quad_shape",
-        "common_traction_forces": "ncmproj.operators.common_traction_forces"
+        "expand": "ncmproj.paper.operators.expand",
+        "mortar_mass": "ncmproj.paper.operators.mortar_mass",
+        "quad_shape": "ncmproj.paper.interface.quad_shape",
+        "common_traction_forces": "ncmproj.paper.operators.common_traction_forces"
       }
     },
     {
@@ -908,264 +1094,16 @@
         "loc": 21
       }
     },
-    "ncmproj.benchmark.Config": {
-      "id": "ncmproj.benchmark.Config",
-      "name": "Config",
-      "qualname": "Config",
-      "module": "ncmproj.benchmark",
-      "file": "benchmark.py",
-      "lineno": 46,
-      "language": "python",
-      "namespace": null,
-      "end_lineno": 64,
-      "docstring": null,
-      "bases": [],
-      "base_ids": [],
-      "base_args": [],
-      "metaclass_id": null,
-      "metaclass": null,
-      "decorators": [
-        "dataclass"
-      ],
-      "attributes": [
-        {
-          "name": "name",
-          "type": "str",
-          "default": "'1'",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 47,
-          "targets": []
-        },
-        {
-          "name": "half_width_upper",
-          "type": "float",
-          "default": "5.0",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 48,
-          "targets": []
-        },
-        {
-          "name": "half_width_lower",
-          "type": "float",
-          "default": "5.0",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 49,
-          "targets": []
-        },
-        {
-          "name": "h_upper",
-          "type": "float",
-          "default": "10.0",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 50,
-          "targets": []
-        },
-        {
-          "name": "h_lower",
-          "type": "float",
-          "default": "20.0",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 51,
-          "targets": []
-        },
-        {
-          "name": "radius",
-          "type": "float",
-          "default": "25.0",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 52,
-          "targets": []
-        },
-        {
-          "name": "E",
-          "type": "float",
-          "default": "210000.0",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 53,
-          "targets": []
-        },
-        {
-          "name": "nu",
-          "type": "float",
-          "default": "0.3",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 54,
-          "targets": []
-        },
-        {
-          "name": "n_upper",
-          "type": "int",
-          "default": "10",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 55,
-          "targets": []
-        },
-        {
-          "name": "nz_upper",
-          "type": "int",
-          "default": "10",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 56,
-          "targets": []
-        },
-        {
-          "name": "nz_lower",
-          "type": "int",
-          "default": "20",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 57,
-          "targets": []
-        },
-        {
-          "name": "n_ref",
-          "type": "int",
-          "default": "10",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 58,
-          "targets": []
-        },
-        {
-          "name": "n_values",
-          "type": "tuple",
-          "default": "(4, 5, 6, 7, 8, 9)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 59,
-          "targets": []
-        }
-      ],
-      "methods": [
-        {
-          "name": "cap",
-          "kind": "method",
-          "params": [
-            {
-              "name": "x",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "y",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 61,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        }
-      ],
-      "stereotypes": [
-        "dataclass",
-        "frozen"
-      ],
-      "is_abstract": false,
-      "subclasses": [],
-      "patterns": [
-        {
-          "key": "data_class",
-          "role": "Value Object",
-          "match": 7,
-          "confidence": 1.0,
-          "support": false
-        }
-      ],
-      "metrics": {
-        "dit": 0,
-        "noc": 0,
-        "fan_in": 0,
-        "fan_out": 0,
-        "methods": 1,
-        "attributes": 13,
-        "loc": 19
-      }
-    },
     "ncmproj.corrections.Correction": {
       "id": "ncmproj.corrections.Correction",
       "name": "Correction",
       "qualname": "Correction",
       "module": "ncmproj.corrections",
       "file": "corrections.py",
-      "lineno": 106,
+      "lineno": 84,
       "language": "python",
       "namespace": null,
-      "end_lineno": 115,
+      "end_lineno": 93,
       "docstring": "Maps a DOF-level Π (3n_s x 3n_m) to a corrected operator.",
       "bases": [
         "ABC"
@@ -1213,7 +1151,7 @@
           "is_async": false,
           "is_stub": true,
           "is_generator": false,
-          "lineno": 110,
+          "lineno": 88,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1231,7 +1169,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 113,
+          "lineno": 91,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1292,10 +1230,10 @@
       "qualname": "KinematicCorrection",
       "module": "ncmproj.corrections",
       "file": "corrections.py",
-      "lineno": 118,
+      "lineno": 96,
       "language": "python",
       "namespace": null,
-      "end_lineno": 144,
+      "end_lineno": 122,
       "docstring": "Rows only: ``level='rigid'`` (paper a priori moment correction, eq. 77)\nor ``'affine'`` (kinematic patch test; flat interfaces only).",
       "bases": [
         "Correction"
@@ -1318,7 +1256,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 125,
+          "lineno": 103,
           "targets": []
         },
         {
@@ -1331,7 +1269,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 124,
+          "lineno": 102,
           "targets": []
         },
         {
@@ -1344,7 +1282,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 123,
+          "lineno": 101,
           "targets": []
         }
       ],
@@ -1381,7 +1319,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 122,
+          "lineno": 100,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1418,7 +1356,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 127,
+          "lineno": 105,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1473,10 +1411,10 @@
       "qualname": "StaticCorrection",
       "module": "ncmproj.corrections",
       "file": "corrections.py",
-      "lineno": 147,
+      "lineno": 125,
       "language": "python",
       "namespace": null,
-      "end_lineno": 191,
+      "end_lineno": 168,
       "docstring": "Rigid rows (hard) + traction columns ``Π^T F2 = F1`` (least squares in\nthe rows' null spaces).  ``columns='constant'`` (6 stress states) or\n``'bending'`` (21 linear equilibrated states); ``integration='own'``\n(each side on its facets) or ``'common'`` (slave facets, as WRM).\n2D-2D interfaces only.",
       "bases": [
         "Correction"
@@ -1499,7 +1437,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 159,
+          "lineno": 137,
           "targets": []
         },
         {
@@ -1512,7 +1450,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 158,
+          "lineno": 136,
           "targets": []
         },
         {
@@ -1525,7 +1463,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 157,
+          "lineno": 135,
           "targets": []
         },
         {
@@ -1538,7 +1476,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 156,
+          "lineno": 134,
           "targets": []
         },
         {
@@ -1551,7 +1489,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 155,
+          "lineno": 133,
           "targets": []
         }
       ],
@@ -1600,7 +1538,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 154,
+          "lineno": 132,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1637,7 +1575,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 161,
+          "lineno": 139,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1683,7 +1621,7 @@
         "fan_out": 0,
         "methods": 2,
         "attributes": 5,
-        "loc": 45
+        "loc": 44
       }
     },
     "ncmproj.corrections.Pipeline": {
@@ -1692,10 +1630,10 @@
       "qualname": "Pipeline",
       "module": "ncmproj.corrections",
       "file": "corrections.py",
-      "lineno": 194,
+      "lineno": 171,
       "language": "python",
       "namespace": null,
-      "end_lineno": 203,
+      "end_lineno": 180,
       "docstring": "Composite: applies several corrections in sequence.",
       "bases": [
         "Correction"
@@ -1718,7 +1656,7 @@
           "origin": "annotated",
           "ownership": null,
           "readonly": false,
-          "lineno": 198,
+          "lineno": 175,
           "targets": [
             "ncmproj.corrections.Correction"
           ]
@@ -1745,7 +1683,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 197,
+          "lineno": 174,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1782,7 +1720,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 200,
+          "lineno": 177,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -1829,162 +1767,6 @@
         "methods": 2,
         "attributes": 1,
         "loc": 10
-      }
-    },
-    "ncmproj.coupling.Subdomain": {
-      "id": "ncmproj.coupling.Subdomain",
-      "name": "Subdomain",
-      "qualname": "Subdomain",
-      "module": "ncmproj.coupling",
-      "file": "coupling.py",
-      "lineno": 16,
-      "language": "python",
-      "namespace": null,
-      "end_lineno": 29,
-      "docstring": null,
-      "bases": [],
-      "base_ids": [],
-      "base_args": [],
-      "metaclass_id": null,
-      "metaclass": null,
-      "decorators": [],
-      "attributes": [
-        {
-          "name": "fixed",
-          "type": null,
-          "default": "np.asarray(fixed_dofs, int)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 21,
-          "targets": []
-        },
-        {
-          "name": "iface_nodes",
-          "type": null,
-          "default": "np.asarray(iface_nodes, int)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 20,
-          "targets": []
-        },
-        {
-          "name": "f",
-          "type": null,
-          "default": "np.asarray(f, float)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 19,
-          "targets": []
-        },
-        {
-          "name": "K",
-          "type": null,
-          "default": "csr_matrix(K)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 18,
-          "targets": []
-        },
-        {
-          "name": "ndof",
-          "type": null,
-          "default": null,
-          "scope": "instance",
-          "kind": "property",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": true,
-          "lineno": 24,
-          "targets": []
-        },
-        {
-          "name": "iface_dofs",
-          "type": null,
-          "default": null,
-          "scope": "instance",
-          "kind": "property",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": true,
-          "lineno": 28,
-          "targets": []
-        }
-      ],
-      "methods": [
-        {
-          "name": "__init__",
-          "kind": "constructor",
-          "params": [
-            {
-              "name": "K",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "f",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "iface_nodes",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "fixed_dofs",
-              "annotation": null,
-              "default": "()",
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 17,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        }
-      ],
-      "stereotypes": [],
-      "is_abstract": false,
-      "subclasses": [],
-      "patterns": [],
-      "metrics": {
-        "dit": 0,
-        "noc": 0,
-        "fan_in": 0,
-        "fan_out": 0,
-        "methods": 1,
-        "attributes": 6,
-        "loc": 14
       }
     },
     "ncmproj.derivatives.OperatorDerivative": {
@@ -2324,402 +2106,6 @@
         "loc": 139
       }
     },
-    "ncmproj.fem.HexMesh": {
-      "id": "ncmproj.fem.HexMesh",
-      "name": "HexMesh",
-      "qualname": "HexMesh",
-      "module": "ncmproj.fem",
-      "file": "fem.py",
-      "lineno": 28,
-      "language": "python",
-      "namespace": null,
-      "end_lineno": 50,
-      "docstring": "Structured hex8 mesh. Node id = i + (nx+1)*(j + (ny+1)*k).",
-      "bases": [],
-      "base_ids": [],
-      "base_args": [],
-      "metaclass_id": null,
-      "metaclass": null,
-      "decorators": [],
-      "attributes": [
-        {
-          "name": "shape",
-          "type": null,
-          "default": null,
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "injected",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 34,
-          "targets": []
-        },
-        {
-          "name": "elems",
-          "type": null,
-          "default": "np.asarray(elems, int)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 33,
-          "targets": []
-        },
-        {
-          "name": "nodes",
-          "type": null,
-          "default": "np.asarray(nodes, float)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 32,
-          "targets": []
-        },
-        {
-          "name": "ndof",
-          "type": null,
-          "default": null,
-          "scope": "instance",
-          "kind": "property",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": true,
-          "lineno": 37,
-          "targets": []
-        }
-      ],
-      "methods": [
-        {
-          "name": "__init__",
-          "kind": "constructor",
-          "params": [
-            {
-              "name": "nodes",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "elems",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "shape",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 31,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "face",
-          "kind": "method",
-          "params": [
-            {
-              "name": "which",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 40,
-          "docstring": "Quad connectivity (global node ids) of a boundary face:",
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "face_nodes",
-          "kind": "method",
-          "params": [
-            {
-              "name": "which",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 49,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        }
-      ],
-      "stereotypes": [],
-      "is_abstract": false,
-      "subclasses": [],
-      "patterns": [],
-      "metrics": {
-        "dit": 0,
-        "noc": 0,
-        "fan_in": 0,
-        "fan_out": 0,
-        "methods": 3,
-        "attributes": 4,
-        "loc": 23
-      }
-    },
-    "ncmproj.interface.Surface": {
-      "id": "ncmproj.interface.Surface",
-      "name": "Surface",
-      "qualname": "Surface",
-      "module": "ncmproj.interface",
-      "file": "interface.py",
-      "lineno": 21,
-      "language": "python",
-      "namespace": null,
-      "end_lineno": 100,
-      "docstring": "Interface surface Γ_s.\n\nParameters\n----------\ncoords : (n_nodes_global, 3) node coordinates of the subdomain.\nquads : (nq, 4) quad connectivity in global node ids.",
-      "bases": [],
-      "base_ids": [],
-      "base_args": [],
-      "metaclass_id": null,
-      "metaclass": null,
-      "decorators": [],
-      "attributes": [
-        {
-          "name": "_tree",
-          "type": null,
-          "default": "cKDTree(self.x[self.quads].mean(axis=1))",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "protected",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 35,
-          "targets": []
-        },
-        {
-          "name": "x",
-          "type": null,
-          "default": "np.asarray(coords, float)[self.global_nodes]",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 34,
-          "targets": []
-        },
-        {
-          "name": "quads",
-          "type": null,
-          "default": "inv.reshape(quads.shape)",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 33,
-          "targets": []
-        },
-        {
-          "name": "global_nodes",
-          "type": null,
-          "default": null,
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 32,
-          "targets": []
-        },
-        {
-          "name": "n",
-          "type": null,
-          "default": null,
-          "scope": "instance",
-          "kind": "property",
-          "visibility": "public",
-          "origin": "unknown",
-          "ownership": null,
-          "readonly": true,
-          "lineno": 38,
-          "targets": []
-        }
-      ],
-      "methods": [
-        {
-          "name": "__init__",
-          "kind": "constructor",
-          "params": [
-            {
-              "name": "coords",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "quads",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 30,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "element_size",
-          "kind": "method",
-          "params": [],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 41,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "mass",
-          "kind": "method",
-          "params": [],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 45,
-          "docstring": "Consistent scalar interface mass matrix M (eq. 38).",
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "project",
-          "kind": "method",
-          "params": [
-            {
-              "name": "points",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            },
-            {
-              "name": "n_candidates",
-              "annotation": null,
-              "default": "9",
-              "kind": "positional"
-            },
-            {
-              "name": "iters",
-              "annotation": null,
-              "default": "12",
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 58,
-          "docstring": "Closest point on the surface for each point (eq. 32).",
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "traction_forces",
-          "kind": "method",
-          "params": [],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 83,
-          "docstring": "Consistent nodal forces of the 6 unit constant stress states",
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        }
-      ],
-      "stereotypes": [],
-      "is_abstract": false,
-      "subclasses": [],
-      "patterns": [],
-      "metrics": {
-        "dit": 0,
-        "noc": 0,
-        "fan_in": 0,
-        "fan_out": 0,
-        "methods": 5,
-        "attributes": 5,
-        "loc": 80
-      }
-    },
     "ncmproj.interface_operator.MPCEquation": {
       "id": "ncmproj.interface_operator.MPCEquation",
       "name": "MPCEquation",
@@ -2790,7 +2176,7 @@
         {
           "key": "data_class",
           "role": "Data Class",
-          "match": 8,
+          "match": 7,
           "confidence": 1.0,
           "support": false
         }
@@ -2814,7 +2200,7 @@
       "lineno": 27,
       "language": "python",
       "namespace": null,
-      "end_lineno": 151,
+      "end_lineno": 150,
       "docstring": "Interface operator ``u_slave = Π u_master`` (DOF level, 3 translational\nDOFs per node, node-major ordering) built by a strategy and optional\ncorrection.  Forces travel back as ``f_master = Πᵀ f_slave`` (eq. 21).\n\nAttributes\n----------\nslave, master : :class:`~ncmproj.mesh.InterfaceMesh`\nmatrix : scipy CSR (3 n_s x 3 n_m)\nstrategy, correction : the objects used (kept to rebuild / differentiate)\ntimings : dict of build times (s)",
       "bases": [],
       "base_ids": [],
@@ -3149,7 +2535,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 118,
+          "lineno": 117,
           "docstring": "MPC equations, one per slave DOF with a non-empty row.",
           "dynamic_instantiation": false,
           "call_targets": {
@@ -3176,7 +2562,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 133,
+          "lineno": 132,
           "docstring": "Per slave node: [(master_id, weight)] (node-level weights, for RBE3).",
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3201,7 +2587,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 144,
+          "lineno": 143,
           "docstring": ":class:`~ncmproj.derivatives.OperatorDerivative` (∂Π/∂x, matrix free).",
           "dynamic_instantiation": false,
           "call_targets": {
@@ -3221,7 +2607,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 149,
+          "lineno": 148,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3260,19 +2646,178 @@
         "fan_out": 5,
         "methods": 10,
         "attributes": 9,
-        "loc": 125
+        "loc": 124
       }
     },
-    "ncmproj.io.nastran._Cord": {
-      "id": "ncmproj.io.nastran._Cord",
-      "name": "_Cord",
-      "qualname": "_Cord",
-      "module": "ncmproj.io.nastran",
-      "file": "io/nastran.py",
-      "lineno": 171,
+    "ncmproj.io.convert.ConversionResult": {
+      "id": "ncmproj.io.convert.ConversionResult",
+      "name": "ConversionResult",
+      "qualname": "ConversionResult",
+      "module": "ncmproj.io.convert",
+      "file": "io/convert.py",
+      "lineno": 16,
       "language": "python",
       "namespace": null,
-      "end_lineno": 195,
+      "end_lineno": 43,
+      "docstring": "Result of :func:`replace_bconect` / :func:`replace_tie`.\n\nA ``{contact_id: InterfaceOperator}`` dictionary (the converted contacts)\nwith the conversion report:\n\n* ``sid``: the MPC set written;\n* ``skipped``: ``{contact_id: reason}`` of the contacts left unchanged;\n* ``dofs``: ``{contact_id: [components]}`` of the tied translational DOFs;\n* ``warnings``: the messages of the conversion (also issued as\n  :class:`UserWarning`).",
+      "bases": [
+        "dict"
+      ],
+      "base_ids": [
+        null
+      ],
+      "base_args": [],
+      "metaclass_id": null,
+      "metaclass": null,
+      "decorators": [],
+      "attributes": [
+        {
+          "name": "warnings",
+          "type": "list[str]",
+          "default": "[]",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 34,
+          "targets": []
+        },
+        {
+          "name": "dofs",
+          "type": "dict",
+          "default": "{}",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 33,
+          "targets": []
+        },
+        {
+          "name": "skipped",
+          "type": "dict",
+          "default": "{}",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 32,
+          "targets": []
+        },
+        {
+          "name": "sid",
+          "type": null,
+          "default": null,
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "injected",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 31,
+          "targets": []
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "kind": "constructor",
+          "params": [
+            {
+              "name": "sid",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 29,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "warn",
+          "kind": "method",
+          "params": [
+            {
+              "name": "message",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 36,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "__repr__",
+          "kind": "method",
+          "params": [],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 41,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        }
+      ],
+      "stereotypes": [],
+      "is_abstract": false,
+      "subclasses": [],
+      "patterns": [],
+      "metrics": {
+        "dit": 0,
+        "noc": 0,
+        "fan_in": 0,
+        "fan_out": 0,
+        "methods": 3,
+        "attributes": 4,
+        "loc": 28
+      }
+    },
+    "ncmproj.io.coords.CoordinateSystem": {
+      "id": "ncmproj.io.coords.CoordinateSystem",
+      "name": "CoordinateSystem",
+      "qualname": "CoordinateSystem",
+      "module": "ncmproj.io.coords",
+      "file": "io/coords.py",
+      "lineno": 8,
+      "language": "python",
+      "namespace": null,
+      "end_lineno": 32,
       "docstring": null,
       "bases": [],
       "base_ids": [],
@@ -3291,7 +2836,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 174,
+          "lineno": 11,
           "targets": []
         },
         {
@@ -3304,7 +2849,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 173,
+          "lineno": 10,
           "targets": []
         },
         {
@@ -3317,7 +2862,7 @@
           "origin": "injected",
           "ownership": null,
           "readonly": false,
-          "lineno": 173,
+          "lineno": 10,
           "targets": []
         },
         {
@@ -3330,7 +2875,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 173,
+          "lineno": 10,
           "targets": []
         },
         {
@@ -3343,7 +2888,7 @@
           "origin": "unknown",
           "ownership": null,
           "readonly": false,
-          "lineno": 185,
+          "lineno": 22,
           "targets": []
         },
         {
@@ -3356,7 +2901,7 @@
           "origin": "unknown",
           "ownership": null,
           "readonly": false,
-          "lineno": 185,
+          "lineno": 22,
           "targets": []
         }
       ],
@@ -3405,7 +2950,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 172,
+          "lineno": 9,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3430,7 +2975,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 176,
+          "lineno": 13,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3455,7 +3000,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 188,
+          "lineno": 25,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3468,26 +3013,30 @@
       "metrics": {
         "dit": 0,
         "noc": 0,
-        "fan_in": 0,
+        "fan_in": 1,
         "fan_out": 0,
         "methods": 3,
         "attributes": 6,
         "loc": 25
       }
     },
-    "ncmproj.io.nastran.BulkModel": {
-      "id": "ncmproj.io.nastran.BulkModel",
+    "ncmproj.io.model.BulkModel": {
+      "id": "ncmproj.io.model.BulkModel",
       "name": "BulkModel",
       "qualname": "BulkModel",
-      "module": "ncmproj.io.nastran",
-      "file": "io/nastran.py",
-      "lineno": 214,
+      "module": "ncmproj.io.model",
+      "file": "io/model.py",
+      "lineno": 36,
       "language": "python",
       "namespace": null,
-      "end_lineno": 555,
+      "end_lineno": 256,
       "docstring": "In-memory bulk data with interface extraction helpers.",
-      "bases": [],
-      "base_ids": [],
+      "bases": [
+        "OptiStructSets"
+      ],
+      "base_ids": [
+        "ncmproj.io.optistruct.OptiStructSets"
+      ],
       "base_args": [],
       "metaclass_id": null,
       "metaclass": null,
@@ -3503,7 +3052,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 227,
+          "lineno": 49,
           "targets": []
         },
         {
@@ -3516,7 +3065,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 226,
+          "lineno": 48,
           "targets": []
         },
         {
@@ -3529,7 +3078,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 225,
+          "lineno": 47,
           "targets": []
         },
         {
@@ -3542,7 +3091,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 225,
+          "lineno": 47,
           "targets": []
         },
         {
@@ -3555,7 +3104,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 225,
+          "lineno": 47,
           "targets": []
         },
         {
@@ -3568,7 +3117,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 224,
+          "lineno": 46,
           "targets": []
         },
         {
@@ -3581,7 +3130,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 223,
+          "lineno": 45,
           "targets": []
         },
         {
@@ -3594,7 +3143,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 223,
+          "lineno": 45,
           "targets": []
         },
         {
@@ -3607,7 +3156,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 223,
+          "lineno": 45,
           "targets": []
         },
         {
@@ -3620,7 +3169,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 223,
+          "lineno": 45,
           "targets": []
         },
         {
@@ -3633,7 +3182,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 222,
+          "lineno": 44,
           "targets": []
         },
         {
@@ -3646,7 +3195,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 222,
+          "lineno": 44,
           "targets": []
         },
         {
@@ -3659,7 +3208,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 222,
+          "lineno": 44,
           "targets": []
         },
         {
@@ -3672,7 +3221,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 222,
+          "lineno": 44,
           "targets": []
         },
         {
@@ -3685,7 +3234,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 222,
+          "lineno": 44,
           "targets": []
         },
         {
@@ -3698,7 +3247,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 221,
+          "lineno": 43,
           "targets": []
         },
         {
@@ -3711,7 +3260,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 220,
+          "lineno": 42,
           "targets": []
         },
         {
@@ -3724,7 +3273,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 219,
+          "lineno": 41,
           "targets": []
         },
         {
@@ -3737,20 +3286,7 @@
           "origin": "literal",
           "ownership": null,
           "readonly": false,
-          "lineno": 218,
-          "targets": []
-        },
-        {
-          "name": "_BOOLEAN",
-          "type": "tuple",
-          "default": "('OR', 'AND', 'NOT', 'MINUS')",
-          "scope": "class",
-          "kind": "field",
-          "visibility": "protected",
-          "origin": "literal",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 377,
+          "lineno": 40,
           "targets": []
         }
       ],
@@ -3768,7 +3304,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 217,
+          "lineno": 39,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3795,10 +3331,12 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 231,
+          "lineno": 52,
           "docstring": null,
           "dynamic_instantiation": false,
-          "call_targets": {}
+          "call_targets": {
+            "CoordinateSystem": "ncmproj.io.coords.CoordinateSystem"
+          }
         },
         {
           "name": "_read_lines",
@@ -3828,11 +3366,11 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 347,
+          "lineno": 168,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {
-            "BulkModel._read_lines": "ncmproj.io.nastran.BulkModel"
+            "BulkModel._read_lines": "ncmproj.io.model.BulkModel"
           }
         },
         {
@@ -3873,11 +3411,228 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 360,
+          "lineno": 180,
           "docstring": "Element IDs from explicit IDs, property IDs, an element SET or a BCBODY.",
           "dynamic_instantiation": false,
           "call_targets": {}
         },
+        {
+          "name": "surface",
+          "kind": "method",
+          "params": [
+            {
+              "name": "name",
+              "annotation": null,
+              "default": "''",
+              "kind": "positional"
+            },
+            {
+              "name": "sel",
+              "annotation": null,
+              "default": null,
+              "kind": "kwarg"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 197,
+          "docstring": "2D interface: shell mid-surfaces + free faces of solids in the selection.",
+          "dynamic_instantiation": false,
+          "call_targets": {
+            "InterfaceMesh.from_global": "ncmproj.mesh.InterfaceMesh"
+          }
+        },
+        {
+          "name": "edges",
+          "kind": "method",
+          "params": [
+            {
+              "name": "name",
+              "annotation": null,
+              "default": "''",
+              "kind": "positional"
+            },
+            {
+              "name": "free_shell_edges",
+              "annotation": null,
+              "default": "True",
+              "kind": "positional"
+            },
+            {
+              "name": "sel",
+              "annotation": null,
+              "default": null,
+              "kind": "kwarg"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 216,
+          "docstring": "1D interface: beam / rod lines and (optionally) free edges of shells.",
+          "dynamic_instantiation": false,
+          "call_targets": {
+            "InterfaceMesh.from_global": "ncmproj.mesh.InterfaceMesh"
+          }
+        },
+        {
+          "name": "nodes",
+          "kind": "method",
+          "params": [
+            {
+              "name": "ids",
+              "annotation": null,
+              "default": "None",
+              "kind": "positional"
+            },
+            {
+              "name": "set_id",
+              "annotation": null,
+              "default": "None",
+              "kind": "positional"
+            },
+            {
+              "name": "name",
+              "annotation": null,
+              "default": "''",
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 232,
+          "docstring": "0D interface from grid IDs or a grid SET.",
+          "dynamic_instantiation": false,
+          "call_targets": {
+            "InterfaceMesh.points": "ncmproj.mesh.InterfaceMesh"
+          }
+        },
+        {
+          "name": "volume",
+          "kind": "method",
+          "params": [
+            {
+              "name": "name",
+              "annotation": null,
+              "default": "''",
+              "kind": "positional"
+            },
+            {
+              "name": "sel",
+              "annotation": null,
+              "default": null,
+              "kind": "kwarg"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 237,
+          "docstring": "3D master (solid elements) for 0D/1D -> 3D connections. CPENTA and",
+          "dynamic_instantiation": false,
+          "call_targets": {
+            "InterfaceMesh.from_global": "ncmproj.mesh.InterfaceMesh"
+          }
+        },
+        {
+          "name": "next_id",
+          "kind": "method",
+          "params": [
+            {
+              "name": "kind",
+              "annotation": null,
+              "default": "'set'",
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 254,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        }
+      ],
+      "stereotypes": [],
+      "is_abstract": false,
+      "subclasses": [],
+      "patterns": [],
+      "metrics": {
+        "dit": 1,
+        "noc": 0,
+        "fan_in": 0,
+        "fan_out": 2,
+        "methods": 9,
+        "attributes": 19,
+        "loc": 221
+      }
+    },
+    "ncmproj.io.optistruct.OptiStructSets": {
+      "id": "ncmproj.io.optistruct.OptiStructSets",
+      "name": "OptiStructSets",
+      "qualname": "OptiStructSets",
+      "module": "ncmproj.io.optistruct",
+      "file": "io/optistruct.py",
+      "lineno": 13,
+      "language": "python",
+      "namespace": null,
+      "end_lineno": 133,
+      "docstring": "OptiStruct SET / SURF resolution for :class:`~ncmproj.io.model.BulkModel`.",
+      "bases": [],
+      "base_ids": [],
+      "base_args": [],
+      "metaclass_id": null,
+      "metaclass": null,
+      "decorators": [],
+      "attributes": [
+        {
+          "name": "_BOOLEAN",
+          "type": "tuple",
+          "default": "('OR', 'AND', 'NOT', 'MINUS')",
+          "scope": "class",
+          "kind": "field",
+          "visibility": "protected",
+          "origin": "literal",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 16,
+          "targets": []
+        }
+      ],
+      "methods": [
         {
           "name": "_element_ids",
           "kind": "method",
@@ -3910,7 +3665,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 379,
+          "lineno": 18,
           "docstring": "Element IDs of an ELEM set definition (LIST, PROP, ELTYPE, BBOX, booleans).",
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3959,7 +3714,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 383,
+          "lineno": 22,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -3977,7 +3732,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 430,
+          "lineno": 69,
           "docstring": null,
           "dynamic_instantiation": false,
           "call_targets": {}
@@ -4008,7 +3763,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 438,
+          "lineno": 77,
           "docstring": "Faces of a SURF ELFACE (Altair reference, SURF comment 1):",
           "dynamic_instantiation": false,
           "call_targets": {
@@ -4041,7 +3796,7 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 469,
+          "lineno": 108,
           "docstring": "SURF FACE: facets given by 3 or 4 grids (GA GB GC [GD]).",
           "dynamic_instantiation": false,
           "call_targets": {
@@ -4074,352 +3829,26 @@
           "is_async": false,
           "is_stub": false,
           "is_generator": false,
-          "lineno": 475,
+          "lineno": 114,
           "docstring": "Interface mesh of a TIE side.",
           "dynamic_instantiation": false,
           "call_targets": {}
-        },
-        {
-          "name": "surface",
-          "kind": "method",
-          "params": [
-            {
-              "name": "name",
-              "annotation": null,
-              "default": "''",
-              "kind": "positional"
-            },
-            {
-              "name": "sel",
-              "annotation": null,
-              "default": null,
-              "kind": "kwarg"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 496,
-          "docstring": "2D interface: shell mid-surfaces + free faces of solids in the selection.",
-          "dynamic_instantiation": false,
-          "call_targets": {
-            "InterfaceMesh.from_global": "ncmproj.mesh.InterfaceMesh"
-          }
-        },
-        {
-          "name": "edges",
-          "kind": "method",
-          "params": [
-            {
-              "name": "name",
-              "annotation": null,
-              "default": "''",
-              "kind": "positional"
-            },
-            {
-              "name": "free_shell_edges",
-              "annotation": null,
-              "default": "True",
-              "kind": "positional"
-            },
-            {
-              "name": "sel",
-              "annotation": null,
-              "default": null,
-              "kind": "kwarg"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 515,
-          "docstring": "1D interface: beam / rod lines and (optionally) free edges of shells.",
-          "dynamic_instantiation": false,
-          "call_targets": {
-            "InterfaceMesh.from_global": "ncmproj.mesh.InterfaceMesh"
-          }
-        },
-        {
-          "name": "nodes",
-          "kind": "method",
-          "params": [
-            {
-              "name": "ids",
-              "annotation": null,
-              "default": "None",
-              "kind": "positional"
-            },
-            {
-              "name": "set_id",
-              "annotation": null,
-              "default": "None",
-              "kind": "positional"
-            },
-            {
-              "name": "name",
-              "annotation": null,
-              "default": "''",
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 531,
-          "docstring": "0D interface from grid IDs or a grid SET.",
-          "dynamic_instantiation": false,
-          "call_targets": {
-            "InterfaceMesh.points": "ncmproj.mesh.InterfaceMesh"
-          }
-        },
-        {
-          "name": "volume",
-          "kind": "method",
-          "params": [
-            {
-              "name": "name",
-              "annotation": null,
-              "default": "''",
-              "kind": "positional"
-            },
-            {
-              "name": "sel",
-              "annotation": null,
-              "default": null,
-              "kind": "kwarg"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 536,
-          "docstring": "3D master (solid elements) for 0D/1D -> 3D connections. CPENTA and",
-          "dynamic_instantiation": false,
-          "call_targets": {
-            "InterfaceMesh.from_global": "ncmproj.mesh.InterfaceMesh"
-          }
-        },
-        {
-          "name": "next_id",
-          "kind": "method",
-          "params": [
-            {
-              "name": "kind",
-              "annotation": null,
-              "default": "'set'",
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 553,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
         }
       ],
       "stereotypes": [],
       "is_abstract": false,
-      "subclasses": [],
+      "subclasses": [
+        "ncmproj.io.model.BulkModel"
+      ],
       "patterns": [],
       "metrics": {
         "dit": 0,
-        "noc": 0,
+        "noc": 1,
         "fan_in": 0,
         "fan_out": 1,
-        "methods": 15,
-        "attributes": 20,
-        "loc": 342
-      }
-    },
-    "ncmproj.io.nastran.ConversionResult": {
-      "id": "ncmproj.io.nastran.ConversionResult",
-      "name": "ConversionResult",
-      "qualname": "ConversionResult",
-      "module": "ncmproj.io.nastran",
-      "file": "io/nastran.py",
-      "lineno": 635,
-      "language": "python",
-      "namespace": null,
-      "end_lineno": 662,
-      "docstring": "Result of :func:`replace_bconect` / :func:`replace_tie`.\n\nA ``{contact_id: InterfaceOperator}`` dictionary (the converted contacts)\nwith the conversion report:\n\n* ``sid``: the MPC set written;\n* ``skipped``: ``{contact_id: reason}`` of the contacts left unchanged;\n* ``dofs``: ``{contact_id: [components]}`` of the tied translational DOFs;\n* ``warnings``: the messages of the conversion (also issued as\n  :class:`UserWarning`).",
-      "bases": [
-        "dict"
-      ],
-      "base_ids": [
-        null
-      ],
-      "base_args": [],
-      "metaclass_id": null,
-      "metaclass": null,
-      "decorators": [],
-      "attributes": [
-        {
-          "name": "warnings",
-          "type": "list[str]",
-          "default": "[]",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 653,
-          "targets": []
-        },
-        {
-          "name": "dofs",
-          "type": "dict",
-          "default": "{}",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 652,
-          "targets": []
-        },
-        {
-          "name": "skipped",
-          "type": "dict",
-          "default": "{}",
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "annotated",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 651,
-          "targets": []
-        },
-        {
-          "name": "sid",
-          "type": null,
-          "default": null,
-          "scope": "instance",
-          "kind": "field",
-          "visibility": "public",
-          "origin": "injected",
-          "ownership": null,
-          "readonly": false,
-          "lineno": 650,
-          "targets": []
-        }
-      ],
-      "methods": [
-        {
-          "name": "__init__",
-          "kind": "constructor",
-          "params": [
-            {
-              "name": "sid",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 648,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "warn",
-          "kind": "method",
-          "params": [
-            {
-              "name": "message",
-              "annotation": null,
-              "default": null,
-              "kind": "positional"
-            }
-          ],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 655,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        },
-        {
-          "name": "__repr__",
-          "kind": "method",
-          "params": [],
-          "returns": null,
-          "decorators": [],
-          "visibility": "public",
-          "is_abstract": false,
-          "is_static": false,
-          "is_classmethod": false,
-          "is_async": false,
-          "is_stub": false,
-          "is_generator": false,
-          "lineno": 660,
-          "docstring": null,
-          "dynamic_instantiation": false,
-          "call_targets": {}
-        }
-      ],
-      "stereotypes": [],
-      "is_abstract": false,
-      "subclasses": [],
-      "patterns": [],
-      "metrics": {
-        "dit": 0,
-        "noc": 0,
-        "fan_in": 0,
-        "fan_out": 0,
-        "methods": 3,
-        "attributes": 4,
-        "loc": 28
+        "methods": 6,
+        "attributes": 1,
+        "loc": 121
       }
     },
     "ncmproj.mesh.ElementType": {
@@ -5739,7 +5168,7 @@
         {
           "key": "data_class",
           "role": "Data Class",
-          "match": 9,
+          "match": 8,
           "confidence": 1.0,
           "support": false
         }
@@ -5876,7 +5305,7 @@
         {
           "key": "data_class",
           "role": "Data Class",
-          "match": 10,
+          "match": 9,
           "confidence": 1.0,
           "support": false
         }
@@ -6352,11 +5781,811 @@
       "metrics": {
         "dit": 0,
         "noc": 0,
-        "fan_in": 2,
+        "fan_in": 3,
         "fan_out": 2,
         "methods": 11,
         "attributes": 8,
         "loc": 184
+      }
+    },
+    "ncmproj.paper.benchmark.Config": {
+      "id": "ncmproj.paper.benchmark.Config",
+      "name": "Config",
+      "qualname": "Config",
+      "module": "ncmproj.paper.benchmark",
+      "file": "paper/benchmark.py",
+      "lineno": 46,
+      "language": "python",
+      "namespace": null,
+      "end_lineno": 64,
+      "docstring": null,
+      "bases": [],
+      "base_ids": [],
+      "base_args": [],
+      "metaclass_id": null,
+      "metaclass": null,
+      "decorators": [
+        "dataclass"
+      ],
+      "attributes": [
+        {
+          "name": "name",
+          "type": "str",
+          "default": "'1'",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 47,
+          "targets": []
+        },
+        {
+          "name": "half_width_upper",
+          "type": "float",
+          "default": "5.0",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 48,
+          "targets": []
+        },
+        {
+          "name": "half_width_lower",
+          "type": "float",
+          "default": "5.0",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 49,
+          "targets": []
+        },
+        {
+          "name": "h_upper",
+          "type": "float",
+          "default": "10.0",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 50,
+          "targets": []
+        },
+        {
+          "name": "h_lower",
+          "type": "float",
+          "default": "20.0",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 51,
+          "targets": []
+        },
+        {
+          "name": "radius",
+          "type": "float",
+          "default": "25.0",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 52,
+          "targets": []
+        },
+        {
+          "name": "E",
+          "type": "float",
+          "default": "210000.0",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 53,
+          "targets": []
+        },
+        {
+          "name": "nu",
+          "type": "float",
+          "default": "0.3",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 54,
+          "targets": []
+        },
+        {
+          "name": "n_upper",
+          "type": "int",
+          "default": "10",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 55,
+          "targets": []
+        },
+        {
+          "name": "nz_upper",
+          "type": "int",
+          "default": "10",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 56,
+          "targets": []
+        },
+        {
+          "name": "nz_lower",
+          "type": "int",
+          "default": "20",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 57,
+          "targets": []
+        },
+        {
+          "name": "n_ref",
+          "type": "int",
+          "default": "10",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 58,
+          "targets": []
+        },
+        {
+          "name": "n_values",
+          "type": "tuple",
+          "default": "(4, 5, 6, 7, 8, 9)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "annotated",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 59,
+          "targets": []
+        }
+      ],
+      "methods": [
+        {
+          "name": "cap",
+          "kind": "method",
+          "params": [
+            {
+              "name": "x",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "y",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 61,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        }
+      ],
+      "stereotypes": [
+        "dataclass",
+        "frozen"
+      ],
+      "is_abstract": false,
+      "subclasses": [],
+      "patterns": [
+        {
+          "key": "data_class",
+          "role": "Value Object",
+          "match": 10,
+          "confidence": 1.0,
+          "support": false
+        }
+      ],
+      "metrics": {
+        "dit": 0,
+        "noc": 0,
+        "fan_in": 0,
+        "fan_out": 0,
+        "methods": 1,
+        "attributes": 13,
+        "loc": 19
+      }
+    },
+    "ncmproj.paper.coupling.Subdomain": {
+      "id": "ncmproj.paper.coupling.Subdomain",
+      "name": "Subdomain",
+      "qualname": "Subdomain",
+      "module": "ncmproj.paper.coupling",
+      "file": "paper/coupling.py",
+      "lineno": 16,
+      "language": "python",
+      "namespace": null,
+      "end_lineno": 29,
+      "docstring": null,
+      "bases": [],
+      "base_ids": [],
+      "base_args": [],
+      "metaclass_id": null,
+      "metaclass": null,
+      "decorators": [],
+      "attributes": [
+        {
+          "name": "fixed",
+          "type": null,
+          "default": "np.asarray(fixed_dofs, int)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 21,
+          "targets": []
+        },
+        {
+          "name": "iface_nodes",
+          "type": null,
+          "default": "np.asarray(iface_nodes, int)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 20,
+          "targets": []
+        },
+        {
+          "name": "f",
+          "type": null,
+          "default": "np.asarray(f, float)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 19,
+          "targets": []
+        },
+        {
+          "name": "K",
+          "type": null,
+          "default": "csr_matrix(K)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 18,
+          "targets": []
+        },
+        {
+          "name": "ndof",
+          "type": null,
+          "default": null,
+          "scope": "instance",
+          "kind": "property",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": true,
+          "lineno": 24,
+          "targets": []
+        },
+        {
+          "name": "iface_dofs",
+          "type": null,
+          "default": null,
+          "scope": "instance",
+          "kind": "property",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": true,
+          "lineno": 28,
+          "targets": []
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "kind": "constructor",
+          "params": [
+            {
+              "name": "K",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "f",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "iface_nodes",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "fixed_dofs",
+              "annotation": null,
+              "default": "()",
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 17,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        }
+      ],
+      "stereotypes": [],
+      "is_abstract": false,
+      "subclasses": [],
+      "patterns": [],
+      "metrics": {
+        "dit": 0,
+        "noc": 0,
+        "fan_in": 0,
+        "fan_out": 0,
+        "methods": 1,
+        "attributes": 6,
+        "loc": 14
+      }
+    },
+    "ncmproj.paper.fem.HexMesh": {
+      "id": "ncmproj.paper.fem.HexMesh",
+      "name": "HexMesh",
+      "qualname": "HexMesh",
+      "module": "ncmproj.paper.fem",
+      "file": "paper/fem.py",
+      "lineno": 28,
+      "language": "python",
+      "namespace": null,
+      "end_lineno": 50,
+      "docstring": "Structured hex8 mesh. Node id = i + (nx+1)*(j + (ny+1)*k).",
+      "bases": [],
+      "base_ids": [],
+      "base_args": [],
+      "metaclass_id": null,
+      "metaclass": null,
+      "decorators": [],
+      "attributes": [
+        {
+          "name": "shape",
+          "type": null,
+          "default": null,
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "injected",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 34,
+          "targets": []
+        },
+        {
+          "name": "elems",
+          "type": null,
+          "default": "np.asarray(elems, int)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 33,
+          "targets": []
+        },
+        {
+          "name": "nodes",
+          "type": null,
+          "default": "np.asarray(nodes, float)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 32,
+          "targets": []
+        },
+        {
+          "name": "ndof",
+          "type": null,
+          "default": null,
+          "scope": "instance",
+          "kind": "property",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": true,
+          "lineno": 37,
+          "targets": []
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "kind": "constructor",
+          "params": [
+            {
+              "name": "nodes",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "elems",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "shape",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 31,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "face",
+          "kind": "method",
+          "params": [
+            {
+              "name": "which",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 40,
+          "docstring": "Quad connectivity (global node ids) of a boundary face:",
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "face_nodes",
+          "kind": "method",
+          "params": [
+            {
+              "name": "which",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 49,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        }
+      ],
+      "stereotypes": [],
+      "is_abstract": false,
+      "subclasses": [],
+      "patterns": [],
+      "metrics": {
+        "dit": 0,
+        "noc": 0,
+        "fan_in": 0,
+        "fan_out": 0,
+        "methods": 3,
+        "attributes": 4,
+        "loc": 23
+      }
+    },
+    "ncmproj.paper.interface.Surface": {
+      "id": "ncmproj.paper.interface.Surface",
+      "name": "Surface",
+      "qualname": "Surface",
+      "module": "ncmproj.paper.interface",
+      "file": "paper/interface.py",
+      "lineno": 21,
+      "language": "python",
+      "namespace": null,
+      "end_lineno": 100,
+      "docstring": "Interface surface Γ_s.\n\nParameters\n----------\ncoords : (n_nodes_global, 3) node coordinates of the subdomain.\nquads : (nq, 4) quad connectivity in global node ids.",
+      "bases": [],
+      "base_ids": [],
+      "base_args": [],
+      "metaclass_id": null,
+      "metaclass": null,
+      "decorators": [],
+      "attributes": [
+        {
+          "name": "_tree",
+          "type": null,
+          "default": "cKDTree(self.x[self.quads].mean(axis=1))",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "protected",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 35,
+          "targets": []
+        },
+        {
+          "name": "x",
+          "type": null,
+          "default": "np.asarray(coords, float)[self.global_nodes]",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 34,
+          "targets": []
+        },
+        {
+          "name": "quads",
+          "type": null,
+          "default": "inv.reshape(quads.shape)",
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 33,
+          "targets": []
+        },
+        {
+          "name": "global_nodes",
+          "type": null,
+          "default": null,
+          "scope": "instance",
+          "kind": "field",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": false,
+          "lineno": 32,
+          "targets": []
+        },
+        {
+          "name": "n",
+          "type": null,
+          "default": null,
+          "scope": "instance",
+          "kind": "property",
+          "visibility": "public",
+          "origin": "unknown",
+          "ownership": null,
+          "readonly": true,
+          "lineno": 38,
+          "targets": []
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "kind": "constructor",
+          "params": [
+            {
+              "name": "coords",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "quads",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 30,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "element_size",
+          "kind": "method",
+          "params": [],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 41,
+          "docstring": null,
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "mass",
+          "kind": "method",
+          "params": [],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 45,
+          "docstring": "Consistent scalar interface mass matrix M (eq. 38).",
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "project",
+          "kind": "method",
+          "params": [
+            {
+              "name": "points",
+              "annotation": null,
+              "default": null,
+              "kind": "positional"
+            },
+            {
+              "name": "n_candidates",
+              "annotation": null,
+              "default": "9",
+              "kind": "positional"
+            },
+            {
+              "name": "iters",
+              "annotation": null,
+              "default": "12",
+              "kind": "positional"
+            }
+          ],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 58,
+          "docstring": "Closest point on the surface for each point (eq. 32).",
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        },
+        {
+          "name": "traction_forces",
+          "kind": "method",
+          "params": [],
+          "returns": null,
+          "decorators": [],
+          "visibility": "public",
+          "is_abstract": false,
+          "is_static": false,
+          "is_classmethod": false,
+          "is_async": false,
+          "is_stub": false,
+          "is_generator": false,
+          "lineno": 83,
+          "docstring": "Consistent nodal forces of the 6 unit constant stress states",
+          "dynamic_instantiation": false,
+          "call_targets": {}
+        }
+      ],
+      "stereotypes": [],
+      "is_abstract": false,
+      "subclasses": [],
+      "patterns": [],
+      "metrics": {
+        "dit": 0,
+        "noc": 0,
+        "fan_in": 0,
+        "fan_out": 0,
+        "methods": 5,
+        "attributes": 5,
+        "loc": 80
       }
     },
     "ncmproj.strategies.base.InterpolationStrategy": {
@@ -7483,6 +7712,13 @@
       "multiplicity": null
     },
     {
+      "source": "ncmproj.io.model.BulkModel",
+      "target": "ncmproj.io.optistruct.OptiStructSets",
+      "kind": "inheritance",
+      "label": null,
+      "multiplicity": null
+    },
+    {
       "source": "ncmproj.mesh.Point",
       "target": "ncmproj.mesh.ElementType",
       "kind": "inheritance",
@@ -7609,7 +7845,21 @@
       "multiplicity": null
     },
     {
-      "source": "ncmproj.io.nastran.BulkModel",
+      "source": "ncmproj.io.model.BulkModel",
+      "target": "ncmproj.io.coords.CoordinateSystem",
+      "kind": "dependency",
+      "label": null,
+      "multiplicity": null
+    },
+    {
+      "source": "ncmproj.io.model.BulkModel",
+      "target": "ncmproj.mesh.InterfaceMesh",
+      "kind": "dependency",
+      "label": null,
+      "multiplicity": null
+    },
+    {
+      "source": "ncmproj.io.optistruct.OptiStructSets",
       "target": "ncmproj.mesh.InterfaceMesh",
       "kind": "dependency",
       "label": null,
@@ -7671,12 +7921,7 @@
           "support": false
         },
         {
-          "id": "ncmproj.strategies.projection.ProjectionStrategy",
-          "role": "Concrete Creator",
-          "support": false
-        },
-        {
-          "id": "ncmproj.strategies.waca.WACAStrategy",
+          "id": "ncmproj.strategies.rbf.RBFStrategy",
           "role": "Concrete Creator",
           "support": false
         },
@@ -7686,12 +7931,17 @@
           "support": false
         },
         {
-          "id": "ncmproj.strategies.rbf.RBFStrategy",
+          "id": "ncmproj.strategies.mortar.LumpedMortarStrategy",
           "role": "Concrete Creator",
           "support": false
         },
         {
-          "id": "ncmproj.strategies.mortar.LumpedMortarStrategy",
+          "id": "ncmproj.strategies.waca.WACAStrategy",
+          "role": "Concrete Creator",
+          "support": false
+        },
+        {
+          "id": "ncmproj.strategies.projection.ProjectionStrategy",
           "role": "Concrete Creator",
           "support": false
         }
@@ -7717,12 +7967,12 @@
           "support": true
         },
         {
-          "id": "ncmproj.corrections.KinematicCorrection",
+          "id": "ncmproj.corrections.StaticCorrection",
           "role": "Leaf",
           "support": true
         },
         {
-          "id": "ncmproj.corrections.StaticCorrection",
+          "id": "ncmproj.corrections.KinematicCorrection",
           "role": "Leaf",
           "support": true
         }
@@ -7749,7 +7999,7 @@
           "support": true
         },
         {
-          "id": "ncmproj.strategies.projection.ProjectionStrategy",
+          "id": "ncmproj.strategies.rbf.RBFStrategy",
           "role": "Concrete Component",
           "support": true
         },
@@ -7759,12 +8009,12 @@
           "support": true
         },
         {
-          "id": "ncmproj.strategies.rbf.RBFStrategy",
+          "id": "ncmproj.strategies.mortar.LumpedMortarStrategy",
           "role": "Concrete Component",
           "support": true
         },
         {
-          "id": "ncmproj.strategies.mortar.LumpedMortarStrategy",
+          "id": "ncmproj.strategies.projection.ProjectionStrategy",
           "role": "Concrete Component",
           "support": true
         }
@@ -7786,7 +8036,7 @@
           "support": false
         },
         {
-          "id": "ncmproj.corrections.KinematicCorrection",
+          "id": "ncmproj.corrections.StaticCorrection",
           "role": "Concrete Command",
           "support": false
         },
@@ -7796,7 +8046,7 @@
           "support": false
         },
         {
-          "id": "ncmproj.corrections.StaticCorrection",
+          "id": "ncmproj.corrections.KinematicCorrection",
           "role": "Concrete Command",
           "support": false
         },
@@ -7827,7 +8077,7 @@
           "support": false
         },
         {
-          "id": "ncmproj.corrections.KinematicCorrection",
+          "id": "ncmproj.corrections.StaticCorrection",
           "role": "Concrete Strategy",
           "support": false
         },
@@ -7837,7 +8087,7 @@
           "support": false
         },
         {
-          "id": "ncmproj.corrections.StaticCorrection",
+          "id": "ncmproj.corrections.KinematicCorrection",
           "role": "Concrete Strategy",
           "support": false
         }
@@ -7864,12 +8114,7 @@
           "support": false
         },
         {
-          "id": "ncmproj.strategies.projection.ProjectionStrategy",
-          "role": "Concrete Strategy",
-          "support": false
-        },
-        {
-          "id": "ncmproj.strategies.waca.WACAStrategy",
+          "id": "ncmproj.strategies.rbf.RBFStrategy",
           "role": "Concrete Strategy",
           "support": false
         },
@@ -7879,12 +8124,17 @@
           "support": false
         },
         {
-          "id": "ncmproj.strategies.rbf.RBFStrategy",
+          "id": "ncmproj.strategies.mortar.LumpedMortarStrategy",
           "role": "Concrete Strategy",
           "support": false
         },
         {
-          "id": "ncmproj.strategies.mortar.LumpedMortarStrategy",
+          "id": "ncmproj.strategies.waca.WACAStrategy",
+          "role": "Concrete Strategy",
+          "support": false
+        },
+        {
+          "id": "ncmproj.strategies.projection.ProjectionStrategy",
           "role": "Concrete Strategy",
           "support": false
         }
@@ -7908,23 +8158,6 @@
       ],
       "evidence": [
         "implements __enter__/__exit__"
-      ]
-    },
-    {
-      "key": "data_class",
-      "name": "Data Class",
-      "category": "idiom",
-      "confidence": 1.0,
-      "participants": [
-        {
-          "id": "ncmproj.benchmark.Config",
-          "role": "Value Object",
-          "support": false
-        }
-      ],
-      "evidence": [
-        "declared as dataclass",
-        "immutable (frozen) value object"
       ]
     },
     {
@@ -7976,6 +8209,23 @@
       ]
     },
     {
+      "key": "data_class",
+      "name": "Data Class",
+      "category": "idiom",
+      "confidence": 1.0,
+      "participants": [
+        {
+          "id": "ncmproj.paper.benchmark.Config",
+          "role": "Value Object",
+          "support": false
+        }
+      ],
+      "evidence": [
+        "declared as dataclass",
+        "immutable (frozen) value object"
+      ]
+    },
+    {
       "key": "interface",
       "name": "Interface",
       "category": "idiom",
@@ -7987,7 +8237,7 @@
           "support": false
         },
         {
-          "id": "ncmproj.corrections.KinematicCorrection",
+          "id": "ncmproj.corrections.StaticCorrection",
           "role": "Implementation",
           "support": true
         },
@@ -7997,7 +8247,7 @@
           "support": true
         },
         {
-          "id": "ncmproj.corrections.StaticCorrection",
+          "id": "ncmproj.corrections.KinematicCorrection",
           "role": "Implementation",
           "support": true
         }
@@ -8012,9 +8262,21 @@
   "packages": [
     {
       "name": "ncmproj",
-      "docstring": "ncmproj: tying non-matching finite element meshes.\n\nReproduces Coniglio, Gogu & Morlier, \"Weighted Average Continuity Approach and\nMoment Correction: new strategies for non-consistent mesh projection in\nstructural mechanics\", Arch. Comput. Methods Eng. (2018),\ndoi:10.1007/s11831-018-9285-0.",
-      "modules": 26,
-      "classes": 31
+      "docstring": "ncmproj: tying non-matching finite element meshes.\n\nReproduces Coniglio, Gogu & Morlier, \"Weighted Average Continuity Approach and\nMoment Correction: new strategies for non-consistent mesh projection in\nstructural mechanics\", Arch. Comput. Methods Eng. (2018),\ndoi:10.1007/s11831-018-9285-0.\n\nPublic API: :func:`connect` and the mesh constructors (:mod:`ncmproj.api`),\nstrategies, corrections, :class:`InterfaceOperator`, the deck reader / writer\n(:mod:`ncmproj.io`) and the shared numerical kernels (:mod:`ncmproj.kernels`).\nThe paper reproduction lives in :mod:`ncmproj.paper`; its functions are also\nexported here for compatibility with versions <= 0.3.",
+      "modules": 35,
+      "classes": 32
+    },
+    {
+      "name": "ncmproj.io",
+      "docstring": "Solver deck input / output (independent Nastran / OptiStruct parser and writer).\n\nfields      bulk-data field reader (free / small / large field, continuations, ID lists)\ncoords      CORD2R / CORD2C / CORD2S coordinate systems\ncards       element and face tables, MPC cards\noptistruct  OptiStruct SET / SURF resolution\nmodel       BulkModel, read_deck, interface extraction\nwriters     MPC* / RBE3* cards\nconvert     BCONECT / TIE -> MPC conversion (ConversionResult)",
+      "modules": 9,
+      "classes": 4
+    },
+    {
+      "name": "ncmproj.paper",
+      "docstring": "Reproduction of Coniglio, Gogu & Morlier (2018) and the studies built on it.\n\nFunctional reference implementations on quad4 interface surfaces\n(:class:`~ncmproj.paper.interface.Surface`), the hex8 finite element model of\nthe benchmarks, the error measures of the paper and the benchmark drivers:\n\noperators          RBF / RL-RBF, ESF, WRM / Mortar, lumped mortar, Internodes, WACA\nmoment_correction  a priori moment correction (eq. 70-77) and its affine extension\npatch_correction   two-sided (rows + columns) corrections, constrained mortar\nlocal_correction   their sparse, pattern-restricted versions\ninterface, fem, coupling, metrics, dynamics\nbenchmark, dynamic_benchmark   ``python -m ncmproj.paper.benchmark --config 1``\n\nThe object-oriented API (:mod:`ncmproj.api`, strategies, corrections) does\nnot depend on this package; it shares the numerical kernels of\n:mod:`ncmproj.kernels`. The paper operators are kept as the reference the\nstrategies are tested against (``test_strategies_match_legacy_functions``).",
+      "modules": 12,
+      "classes": 4
     },
     {
       "name": "ncmproj.strategies",
@@ -8160,7 +8422,7 @@
   "meta": {
     "title": "ncmproj architecture",
     "version": "0.1.0",
-    "generated": "2026-12-01 05:35 UTC",
+    "generated": "2026-12-01 05:47 UTC",
     "languages": [
       "cpp",
       "python"

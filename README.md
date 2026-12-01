@@ -47,22 +47,26 @@ Full guide: [`docs/user_guide.md`](docs/user_guide.md). Examples: `examples/`.
 
 ## What is implemented
 
+The paper reproduction is in `ncmproj.paper` (the paths below are relative to `ncmproj`);
+the object-oriented API (section "Python API") shares its numerical kernels through
+`ncmproj.kernels`.
+
 | Paper | Module / function |
 |---|---|
-| RBF / RL-RBF interpolation, Wendland C2 (eq. 24–30) | `operators.rbf` |
-| Element Shape Function projection (eq. 31–35) | `operators.esf`, `Surface.project` |
-| Weighted Residual / Mortar, `Π21 = M2⁻¹ M21` (eq. 36–41) | `operators.wrm`, `operators.mortar_mass` |
-| Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `operators.internodes_q` |
-| **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `operators.waca` |
-| **A priori moment correction** (eq. 70–77) | `moment_correction.moment_correction` |
-| Extension: localised sparse corrections | `local_correction` (`radius_patterns`, `local_kinematic_correction`, `local_two_sided`) |
-| Extension: bending columns (21 equilibrated linear stress states) | `patch_correction.bending_correction`, `benchmark.bending_patch_test` |
-| Extension: from-scratch constrained mortar | `patch_correction.constrained_mortar` (`CM-energy`, `CM-L2`) |
-| Extension: two-sided patch-test correction | `patch_correction.patch_correction`, `benchmark.patch_test` |
-| Extension: affine (kinematic patch test) correction, dynamics | `moment_correction.kinematic_correction`, `dynamics`, `dynamic_benchmark` |
-| Reduced systems (eq. 23, 61, 69) | `coupling.solve_tied` |
-| Error measures E_R, E_M, E_c, E_d, E_U, E_S, E_σ (eq. 78–83) | `metrics` |
-| Hex8 linear elasticity, configurations (1) and (2) (section 4) | `fem`, `benchmark` |
+| RBF / RL-RBF interpolation, Wendland C2 (eq. 24–30) | `paper.operators.rbf` |
+| Element Shape Function projection (eq. 31–35) | `paper.operators.esf`, `Surface.project` |
+| Weighted Residual / Mortar, `Π21 = M2⁻¹ M21` (eq. 36–41) | `paper.operators.wrm`, `paper.operators.mortar_mass` |
+| Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `paper.operators.internodes_q` |
+| **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `paper.operators.waca` |
+| **A priori moment correction** (eq. 70–77) | `paper.moment_correction.moment_correction` |
+| Extension: localised sparse corrections | `paper.local_correction` (`radius_patterns`, `local_kinematic_correction`, `local_two_sided`) |
+| Extension: bending columns (21 equilibrated linear stress states) | `paper.patch_correction.bending_correction`, `paper.benchmark.bending_patch_test` |
+| Extension: from-scratch constrained mortar | `paper.patch_correction.constrained_mortar` (`CM-energy`, `CM-L2`) |
+| Extension: two-sided patch-test correction | `paper.patch_correction.patch_correction`, `paper.benchmark.patch_test` |
+| Extension: affine (kinematic patch test) correction, dynamics | `paper.moment_correction.kinematic_correction`, `paper.dynamics`, `paper.dynamic_benchmark` |
+| Reduced systems (eq. 23, 61, 69) | `paper.coupling.solve_tied` |
+| Error measures E_R, E_M, E_c, E_d, E_U, E_S, E_σ (eq. 78–83) | `paper.metrics` |
+| Hex8 linear elasticity, configurations (1) and (2) (section 4) | `paper.fem`, `paper.benchmark` |
 
 The moment correction works one line at a time. For each slave DOF `k2`, the line of Π21
 is replaced by the closest line (in the least-squares sense) that satisfies the resultant
@@ -89,8 +93,8 @@ u1, u2 = solve_tied(Subdomain(K1, f1, S1.global_nodes, fixed1),
 ```bash
 pip install -e .[test]
 pytest
-python -m ncmproj.benchmark --config 1 --csv results/results_config1.csv
-python -m ncmproj.benchmark --config 2 --csv results/results_config2.csv
+python -m ncmproj.paper.benchmark --config 1 --csv results/results_config1.csv
+python -m ncmproj.paper.benchmark --config 2 --csv results/results_config2.csv
 ```
 
 As in the paper, each mesh is built by translating a constant-curvature spherical cap,
@@ -165,7 +169,7 @@ for elimination methods `L = T`, and for Internodes the slave block of `L` is `Q
   are a subset, so moment balance still holds.
 
 ```bash
-python -m ncmproj.dynamic_benchmark --n 5 --csv results/dynamic_config1.csv
+python -m ncmproj.paper.dynamic_benchmark --n 5 --csv results/dynamic_config1.csv
 ```
 
 The benchmark uses the configuration (1) blocks, unconstrained (free-free), with an
@@ -411,7 +415,7 @@ method, except that denser rows of Π densify the interface block of `TᵀKT`.
 
 The dense corrections make every row of Π span all master nodes (70–100 % non-zeros).
 They also need a dense Schur solve for the column conditions, which costs O(n³) time and
-O(n²) memory. `ncmproj.local_correction` restricts each slave node to a **pattern** of
+O(n²) memory. `ncmproj.paper.local_correction` restricts each slave node to a **pattern** of
 master nodes and solves the same problems on that pattern:
 
 - **Pattern:** `radius_patterns(master, slave, rings=3)` takes the master nodes within
