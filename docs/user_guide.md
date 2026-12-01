@@ -97,6 +97,32 @@ functions whose support straddles the corner, so the kink of the field is smooth
 moment correction removes most of it. Projection or mortar are preferable on profiles
 with sharp edges.
 
+**Filleted corners.** A fillet discretised finely enough (segments below the feature angle)
+merges the flanges of a U into one smooth patch, and the split above no longer separates
+them. The **detour test** (`connect(..., detour_ratio=1.5)`, the default) covers that case: a
+master node inside an RBF support or a correction pattern is dropped when its distance along
+the master (shortest path on the element graph, diagonals included, from the projection of
+the slave node) exceeds `detour_ratio` times its straight distance. Across the gap of a U the
+path goes around the bottom; around a corner the ratio stays below √2. `detour_ratio=None`
+disables it. Nothing is dropped on smooth surfaces, so the results there are unchanged.
+
+Narrow U (W = 1, H = 3), fillet r = 0.2 on one side only, coarse master / fine slave, max error
+on the opening field (force and moment balance exact in every corrected case):
+
+| Case | projection / mortar | RBF + rigid, without → with detour | WACA + rigid |
+|---|---|---|---|
+| sharp master / filleted slave (4 or 2 segments) | 0.9–1.9 % | 0.2–0.5 % (unchanged) | 1.5–2.2 % |
+| filleted master, 4 segments of 22.5° (one patch) | 1.1–2.0 % | 7.0 → 2.0 %, gap weight 0.14 → 6·10⁻⁴ | 40–64 % |
+| filleted master, 2 segments of 45° (three patches) | 1.3–1.8 % | 1.4 % (unchanged) | 3.4 % |
+
+The remaining ~1–2 % comes from the geometric gap between the fillet and the sharp corner
+(≈ 0.3 r): no operator removes it, and a deck conversion needs a search distance (`SRCHDIS`,
+BCONECT `ERROR`) at least as large. WACA fails on the coarse filleted master for another
+reason: fillet edges twelve times shorter than their neighbours make the RBF base
+ill-conditioned (weights of ±2.8), and `S⁻¹M` amplifies it, even with a projection base
+(12 %). WACA therefore warns when the master edge lengths vary by more than 6 x; on a graded
+master (fillet elements close to their neighbours) WACA + rigid is back to 3.6 %.
+
 On collinear (1D) masters the force balance is kept exact. Only the moment
 about the line axis can't be balanced, since translational forces on collinear
 nodes produce no axial moment.

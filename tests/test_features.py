@@ -84,8 +84,64 @@ def test_feature_patches_reduce_the_rbf_error_on_a_narrow_u():
     um, us = opening(M.x, 1.0), opening(S.x, 1.0)
     err = {}
     for fa in (None, 30.0):
-        op = ncm.connect(M, S, method="rbf", correction=None, feature_angle=fa)
+        op = ncm.connect(M, S, method="rbf", correction=None, feature_angle=fa, detour_ratio=None)
         err[fa] = np.abs(op.interpolate(um) - us).max() / np.abs(us).max()
         if fa is None:
             assert gap_weight(op, 1.0) > 0.1                                 # the problem being fixed
     assert err[30.0] < 0.5 * err[None]
+
+
+def filleted_u(width, height, n_side, n_bottom, r, k, length=6.0, n_len=4):
+    """U section with fillets of radius r (k segments) at the bottom corners, extruded along y."""
+    sec = [(-width / 2, height - (height - r) * i / n_side) for i in range(n_side)]
+    c = -width / 2 + r
+    sec += [(c - r * np.cos(t), r - r * np.sin(t)) for t in np.linspace(0, np.pi / 2, k + 1)[:-1]]
+    x0, x1 = -width / 2 + r, width / 2 - r
+    sec += [(x0 + (x1 - x0) * i / n_bottom, 0.0) for i in range(n_bottom)]
+    sec += [(x1 + r * np.sin(t), r - r * np.cos(t)) for t in np.linspace(0, np.pi / 2, k + 1)[:-1]]
+    sec += [(width / 2, r + (height - r) * i / n_side) for i in range(n_side + 1)]
+    m = len(sec)
+    X = np.array([[x, y, z] for y in np.linspace(0, length, n_len + 1) for (x, z) in sec])
+    q = [[j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i] for j in range(n_len) for i in range(m - 1)]
+    return ncm.surface(X, quads=q)
+
+
+def test_detour_drops_nodes_across_a_filleted_gap():
+    from ncmproj.features import detour_nodes
+    M = filleted_u(1.0, 3.0, 3, 3, 0.2, 4)
+    assert len(np.unique(np.concatenate(smooth_patches(M)))) == 1     # the fillet merges the flanks
+    p = np.array([[-0.5, 3.0, 2.0], [0.0, 3.0, 0.0]])
+    d = detour_nodes(M, p, radius=3.0)
+    assert len(d[0]) and np.all(M.x[d[0], 0] > 0)                     # left flank: drops right-flank nodes only
+    assert len(d[1]) == 0                                             # bottom: all reached directly
+
+
+def test_detour_keeps_the_nodes_around_a_corner():
+    from ncmproj.features import detour_nodes
+    M = u_surface(1.0, 3.0, 3, 3)
+    d = detour_nodes(M, np.array([[-0.5, 1.0, 1.8], [0.2, 2.0, 0.0]]), radius=2.5)
+    assert np.all(M.x[d[0], 0] > 0.49)          # left flank: only the facing flank is dropped, never the bottom
+    # bottom: the bottom is kept; a coarse anisotropic grid overestimates the
+    # path around the corner, so some flank nodes may go (another patch anyway)
+    assert np.all(np.abs(M.x[d[1], 0]) > 0.49)
+
+
+def test_filleted_master_rbf_does_not_couple_across_the_gap():
+    M, S = filleted_u(1.0, 3.0, 3, 3, 0.2, 4), u_surface(1.0, 3.0, 7, 6, n_len=9)
+    flank = lambda x: np.where(x[:, 0] < -0.45, -1, np.where(x[:, 0] > 0.45, 1, 0)) * (x[:, 2] > 0.6)
+
+    def across(op):
+        W = np.abs(op.matrix.toarray()).reshape(S.n, 3, M.n, 3).max(axis=(1, 3))
+        return (W * ((flank(S.x)[:, None] * flank(M.x)[None, :]) < 0)).sum(1).max()
+
+    off = ncm.connect(M, S, method="rbf", correction="rigid", detour_ratio=None)
+    on = ncm.connect(M, S, method="rbf", correction="rigid")
+    assert across(off) > 0.05 and across(on) < 0.01
+    c = on.check()
+    assert c["force_balance"] < 1e-12 and c["moment_balance"] < 1e-12
+
+
+def test_waca_warns_on_a_strongly_graded_master():
+    M, S = filleted_u(1.0, 3.0, 3, 3, 0.2, 4), u_surface(1.0, 3.0, 7, 6, n_len=9)
+    with pytest.warns(UserWarning, match="edge lengths"):
+        ncm.connect(M, S, method="waca", correction=None)

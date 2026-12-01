@@ -26,13 +26,19 @@ class RBFStrategy(InterpolationStrategy):
     feature_angle : split a 2D master along its feature edges (degrees) and
                     interpolate each slave node from the patches nearest to it
                     only (:mod:`ncmproj.features`); ``None`` disables it.
+    detour_ratio  : drop the master nodes inside the support whose distance
+                    along the master exceeds this ratio x the straight one
+                    (stencils jumping across a gap, e.g. a filleted U);
+                    ``None`` disables it.
     """
 
-    def __init__(self, radius_factor=3.0, relocalized=True, radius=None, feature_angle=30.0):
+    def __init__(self, radius_factor=3.0, relocalized=True, radius=None, feature_angle=30.0,
+                 detour_ratio=1.5):
         self.radius_factor: float = radius_factor
         self.relocalized: bool = relocalized
         self.fixed_radius: float | None = radius           # absolute radius (frozen); None = from mesh size
         self.feature_angle: float | None = feature_angle
+        self.detour_ratio: float | None = detour_ratio
 
     def radius(self, master):
         return self.fixed_radius if self.fixed_radius is not None else self.radius_factor * master.element_size()
@@ -45,7 +51,8 @@ class RBFStrategy(InterpolationStrategy):
     def build(self, slave, master):
         from ..features import allowed_master_nodes
         rs = self.radius(master)
-        allowed = allowed_master_nodes(master, slave.x, self.feature_angle)
+        allowed = allowed_master_nodes(master, slave.x, self.feature_angle, radius=rs,
+                                       detour_ratio=self.detour_ratio)
         groups = {(): (np.arange(slave.n), np.arange(master.n))} if allowed is None else {}
         if allowed is not None:
             rows = {}

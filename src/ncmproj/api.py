@@ -42,7 +42,7 @@ DEFAULTS = {
 
 def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction="rigid",
             local=True, rings=3, integration="common", feature_angle=30.0,
-            **strategy_options) -> InterfaceOperator:
+            detour_ratio=1.5, **strategy_options) -> InterfaceOperator:
     """Build the interface operator tying ``slave`` to ``master``.
 
     Parameters
@@ -64,6 +64,11 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
         smooth patches; RBF / WACA stencils and correction patterns of a slave
         node stay on the patches nearest to it (U / L profiles, boxes, narrow
         gaps between facing flanges). ``None`` disables it.
+    detour_ratio : a master node inside an RBF support or a correction pattern
+        is dropped when its distance along the master exceeds this ratio x its
+        straight distance (a stencil jumping across a gap, e.g. a U profile
+        with filleted corners, which feature edges do not split). ``None``
+        disables it.
     **strategy_options : passed to the strategy factory (e.g. ``base="mortar"``
         for WACA, ``radius_factor=4`` for RBF, ``tol=1.0`` for projection).
 
@@ -79,20 +84,23 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
     if feature_angle != 30.0 and isinstance(name, str) and name.lower() in ("rbf", "rl-rbf"):
         strategy_options.setdefault("feature_angle", feature_angle)
     strategy = make_strategy(name, **strategy_options)
-    _set_feature_angle(strategy, feature_angle)
+    _set_feature_angle(strategy, feature_angle, detour_ratio)
     corr = correction if isinstance(correction, Correction) else \
-        make_correction(correction, local=local, rings=rings, integration=integration, feature_angle=feature_angle)
+        make_correction(correction, local=local, rings=rings, integration=integration, feature_angle=feature_angle,
+                        detour_ratio=detour_ratio)
     if corr is not None and slave.dim < 2 and _needs_2d(corr):
         raise ValueError("static/bending corrections need a 2D-2D interface; use correction='rigid'")
     return InterfaceOperator(slave, master, strategy, corr)
 
 
-def _set_feature_angle(strategy, angle):
-    """Propagate the feature angle to the RBF strategies (also inside WACA)."""
+def _set_feature_angle(strategy, angle, detour_ratio=1.5):
+    """Propagate the feature angle and detour ratio to the RBF strategies (also inside WACA)."""
     if hasattr(strategy, "feature_angle"):
         strategy.feature_angle = angle
+    if hasattr(strategy, "detour_ratio"):
+        strategy.detour_ratio = detour_ratio
     if hasattr(strategy, "base"):
-        _set_feature_angle(strategy.base, angle)
+        _set_feature_angle(strategy.base, angle, detour_ratio)
 
 
 def _needs_2d(corr):

@@ -33,7 +33,8 @@ from .kernels import (equilibrated_linear_states, kinematic_basis, row_matrix, t
 def radius_patterns(master, slave, rings=3, allowed=None):
     """Master nodes within (rings + ½)·max(h_master, h_slave(j)) of slave node j,
     restricted to ``allowed[j]`` (the nodes of the smooth patches nearest to
-    the slave node, :func:`ncmproj.features.allowed_master_nodes`) when given."""
+    the slave node, without the nodes reached across a gap,
+    :func:`ncmproj.features.allowed_master_nodes`) when given."""
     hm = master.element_size()
     hs = slave.node_size() if slave.dim > 0 else np.full(slave.n, hm)
     tree = cKDTree(master.x)
@@ -51,9 +52,13 @@ def radius_patterns(master, slave, rings=3, allowed=None):
     return pats
 
 
-def _patterns(master, slave, local, rings, feature_angle):
+def _patterns(master, slave, local, rings, feature_angle, detour_ratio=1.5):
     from .features import allowed_master_nodes
-    allowed = allowed_master_nodes(master, slave.x, feature_angle)
+    radius = None
+    if local:
+        hs = slave.node_size() if slave.dim > 0 else np.zeros(slave.n)
+        radius = (rings + 0.5) * max(master.element_size(), float(np.max(hs)))
+    allowed = allowed_master_nodes(master, slave.x, feature_angle, radius=radius, detour_ratio=detour_ratio)
     if local:
         return radius_patterns(master, slave, rings, allowed)
     return allowed if allowed is not None else [np.arange(master.n)] * slave.n
@@ -112,17 +117,18 @@ class KinematicCorrection(Correction):
     """Rows only: ``level='rigid'`` (paper a priori moment correction, eq. 77)
     or ``'affine'`` (kinematic patch test; flat interfaces only)."""
 
-    def __init__(self, level="rigid", local=True, rings=3, feature_angle=30.0):
+    def __init__(self, level="rigid", local=True, rings=3, feature_angle=30.0, detour_ratio=1.5):
         self.level: str = level
         self.local: bool = local
         self.rings: int = rings
         self.feature_angle: float | None = feature_angle
+        self.detour_ratio: float | None = detour_ratio
 
     def apply(self, Pi, slave, master):
         P = Pi.toarray() if issparse(Pi) else np.asarray(Pi, float)
         xm, xs = master.x, slave.x
         L = np.ptp(xm, axis=0).max() or 1.0
-        pats = _patterns(master, slave, self.local, self.rings, self.feature_angle)
+        pats = _patterns(master, slave, self.local, self.rings, self.feature_angle, self.detour_ratio)
         from . import backend as _be
         if _be.active() == "cpp" and self.level == "rigid":
             return _be._core_local_rigid(P, xm, xs, pats, L)
@@ -146,13 +152,14 @@ class StaticCorrection(Correction):
     2D-2D interfaces only."""
 
     def __init__(self, columns="constant", integration="common", local=True, rings=3, atol=1e-5,
-                 feature_angle=30.0):
+                 feature_angle=30.0, detour_ratio=1.5):
         self.columns: str = columns
         self.integration: str = integration
         self.local: bool = local
         self.rings: int = rings
         self.atol: float = atol
         self.feature_angle: float | None = feature_angle
+        self.detour_ratio: float | None = detour_ratio
 
     def apply(self, Pi, slave, master):
         if slave.dim != 2 or master.dim != 2:
@@ -183,7 +190,7 @@ class StaticCorrection(Correction):
             A = np.stack([row_matrix(xm, xj, "rigid", L) for xj in xs])
             b = np.zeros((6, 3)); b[:3] = np.eye(3)
             return two_sided_solve(P0, A, F1, F2, b)
-        pats = _patterns(master, slave, self.local, self.rings, self.feature_angle)
+        pats = _patterns(master, slave, self.local, self.rings, self.feature_angle, self.detour_ratio)
         return two_sided_lsmr(P0, xm, xs, pats, F1, F2, L, self.atol)
 
 
@@ -199,7 +206,8 @@ class Pipeline(Correction):
         return Pi
 
 
-def make_correction(spec=None, local=True, rings=3, integration="common", feature_angle=30.0):
+def make_correction(spec=None, local=True, rings=3, integration="common", feature_angle=30.0,
+                    detour_ratio=1.5):
     """Factory: None/'none', 'rigid', 'affine', 'rigid+static', 'rigid+bending',
     a :class:`Correction` instance, or a list of those (pipeline)."""
     if spec is None or spec == "none":
@@ -207,11 +215,11 @@ def make_correction(spec=None, local=True, rings=3, integration="common", featur
     if isinstance(spec, Correction):
         return spec
     if isinstance(spec, (list, tuple)):
-        return Pipeline(*[make_correction(s, local, rings, integration, feature_angle) for s in spec])
+        return Pipeline(*[make_correction(s, local, rings, integration, feature_angle, detour_ratio) for s in spec])
     if spec in ("rigid", "moment", "affine"):
-        return KinematicCorrection("affine" if spec == "affine" else "rigid", local, rings, feature_angle)
+        return KinematicCorrection("affine" if spec == "affine" else "rigid", local, rings, feature_angle, detour_ratio)
     if spec in ("rigid+static", "static"):
-        return StaticCorrection("constant", integration, local, rings, feature_angle=feature_angle)
+        return StaticCorrection("constant", integration, local, rings, feature_angle=feature_angle, detour_ratio=detour_ratio)
     if spec in ("rigid+bending", "bending"):
-        return StaticCorrection("bending", integration, local, rings, feature_angle=feature_angle)
+        return StaticCorrection("bending", integration, local, rings, feature_angle=feature_angle, detour_ratio=detour_ratio)
     raise ValueError(f"unknown correction {spec!r}")
