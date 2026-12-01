@@ -3,7 +3,9 @@
 Static review of `src/ncmproj` (Python) and `cpp/ncm_core.cpp` (C++) with
 [ArchLens](https://github.com/SimoneConiglio/archlens) 0.x, plus an import-graph
 analysis. The interactive report is in [`archlens/index.html`](archlens/index.html)
-(open it from disk: class diagrams per package / module, pattern pages).
+(open it from disk: class diagrams per package / module, pattern pages). The pages load
+`archlens/assets/`; [`archlens_standalone/`](archlens_standalone/index.html) holds the same
+pages with the CSS and scripts inlined, which open on their own.
 
 Regenerate (on a copy of the package that includes the C++ core):
 
