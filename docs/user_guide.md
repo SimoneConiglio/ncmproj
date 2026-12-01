@@ -100,6 +100,25 @@ for d in op.diagnostics:
     print(d.code, d.message)
 ```
 
+**A slave tied to several masters.** `connect([master_1, master_2], slave)` merges the masters
+(`InterfaceMesh.merge`, by node ID: shared junction nodes once, duplicate elements once) and
+ties every slave node once, to the master nearest to it; force and moment balance hold for
+the union. A smooth junction stays one surface (the union behaves exactly as the single plate
+it forms); a junction at an angle is split by the feature edges.
+
+Deck conversions apply the same rule. A grid point may be dependent in one MPC equation only
+(Nastran and OptiStruct reject a DOF dependent twice), so the TIE / BCONECT cards whose slave
+points overlap (a T junction, one slave surface tied to two masters) are connected once, to
+the union of their masters: the operator is stored under the first card, `result.merged`
+maps the others to it, and a `[shared_slave]` warning is logged. The dependencies are then
+checked across all cards:
+
+* a dependent point that is independent in another connection (an MPC chain, which the
+  solver handles) is logged as `[chain]` (INFO);
+* a circular dependency (a point dependent, directly or through other tied points, on itself)
+  raises `ValueError` with the points involved;
+* a slave point that is already dependent in an MPC of the deck is reported as a warning.
+
 **Sharp edges (U / L profiles, boxes).** A neighbourhood measured with the Euclidean
 distance crosses sharp edges and, on a narrow profile, the gap between facing flanges:
 without care, an RBF couples a slave node of one flange to master nodes of the other (15 %

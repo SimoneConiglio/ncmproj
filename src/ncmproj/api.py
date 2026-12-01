@@ -48,7 +48,12 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
 
     Parameters
     ----------
-    master, slave : :class:`~ncmproj.mesh.InterfaceMesh` (0D, 1D, 2D; 3D master).
+    master, slave : :class:`~ncmproj.mesh.InterfaceMesh` (0D, 1D, 2D; 3D master),
+        or a list of meshes sharing a node numbering, merged by
+        :meth:`~ncmproj.mesh.InterfaceMesh.merge`: a slave tied to several
+        masters (a T junction, a BCONECT with several IDMA) is tied once to
+        their union, each slave node to the master nearest to it (a junction
+        at an angle is split by the feature edges).
     method : strategy name (``"waca"``, ``"mortar"``, ``"rbf"``, ``"projection"``,
         ``"lumped-mortar"``), a dict ``{"name": ..., **options}`` or an
         :class:`~ncmproj.strategies.InterpolationStrategy`. Default depends on
@@ -84,6 +89,10 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
     -------
     :class:`~ncmproj.interface_operator.InterfaceOperator`
     """
+    if isinstance(master, (list, tuple)):
+        master = InterfaceMesh.merge(master, name="+".join(m.name for m in master if m.name))
+    if isinstance(slave, (list, tuple)):
+        slave = InterfaceMesh.merge(slave, name="+".join(m.name for m in slave if m.name))
     key = (slave.dim, master.dim)
     if key not in DEFAULTS:
         raise ValueError(f"unsupported connection: {slave.dim}D slave on {master.dim}D master "

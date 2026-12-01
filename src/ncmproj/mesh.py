@@ -222,9 +222,10 @@ class InterfaceMesh:
     blocks : list of :class:`ElementBlock` or ``{type_name: conn}`` dict.
     node_ids : external node IDs (default 0..n-1).
     name : label used in reports.
+    parts : optional source id of every block (meshes merged by :meth:`merge`).
     """
 
-    def __init__(self, coords, blocks=None, node_ids=None, name=""):
+    def __init__(self, coords, blocks=None, node_ids=None, name="", parts=None):
         self.x: np.ndarray = np.asarray(coords, float).reshape(-1, 3)
         self.node_ids: np.ndarray = np.arange(len(self.x)) if node_ids is None else np.asarray(node_ids)
         if blocks is None:
@@ -233,9 +234,49 @@ class InterfaceMesh:
             blocks = [ElementBlock(element_type(k), v) for k, v in blocks.items()]
         self.blocks: list[ElementBlock] = list(blocks)
         self.name: str = name
+        self.parts: list[int] | None = None if parts is None else list(parts)
         self._tree = None
 
     # -- constructors ---------------------------------------------------------
+    @classmethod
+    def merge(cls, meshes, name=""):
+        """Union of meshes sharing a node numbering (``node_ids``): nodes with
+        the same ID are merged (their coordinates must agree), an element
+        present in several meshes (same type, same nodes) is kept once. The
+        block of each source keeps its part id (:attr:`parts`), so that the
+        smooth patches of the union stop at the boundaries of the sources."""
+        meshes = [m for m in meshes if m is not None and m.n]
+        if not meshes:
+            raise ValueError("merge needs at least one non-empty mesh")
+        if len(meshes) == 1:
+            return meshes[0]
+        dims = {m.dim for m in meshes}
+        if len(dims) > 1:
+            raise ValueError(f"cannot merge meshes of different dimensions {sorted(dims)}")
+        ids = np.unique(np.concatenate([m.node_ids for m in meshes]))
+        x = np.full((len(ids), 3), np.nan)
+        scale = max(float(np.ptp(np.vstack([m.x for m in meshes]), axis=0).max()), 1e-300)
+        for m in meshes:
+            k = np.searchsorted(ids, m.node_ids)
+            prev = x[k]; known = ~np.isnan(prev[:, 0])
+            if known.any() and np.abs(prev[known] - m.x[known]).max() > 1e-9 * scale:
+                raise ValueError("merge: the same node ID has different coordinates in two meshes")
+            x[k] = m.x
+        if dims == {0}:
+            return cls.points(x, ids, name)
+        blocks, parts, seen = [], [], set()
+        for p, m in enumerate(meshes):
+            k = np.searchsorted(ids, m.node_ids)
+            for b in m.blocks:
+                conn = k[b.conn]
+                keys = [(b.etype.name, tuple(sorted(c))) for c in conn.tolist()]
+                new = np.array([key not in seen for key in keys], bool)
+                seen.update(keys)
+                if new.any():
+                    blocks.append(ElementBlock(b.etype, conn[new], None if b.ids is None else np.asarray(b.ids)[new]))
+                    parts.append(p if m.parts is None else 1000 * p + m.parts[m.blocks.index(b)])
+        return cls(x, blocks, ids, name, parts)
+
     @classmethod
     def points(cls, coords, node_ids=None, name=""):
         """0D interface (node-to-surface, node-to-line connections)."""
@@ -384,15 +425,18 @@ class InterfaceMesh:
         keep = np.asarray(node_mask, bool)
         if self.dim == 0:
             return InterfaceMesh.points(self.x[keep], self.node_ids[keep], self.name)
-        kept = [(b, keep[b.conn].all(axis=1)) for b in self.blocks if b.etype.dim > 0]
+        kept = [(b, keep[b.conn].all(axis=1), None if self.parts is None else self.parts[i])
+                for i, b in enumerate(self.blocks) if b.etype.dim > 0]
         used = np.zeros(self.n, bool)
-        for b, ok in kept:
+        for b, ok, _ in kept:
             used[b.conn[ok].ravel()] = True
         newid = -np.ones(self.n, int); newid[used] = np.arange(used.sum())
-        blocks = [ElementBlock(b.etype, newid[b.conn[ok]], b.ids[ok]) for b, ok in kept if ok.any()]
+        blocks = [ElementBlock(b.etype, newid[b.conn[ok]], None if b.ids is None else b.ids[ok])
+                  for b, ok, _ in kept if ok.any()]
+        parts = None if self.parts is None else [p for b, ok, p in kept if ok.any()]
         if not blocks:
             return InterfaceMesh.points(self.x[keep], self.node_ids[keep], self.name)
-        return InterfaceMesh(self.x[used], blocks, self.node_ids[used], self.name)
+        return InterfaceMesh(self.x[used], blocks, self.node_ids[used], self.name, parts)
 
     def __repr__(self):
         types = ", ".join(f"{len(b.conn)} {b.etype.name}" for b in self.blocks)

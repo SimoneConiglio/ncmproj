@@ -6,6 +6,7 @@ import re
 
 import numpy as np
 
+from ..diagnostics import LOGGER
 from ..mesh import InterfaceMesh
 from .fields import nastran_float, parse_int
 from .model import read_deck
@@ -34,11 +35,11 @@ class ConversionResult(dict):
         self.skipped: dict = {}
         self.dofs: dict = {}
         self.warnings: list[str] = []
+        self.merged: dict = {}            # card id -> id of the card whose operator includes it
         self.diagnostics: dict = {}       # card id -> list of Diagnostic (ncmproj.diagnostics)
 
     def warn(self, message):
         import warnings
-        from ..diagnostics import LOGGER
         self.warnings.append(message)
         LOGGER.warning(message)
         warnings.warn(message, stacklevel=3)
@@ -56,18 +57,16 @@ def _card_id(line):
         return None
 
 
-def _tie_pair(m, slave, master, tol, method, correction, kw, forced=()):
-    """Restrict slave / master to the zone within ``tol`` and build the operator."""
-    from ..api import connect
+def _prepare_pair(slave, master, tol, label, forced=()):
+    """Restrict slave / master to the zone within ``tol``: (slave, master) or None."""
     from scipy.spatial import cKDTree
     d = master.project(slave.x).dist
     keep = (d <= tol) | np.isin(slave.node_ids, list(forced))
     near_miss = (~keep) & (d <= 3 * tol)
     if near_miss.any():
-        from ..diagnostics import LOGGER
         LOGGER.warning("%s: %d slave grid point(s) just beyond the search distance %.3g (up to %.3g): "
                        "probably meant to be tied (a fillet or offset gap); raise the search distance",
-                       kw.get("label", ""), near_miss.sum(), tol, d[near_miss].max())
+                       label, near_miss.sum(), tol, d[near_miss].max())
     if not keep.any():
         return None
     slave = slave.subset(keep) if slave.dim and keep.sum() >= 3 else \
@@ -75,8 +74,93 @@ def _tie_pair(m, slave, master, tol, method, correction, kw, forced=()):
     if slave.n == 0:
         return None
     near = cKDTree(slave.x).query(master.x)[0] <= tol + 2 * master.element_size()
-    master = master.subset(near)
-    return connect(master, slave, method=method, correction=correction, search=tol, **kw)
+    return slave, master.subset(near)
+
+
+def _connect_pairs(ops, pairs, card, method, correction, kw):
+    """Build the operators of the prepared pairs ``{card_id: (slave, master, tol)}``.
+
+    Pairs whose slaves share grid points are connected once: a grid point may
+    be dependent in one MPC equation only (Nastran and OptiStruct reject a DOF
+    dependent twice), so the slaves and the masters of such a group are merged
+    (:meth:`InterfaceMesh.merge`) and each slave point is tied to the master
+    nearest to it. The operator is stored under the first card id; the others
+    are listed in ``ops.merged``."""
+    from ..api import connect
+    ids = list(pairs)
+    parent = {c: c for c in ids}
+
+    def find(c):
+        while parent[c] != c:
+            c = parent[c]
+        return c
+
+    owner = {}
+    for c in ids:
+        for g in pairs[c][0].node_ids.tolist():
+            if g in owner and find(owner[g]) != find(c):
+                parent[find(c)] = find(owner[g])
+            owner.setdefault(g, c)
+    # the operators are stored under the first card id of a group: keep the deck order
+    groups = {}
+    for c in ids:
+        groups.setdefault(find(c), []).append(c)
+    for members in groups.values():
+        first = members[0]
+        if len(members) == 1:
+            slave, master, tol = pairs[first]
+            label = f"{card} {first}"
+        else:
+            counts = np.unique(np.concatenate([pairs[c][0].node_ids for c in members]), return_counts=True)[1]
+            shared = counts[counts > 1]
+            label = f"{card} {'+'.join(map(str, members))}"
+            LOGGER.warning("%s: [shared_slave] %d slave grid point(s) belong to several %s cards: "
+                           "the cards are connected once, to the union of their masters", label, len(shared), card)
+            slave = InterfaceMesh.merge([pairs[c][0] for c in members], name=label)
+            master = InterfaceMesh.merge([pairs[c][1] for c in members], name=label)
+            tol = max(pairs[c][2] for c in members)
+            dofs = {tuple(ops.dofs.get(c, (1, 2, 3))) for c in members}
+            if len(dofs) > 1:
+                ops.warn(f"{label}: merged cards tie different DOFs {sorted(dofs)}: their union is tied")
+                ops.dofs[first] = sorted({d for t in dofs for d in t})
+            for c in members[1:]:
+                ops.merged[c] = first
+        op = connect(master, slave, method=method, correction=correction, search=tol, label=label, **kw)
+        ops[first] = op
+        ops.diagnostics[first] = op.diagnostics
+
+
+def _check_dependencies(ops, m):
+    """A grid point dependent in an MPC must not be independent in a chain
+    that leads back to it (a cycle: Nastran stops), and should not be the
+    dependent of an MPC already in the deck. Chains are reported."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    eqs = [(e.slave, [g for g, _, _ in e.terms]) for op in ops.values() for e in op.mpc_equations()]
+    existing = {t[0][0] for sid in m.mpcs for t in m.mpcs[sid] if t}
+    dep = {s for s, _ in eqs}
+    clash = sorted(dep & existing)
+    if clash:
+        ops.warn(f"grid points {clash[:10]}{' ...' if len(clash) > 10 else ''} are already dependent in an MPC "
+                 "of the deck: dependent twice once both MPC sets are active")
+    chained = sorted({g for _, ms in eqs for g in ms if g in dep})
+    if not chained:
+        return
+    nodes = sorted(dep | {g for _, ms in eqs for g in ms})
+    idx = {g: i for i, g in enumerate(nodes)}
+    r = [idx[s] for s, ms in eqs for g in ms if g != s]
+    c = [idx[g] for s, ms in eqs for g in ms if g != s]
+    graph = coo_matrix((np.ones(len(r)), (r, c)), shape=(len(nodes), len(nodes)))
+    _, comp = connected_components(graph, directed=True, connection="strong")
+    sizes = np.bincount(comp)
+    selfloop = sorted({s for s, ms in eqs if s in ms})
+    cyc = sorted({nodes[i] for i in range(len(nodes)) if sizes[comp[i]] > 1} | set(selfloop))
+    if cyc:
+        raise ValueError(f"circular MPC dependency through grid points {cyc[:20]}: a grid point is "
+                         "(directly or through other tied points) dependent on itself; make it a master "
+                         "point of one connection only")
+    LOGGER.info("[chain] %d dependent grid point(s) are independent in another connection (MPC chain, "
+                "solved by the solver): %s", len(chained), chained[:20])
 
 
 def _rewrite_deck(deck_in, deck_out, m, ops, card, case_request=None):
@@ -124,7 +208,7 @@ def _rewrite_deck(deck_in, deck_out, m, ops, card, case_request=None):
             if u.startswith("BEGIN") and "BULK" in u:
                 section = "bulk"
             out.append(ln); continue
-        if u.startswith(card) and _card_id(ln) in ops:
+        if u.startswith(card) and (_card_id(ln) in ops or _card_id(ln) in ops.merged):
             in_card = True; out.append("$ncmproj$ " + ln); continue
         if in_card and (u.startswith("+") or u.startswith("*") or u.startswith(",") or (ln[:8].strip() == "" and u)):
             out.append("$ncmproj$ " + ln); continue
@@ -170,7 +254,7 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
     if not m.bconect:
         raise ValueError("no BCONECT card in the deck")
     ops = ConversionResult(sid or (max(list(m.sets) + list(m.bconect) + list(m.mpcs) + [0]) + 1000))
-    skipped = ops.skipped
+    skipped, pairs = ops.skipped, {}
     for cid, c in m.bconect.items():
         prg = m.bconprg.get(c["bcgpara"], {})
         if c["bcgpara"] in m.bconprg and parse_int(prg.get("IGLUE", "1")) == 0:
@@ -180,11 +264,12 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
                            elements=sorted({e for b in c["masters"] for e in m.select(bcbody=b)}))
         tol = search if search is not None else (
             nastran_float(prg["ERROR"]) if "ERROR" in prg else 0.05 * master.element_size())
-        op = _tie_pair(m, slave, master, tol, method, correction, {**kw, "label": f"BCONECT {cid}"})
-        if op is None:
+        pair = _prepare_pair(slave, master, tol, f"BCONECT {cid}")
+        if pair is None:
             skipped[cid] = f"no slave grid point within {tol:g} of the master"; continue
-        ops[cid] = op
-        ops.diagnostics[cid] = op.diagnostics
+        pairs[cid] = (*pair, tol)
+    _connect_pairs(ops, pairs, "BCONECT", method, correction, kw)
+    _check_dependencies(ops, m)
     if skipped:
         ops.warn(f"BCONECT left unchanged: {skipped}")
     _rewrite_deck(deck_in, deck_out, m, ops, "BCONECT", r"BCONTACT\s*=")
@@ -217,7 +302,7 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
     if not m.tie:
         raise ValueError("no TIE card in the deck")
     ops = ConversionResult(sid or (max(list(m.sets) + list(m.tie) + list(m.mpcs) + [0]) + 1000))
-    skipped, adjust, rot, rot_default = ops.skipped, [], [], []
+    skipped, adjust, rot, rot_default, pairs = ops.skipped, [], [], [], {}
     for tid, t in m.tie.items():
         slave, master = m.optistruct_side(t["slave"]), m.optistruct_side(t["master"])
         if master.dim == 0:
@@ -225,19 +310,20 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
         # SRCHDIS default: half of the main element size (Altair reference)
         tol = search if search is not None else (t["srchdis"] or 0.5 * master.element_size())
         forced = set(m.sets.get(t["gsetid"], [])) if t["gsetid"] else set()
-        op = _tie_pair(m, slave, master, tol, method, correction, {**kw, "label": f"TIE {tid}"}, forced)
-        if op is None:
+        pair = _prepare_pair(slave, master, tol, f"TIE {tid}", forced)
+        if pair is None:
             skipped[tid] = f"no slave grid point within {tol:g} of the master"; continue
         dofs = [int(c) for c in t["dof"] if c in "123456"] if t["dof"] else [1, 2, 3]
         if any(c > 3 for c in dofs):
             rot.append(tid)
         ops.dofs[tid] = [c for c in dofs if c <= 3] or [1, 2, 3]
-        ops[tid] = op
-        ops.diagnostics[tid] = op.diagnostics
+        pairs[tid] = (*pair, tol)
         if t["adjust"] and t["adjust"] not in ("NO", "0", "0.", "0.0"):
             adjust.append(tid)
         if t["rot"] != "NO" and slave_has_rotations(m, t["slave"]):
             rot_default.append(tid)
+    _connect_pairs(ops, pairs, "TIE", method, correction, kw)
+    _check_dependencies(ops, m)
     if rot:
         ops.warn(f"TIE {rot}: rotational DOFs (4-6) are not tied by the MPCs (translations only)")
     if rot_default:
