@@ -16,7 +16,7 @@ class ProjectionStrategy(InterpolationStrategy):
     """
 
     def __init__(self, tol=None):
-        self.tol = tol
+        self.tol: float | None = tol
 
     def build(self, slave, master):
         self.check(slave, master)

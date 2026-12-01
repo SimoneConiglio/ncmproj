@@ -4,8 +4,16 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from typing import TYPE_CHECKING, Optional
+
 import numpy as np
 from scipy.sparse import csr_matrix, issparse, kron, identity
+
+if TYPE_CHECKING:
+    from .corrections import Correction
+    from .derivatives import OperatorDerivative
+    from .mesh import InterfaceMesh
+    from .strategies.base import InterpolationStrategy
 
 
 @dataclass
@@ -29,12 +37,15 @@ class InterfaceOperator:
     timings : dict of build times (s)
     """
 
-    def __init__(self, slave, master, strategy, correction=None, drop_tol=1e-14):
-        self.slave, self.master = slave, master
-        self.strategy, self.correction = strategy.freeze(slave, master), correction
-        self.drop_tol = drop_tol
-        self.timings = {}
-        self.matrix = self._build(slave, master)
+    def __init__(self, slave: InterfaceMesh, master: InterfaceMesh, strategy: InterpolationStrategy,
+                 correction: Optional[Correction] = None, drop_tol: float = 1e-14):
+        self.slave: InterfaceMesh = slave
+        self.master: InterfaceMesh = master
+        self.strategy: InterpolationStrategy = strategy.freeze(slave, master)
+        self.correction: Optional[Correction] = correction
+        self.drop_tol: float = drop_tol
+        self.timings: dict = {}
+        self.matrix: csr_matrix = self._build(slave, master)
 
     # -- building ------------------------------------------------------------
     def _build(self, slave, master):
@@ -130,7 +141,7 @@ class InterfaceOperator:
         return out
 
     # -- derivatives -----------------------------------------------------------
-    def derivative(self, fd_step=1e-6):
+    def derivative(self, fd_step: float = 1e-6) -> OperatorDerivative:
         """:class:`~ncmproj.derivatives.OperatorDerivative` (∂Π/∂x, matrix free)."""
         from .derivatives import OperatorDerivative
         return OperatorDerivative(self, fd_step)

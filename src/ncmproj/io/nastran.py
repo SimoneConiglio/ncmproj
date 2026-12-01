@@ -632,6 +632,36 @@ def write_rbe3(op, path_or_file, eid0=1, refc="123", comps="123", tol=1e-10):
     return eid - eid0
 
 
+class ConversionResult(dict):
+    """Result of :func:`replace_bconect` / :func:`replace_tie`.
+
+    A ``{contact_id: InterfaceOperator}`` dictionary (the converted contacts)
+    with the conversion report:
+
+    * ``sid``: the MPC set written;
+    * ``skipped``: ``{contact_id: reason}`` of the contacts left unchanged;
+    * ``dofs``: ``{contact_id: [components]}`` of the tied translational DOFs;
+    * ``warnings``: the messages of the conversion (also issued as
+      :class:`UserWarning`).
+    """
+
+    def __init__(self, sid):
+        super().__init__()
+        self.sid = sid
+        self.skipped: dict = {}
+        self.dofs: dict = {}
+        self.warnings: list[str] = []
+
+    def warn(self, message):
+        import warnings
+        self.warnings.append(message)
+        warnings.warn(message, stacklevel=3)
+
+    def __repr__(self):
+        return (f"ConversionResult(sid={self.sid}, converted={sorted(self)}, skipped={self.skipped}, "
+                f"{len(self.warnings)} warning(s))")
+
+
 def _card_id(line):
     f = line.split(",") if "," in line else [line[:8], line[8:16]]
     try:
@@ -657,12 +687,12 @@ def _tie_pair(m, slave, master, tol, method, correction, kw, forced=()):
     return connect(master, slave, method=method, correction=correction, **kw)
 
 
-def _rewrite_deck(deck_in, deck_out, m, ops, sid, card, case_request=None, label=None):
+def _rewrite_deck(deck_in, deck_out, m, ops, card, case_request=None):
     """Comment out the ``card`` entries replaced by ``ops`` (and the case-control
     ``case_request`` lines), add the MPC request at the global level of the case
     control (combined by MPCADD with an existing one) and write the MPCs before
     ENDDATA."""
-    import io as _io
+    sid = ops.sid
     with open(deck_in) as fh:
         text = fh.read().splitlines()
     existing = sorted({int(x) for l in m.case for x in re.findall(r"^\s*MPC\s*=\s*(\d+)", l, re.I)})
@@ -680,8 +710,7 @@ def _rewrite_deck(deck_in, deck_out, m, ops, sid, card, case_request=None, label
     first_sub = next((i for i, l in enumerate(m.case) if l.strip().upper().startswith("SUBCASE")), len(m.case))
     global_done = any(re.match(r"\s*MPC\s*=", l, re.I) for l in m.case[:first_sub])
     if section == "bulk" and ops:
-        import warnings
-        warnings.warn(f"no case control in {deck_in}: add 'MPC = {sid}' to the subcases yourself")
+        ops.warn(f"no case control in {deck_in}: add 'MPC = {sid}' to the subcases yourself")
     for ln in text:
         u = ln.strip().upper()
         if section == "exec":
@@ -709,22 +738,21 @@ def _rewrite_deck(deck_in, deck_out, m, ops, sid, card, case_request=None, label
             out.append("$ncmproj$ " + ln); continue
         in_card = False
         if u.startswith("ENDDATA"):
-            out.extend(_mpc_block(ops, sid, card, mpcadd))
+            out.extend(_mpc_block(ops, card, mpcadd))
         out.append(ln)
     if not any(l.strip().upper().startswith("ENDDATA") for l in text):
-        out.extend(_mpc_block(ops, sid, card, mpcadd))
+        out.extend(_mpc_block(ops, card, mpcadd))
     with open(deck_out, "w") as fh:
         fh.write("\n".join(out) + "\n")
 
 
-def _mpc_block(ops, sid, card, mpcadd):
+def _mpc_block(ops, card, mpcadd):
     import io as _io
+    sid = ops.sid
     out = []
     for cid, op in ops.items():
         out.append(f"$ ncmproj: {card} {cid} replaced by MPC SID {sid} ({op.strategy}, {op.correction})")
-        eqs = op.mpc_equations()
-        if getattr(op, "tie_dofs", None):
-            eqs = [e for e in eqs if e.comp in op.tie_dofs]
+        eqs = [e for e in op.mpc_equations() if e.comp in ops.dofs.get(cid, (1, 2, 3))]
         buf = _io.StringIO(); write_mpc(eqs, buf, sid, header=False); out.append(buf.getvalue().rstrip("\n"))
     for old, new in mpcadd.items():
         out.append(f"MPCADD,{new},{old},{sid}")
@@ -743,13 +771,14 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
     cards, BCONECT cards and BCONTACT requests are commented out and
     ``MPC = sid`` is added at the global level of the case control (combined
     with an existing MPC request by MPCADD).
-    Returns ``{bconect_id: InterfaceOperator}``.
+    Returns a :class:`ConversionResult` (``{bconect_id: InterfaceOperator}``
+    with ``skipped`` and ``warnings``).
     """
     m = read_deck(deck_in)
     if not m.bconect:
         raise ValueError("no BCONECT card in the deck")
-    sid = sid or (max(list(m.sets) + list(m.bconect) + list(m.mpcs) + [0]) + 1000)
-    ops, skipped = {}, {}
+    ops = ConversionResult(sid or (max(list(m.sets) + list(m.bconect) + list(m.mpcs) + [0]) + 1000))
+    skipped = ops.skipped
     for cid, c in m.bconect.items():
         prg = m.bconprg.get(c["bcgpara"], {})
         if c["bcgpara"] in m.bconprg and _int(prg.get("IGLUE", "1")) == 0:
@@ -763,9 +792,9 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
         if op is None:
             skipped[cid] = f"no slave grid point within {tol:g} of the master"; continue
         ops[cid] = op
-    _warn_skipped("BCONECT", skipped)
-    replace_bconect.skipped = skipped
-    _rewrite_deck(deck_in, deck_out, m, ops, sid, "BCONECT", r"BCONTACT\s*=")
+    if skipped:
+        ops.warn(f"BCONECT left unchanged: {skipped}")
+    _rewrite_deck(deck_in, deck_out, m, ops, "BCONECT", r"BCONTACT\s*=")
     return ops
 
 
@@ -788,13 +817,14 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
     * ADJUST (moving the secondary nodes onto the main surface) is not applied:
       the MPCs tie the nodes where they are, and a warning lists the TIEs. TIE cards are commented out and
     ``MPC = sid`` is added at the global level of the case control.
-    Returns ``{tie_id: InterfaceOperator}``.
+    Returns a :class:`ConversionResult` (``{tie_id: InterfaceOperator}`` with
+    ``skipped``, ``dofs`` and ``warnings``).
     """
     m = read_deck(deck_in)
     if not m.tie:
         raise ValueError("no TIE card in the deck")
-    sid = sid or (max(list(m.sets) + list(m.tie) + list(m.mpcs) + [0]) + 1000)
-    ops, skipped, adjust, rot, rot_default = {}, {}, [], [], []
+    ops = ConversionResult(sid or (max(list(m.sets) + list(m.tie) + list(m.mpcs) + [0]) + 1000))
+    skipped, adjust, rot, rot_default = ops.skipped, [], [], []
     for tid, t in m.tie.items():
         slave, master = m.optistruct_side(t["slave"]), m.optistruct_side(t["master"])
         if master.dim == 0:
@@ -808,30 +838,24 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
         dofs = [int(c) for c in t["dof"] if c in "123456"] if t["dof"] else [1, 2, 3]
         if any(c > 3 for c in dofs):
             rot.append(tid)
-        op.tie_dofs = [c for c in dofs if c <= 3] or [1, 2, 3]
+        ops.dofs[tid] = [c for c in dofs if c <= 3] or [1, 2, 3]
         ops[tid] = op
         if t["adjust"] and t["adjust"] not in ("NO", "0", "0.", "0.0"):
             adjust.append(tid)
-        if t["discret"] == "N2N":
-            pass                                  # unreachable: N2N needs a GRID main side
         if t["rot"] != "NO" and slave_has_rotations(m, t["slave"]):
             rot_default.append(tid)
     if rot:
-        import warnings
-        warnings.warn(f"TIE {rot}: rotational DOFs (4-6) are not tied by the MPCs (translations only)")
+        ops.warn(f"TIE {rot}: rotational DOFs (4-6) are not tied by the MPCs (translations only)")
     if rot_default:
-        import warnings
-        warnings.warn(f"TIE {rot_default}: ROT is YES (default): OptiStruct also matches the rotations of the "
-                      "secondary (shell / beam) nodes to the main patch; the MPCs tie translations only")
+        ops.warn(f"TIE {rot_default}: ROT is YES (default): OptiStruct also matches the rotations of the "
+                 "secondary (shell / beam) nodes to the main patch; the MPCs tie translations only")
     if m.unsupported:
-        import warnings
-        warnings.warn("; ".join(m.unsupported))
+        ops.warn("; ".join(m.unsupported))
     if adjust:
-        import warnings
-        warnings.warn(f"TIE {adjust}: ADJUST is not applied (slave nodes kept at their positions)")
-    _warn_skipped("TIE", skipped)
-    replace_tie.skipped = skipped
-    _rewrite_deck(deck_in, deck_out, m, ops, sid, "TIE")
+        ops.warn(f"TIE {adjust}: ADJUST is not applied (slave nodes kept at their positions)")
+    if skipped:
+        ops.warn(f"TIE left unchanged: {skipped}")
+    _rewrite_deck(deck_in, deck_out, m, ops, "TIE")
     return ops
 
 
@@ -852,7 +876,3 @@ def slave_has_rotations(m, sid):
     return any(m.elements[e][0] in SHELLS or m.elements[e][0] in BEAMS for e in eids if e in m.elements)
 
 
-def _warn_skipped(card, skipped):
-    if skipped:
-        import warnings
-        warnings.warn(f"{card} left unchanged: {skipped}")

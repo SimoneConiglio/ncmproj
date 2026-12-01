@@ -28,25 +28,24 @@ Largest modules: `io/nastran` (748 LOC, 39 functions), `mesh` (328), `benchmark`
 
 ## 2. Design patterns
 
-ArchLens on the code as it is finds **Factory Method** (`InterpolationStrategy.build()`
-deferred to 5 strategies), **Command** + **Interface** (`Correction.apply()` with 3
-implementations) and 4 **data classes** (`ElementBlock`, `Projection`, `MPCEquation`,
-`Config`, the last one frozen).
+ArchLens on the current code (the attributes that carry the design are annotated since
+recommendation 1 was applied) finds:
 
-It misses most of the intended design because the attributes that carry it have **no
-type annotation** (ArchLens cannot infer `self.strategy = strategy.freeze(...)`). With 6
-annotations added on a copy of the code (`InterfaceOperator.strategy / correction /
-slave / master`, `WACAStrategy.base`, `Pipeline.steps`, `OperatorDerivative.op`,
-`InterfaceMesh.blocks`), ArchLens recovers 6 more relations and the patterns below:
+| Pattern | Participants | Confidence |
+|---|---|---|
+| Strategy | `InterfaceOperator` (context) → `InterpolationStrategy` (5 concrete) | 0.85 |
+| Strategy | `InterfaceOperator` → `Correction` (3 concrete) | 0.85 |
+| Decorator | `WACAStrategy` wraps an `InterpolationStrategy` in `base`, forwards `build()` / `freeze()` | 0.90 |
+| Composite | `Pipeline` holds `steps: list[Correction]` and iterates over them | 0.90 |
+| Command | `Correction.apply()` (3 implementations) | 0.70 |
+| Factory Method | `InterpolationStrategy.build()` (false positive, see below) | 0.80 |
+| Context Manager | `backend.use` | 1.0 |
+| Interface, Data Class | `Correction`; `ElementBlock`, `Projection`, `MPCEquation`, `Config` (frozen) | 1.0 |
 
-| Pattern | Participants | Confidence | Found without annotations |
-|---|---|---|---|
-| Strategy | `InterfaceOperator` (context) → `InterpolationStrategy` (5 concrete) | 0.85 | no |
-| Strategy | `InterfaceOperator` → `Correction` (3 concrete) | 0.85 | no |
-| Decorator | `WACAStrategy` wraps an `InterpolationStrategy` in `base`, forwards `build()` / `freeze()` | 0.90 | no |
-| Composite | `Pipeline` holds `steps: list[Correction]` and iterates over them | 0.90 | no |
-| Command | `Correction.apply()`; `InterfaceOperator` as invoker | 0.70 | yes (0.55, no invoker) |
-| Factory Method | `InterpolationStrategy.build()` | 0.80 | yes |
+Before the annotations, ArchLens found only the Factory Method, the Command and the
+idioms: the Strategy, Decorator and Composite were invisible because
+`self.strategy = strategy.freeze(...)`, `self.base = make_strategy(base)` or
+`self.steps = list(steps)` carry no type.
 
 Not detectable by ArchLens (module-level code), but present:
 
@@ -89,9 +88,11 @@ Findings:
    `strategies.mortar.coupling_mass`; `local_correction.radius_patterns` and
    `corrections.radius_patterns`; `operators.rbf/esf/wrm/waca` and the strategies
    (kept equal by `test_strategies_match_legacy_functions`).
-5. **Global mutable state**: `backend._MODE` (process-wide backend choice), the
-   strategy `_REGISTRY` (expected for a registry), and `replace_tie.skipped` /
-   `replace_bconect.skipped` (results stored as function attributes).
+5. **Global mutable state** (fixed): the backend choice is a `ContextVar` with a
+   scoped `with backend.use(...)`, and `replace_bconect` / `replace_tie` return a
+   `ConversionResult` (operators, `skipped`, `dofs`, `warnings`) instead of storing
+   results as function attributes. The strategy `_REGISTRY` remains, as expected for
+   a registry.
 
 ## 4. Hot spots
 
@@ -107,6 +108,9 @@ Findings:
 
 ## 5. Recommendations (by value / effort)
 
+Status: **1, 4 and 6 are done** (commit "Apply architecture review recommendations 1-3");
+2, 3 and 5 are open.
+
 | # | Action | Effort | Effect |
 |---|---|---|---|
 | 1 | Annotate the attributes that carry the design (the 8 above, then the public classes) | low | ArchLens (and IDEs, mypy) see the Strategy / Decorator / Composite structure; documents the API |
@@ -116,5 +120,4 @@ Findings:
 | 5 | Move the paper reproduction (`operators`, `interface`, `coupling`, `fem`, `benchmark`, `dynamics`, ...) under `ncmproj.paper` (or `ncmproj.legacy`), re-implemented on `InterfaceMesh` where it is kept | high | one mesh class, one implementation per method |
 | 6 | Make the backend choice a context manager / parameter (`with ncm.backend.use("cpp"):`) | low | no process-wide switch in tests and threads |
 
-The `archlens/` folder is generated from the code as it is (without the annotations of
-recommendation 1).
+The `archlens/` folder is generated from the current code.

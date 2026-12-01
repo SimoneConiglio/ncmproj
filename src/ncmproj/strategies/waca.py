@@ -16,7 +16,7 @@ class WACAStrategy(InterpolationStrategy):
     """
 
     def __init__(self, base="rbf"):
-        self.base = make_strategy(base)
+        self.base: InterpolationStrategy = make_strategy(base)
 
     def freeze(self, slave, master):
         from copy import deepcopy

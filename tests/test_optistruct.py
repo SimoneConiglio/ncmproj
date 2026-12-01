@@ -67,7 +67,7 @@ def test_replace_tie_surface_and_nodes(tmp_path):
     assert not m2.tie                                                  # TIE cards commented out
     eqs = _equations(m2)
     assert len(eqs) == sum(len(op.mpc_equations()) for op in ops.values())
-    assert ops[1].tie_dofs == [1, 2, 3]
+    assert ops.dofs[1] == [1, 2, 3] and ops.sid in ncm.read_deck(str(out)).mpcs
     text = out.read_text().splitlines()
     # MPC request at the global level of the case control (before the first SUBCASE)
     assert text.index("MPC = " + str(next(iter(m2.mpcs)))) < next(i for i, l in enumerate(text) if l.startswith("SUBCASE"))
@@ -89,7 +89,7 @@ def test_srchdis_limits_the_tied_points(tmp_path):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         ops = ncm.replace_tie(str(deck), str(out))                      # SRCHDIS 0.01 < gap
-    assert set(ops) == {2} and 1 in ncm.replace_tie.skipped
+    assert set(ops) == {2} and 1 in ops.skipped and any("TIE left unchanged" in w for w in ops.warnings)
     ops = ncm.replace_tie(str(deck), str(out), search=0.1)              # override
     assert set(ops) == {1, 2}
 
@@ -131,7 +131,7 @@ def test_dof_and_gsetid(tmp_path):
         warnings.simplefilter("ignore")
         ops = ncm.replace_tie(str(deck), str(out))
     # SRCHDIS 0.01 < gap: only the GSETID grids are tied, and only DOF 3
-    assert sorted(ops[1].slave.node_ids) == [1001, 1002] and ops[1].tie_dofs == [3]
+    assert sorted(ops[1].slave.node_ids) == [1001, 1002] and ops.dofs[1] == [3]
     eqs = [t for e in ncm.read_deck(str(out)).mpcs.values() for t in e]
     assert {t[0][1] for t in eqs if t[0][0] in (1001, 1002)} == {3}
 

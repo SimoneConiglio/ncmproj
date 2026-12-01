@@ -21,6 +21,10 @@ from __future__ import annotations
 import numpy as np
 from scipy.sparse import coo_matrix, csr_matrix, identity, kron
 from scipy.sparse.linalg import LinearOperator
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .interface_operator import InterfaceOperator
 
 from .strategies.projection import ProjectionStrategy
 from .strategies.rbf import RBFStrategy, wendland, wendland_prime
@@ -100,8 +104,8 @@ def _projection_terms(op):
 class OperatorDerivative:
     """Derivatives of an :class:`~ncmproj.interface_operator.InterfaceOperator`."""
 
-    def __init__(self, op, fd_step=1e-6):
-        self.op = op
+    def __init__(self, op: InterfaceOperator, fd_step: float = 1e-6):
+        self.op: InterfaceOperator = op
         self.h = fd_step * max(np.ptp(np.vstack([op.slave.x, op.master.x]), axis=0).max(), 1e-300)
         s = op.strategy
         self.mode = "analytic" if (op.correction is None and isinstance(s, (ProjectionStrategy, RBFStrategy))

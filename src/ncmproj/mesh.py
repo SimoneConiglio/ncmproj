@@ -225,14 +225,14 @@ class InterfaceMesh:
     """
 
     def __init__(self, coords, blocks=None, node_ids=None, name=""):
-        self.x = np.asarray(coords, float).reshape(-1, 3)
-        self.node_ids = np.arange(len(self.x)) if node_ids is None else np.asarray(node_ids)
+        self.x: np.ndarray = np.asarray(coords, float).reshape(-1, 3)
+        self.node_ids: np.ndarray = np.arange(len(self.x)) if node_ids is None else np.asarray(node_ids)
         if blocks is None:
             blocks = [ElementBlock(element_type("point"), np.arange(len(self.x))[:, None])]
         elif isinstance(blocks, dict):
             blocks = [ElementBlock(element_type(k), v) for k, v in blocks.items()]
-        self.blocks = list(blocks)
-        self.name = name
+        self.blocks: list[ElementBlock] = list(blocks)
+        self.name: str = name
         self._tree = None
 
     # -- constructors ---------------------------------------------------------

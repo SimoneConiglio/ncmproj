@@ -26,9 +26,9 @@ class RBFStrategy(InterpolationStrategy):
     """
 
     def __init__(self, radius_factor=3.0, relocalized=True, radius=None):
-        self.radius_factor = radius_factor
-        self.relocalized = relocalized
-        self.fixed_radius = radius           # absolute radius (frozen); None = from mesh size
+        self.radius_factor: float = radius_factor
+        self.relocalized: bool = relocalized
+        self.fixed_radius: float | None = radius           # absolute radius (frozen); None = from mesh size
 
     def radius(self, master):
         return self.fixed_radius if self.fixed_radius is not None else self.radius_factor * master.element_size()

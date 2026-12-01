@@ -94,6 +94,7 @@ ops = ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid"
 
 # OptiStruct TIE -> MPC
 ops = ncm.replace_tie("in.fem", "out.fem", method="waca", correction="rigid", search=None)
+ops[1]; ops.skipped; ops.dofs; ops.warnings; ops.sid    # ConversionResult (both converters)
 ```
 
 `replace_tie` converts OptiStruct `TIE` cards, following the Altair OptiStruct
@@ -175,7 +176,9 @@ J = D.linear_operator(u_master, wrt="both")   # matrix free: dx -> (∂Π/∂x d
 
 ## 4. Backend
 
-`ncmproj.backend.use("auto" | "cpp" | "python")`.
+`ncmproj.backend.use("auto" | "cpp" | "python")`, alone (for the rest of the current
+context) or scoped: `with ncmproj.backend.use("python"): ...`. The choice is held in a
+`ContextVar`, so it does not leak to other threads or asyncio tasks.
 
 The C++/OpenMP extension (`cpp/ncm_core.cpp`, built by `pip install -e .`)
 provides two kernels:

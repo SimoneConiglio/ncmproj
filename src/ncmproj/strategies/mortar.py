@@ -28,7 +28,7 @@ class MortarStrategy(InterpolationStrategy):
     (points) there is nothing to integrate: falls back to projection."""
 
     def __init__(self, nsub=4):
-        self.nsub = nsub
+        self.nsub: int = nsub
 
     def build(self, slave, master):
         if slave.dim == 0:
@@ -41,7 +41,7 @@ class LumpedMortarStrategy(InterpolationStrategy):
     """Π = S2^{-1} M21 (lumped slave mass): local, rows sum to one."""
 
     def __init__(self, nsub=4):
-        self.nsub = nsub
+        self.nsub: int = nsub
 
     def build(self, slave, master):
         if slave.dim == 0:

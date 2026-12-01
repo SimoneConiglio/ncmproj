@@ -93,9 +93,10 @@ def test_cpp_backend_matches_python():
     M, S = grid(6), grid(11, z=0.03)
     out = {}
     for mode in ("python", "cpp"):
-        be.use(mode)
-        out[mode] = ncm.connect(M, S, method="rbf").matrix.toarray()
-    be.use("auto")
+        with be.use(mode):
+            assert be.active() == mode
+            out[mode] = ncm.connect(M, S, method="rbf").matrix.toarray()
+    assert be.mode() == "auto"                                          # restored
     assert np.abs(out["python"] - out["cpp"]).max() < 1e-12
 
 
@@ -161,3 +162,15 @@ def test_free_edges_and_rbe3(tmp_path):
     op = ncm.connect(m.surface(pids=[1]), ncm.nodes([[2.0, 3.0, 0.5]], node_ids=[99999]))
     n = ncm.write_rbe3(op, str(tmp_path / "rbe3.bdf"), eid0=5000)
     assert n == 1 and "RBE3*" in (tmp_path / "rbe3.bdf").read_text()
+
+
+def test_backend_choice_is_scoped_and_per_thread():
+    import threading
+    seen = {}
+    with be.use("python"):
+        t = threading.Thread(target=lambda: seen.setdefault("thread", be.mode()))
+        t.start(); t.join()
+        assert be.mode() == "python"
+    assert be.mode() == "auto" and seen["thread"] == "auto"            # no leak to other threads
+    with pytest.raises(ValueError):
+        be.use("gpu")

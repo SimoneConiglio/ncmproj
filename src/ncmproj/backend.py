@@ -1,5 +1,16 @@
 """Compute backend selection: C++/OpenMP extension (``ncmproj._core``) with a
-pure NumPy fallback.  ``ncmproj.backend.use("python" | "cpp" | "auto")``."""
+pure NumPy fallback.
+
+>>> from ncmproj import backend
+>>> with backend.use("python"):        # scoped: restored on exit
+...     op = ncm.connect(master, slave)
+>>> backend.use("cpp")                 # or for the rest of the current context
+
+The mode is held in a :class:`contextvars.ContextVar`: a scoped choice does not
+leak to other threads or asyncio tasks.
+"""
+from contextvars import ContextVar
+
 import numpy as np
 
 try:
@@ -9,21 +20,40 @@ except ImportError:          # extension not built
     _core = None
     HAVE_CPP = False
 
-_MODE = "auto"
+_MODE: ContextVar[str] = ContextVar("ncmproj_backend", default="auto")
 
 
-def use(mode):
-    """Select the backend globally: 'auto' (C++ if built), 'cpp' or 'python'."""
-    global _MODE
-    if mode not in ("auto", "cpp", "python"):
-        raise ValueError(mode)
-    if mode == "cpp" and not HAVE_CPP:
-        raise RuntimeError("C++ backend not built (pip install -e . with a C++ compiler)")
-    _MODE = mode
+class use:
+    """Select the backend: ``'auto'`` (C++ when built), ``'cpp'`` or ``'python'``.
+
+    Called alone, the choice holds for the rest of the current context; used
+    as a context manager, the previous choice is restored on exit.
+    """
+
+    def __init__(self, mode):
+        if mode not in ("auto", "cpp", "python"):
+            raise ValueError(f"backend mode {mode!r}: expected 'auto', 'cpp' or 'python'")
+        if mode == "cpp" and not HAVE_CPP:
+            raise RuntimeError("C++ backend not built (pip install -e . with a C++ compiler)")
+        self.mode = mode
+        self._token = _MODE.set(mode)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        _MODE.reset(self._token)
+        return False
+
+
+def mode():
+    """The backend mode of the current context ('auto', 'cpp' or 'python')."""
+    return _MODE.get()
 
 
 def active(prefer=None):
-    m = prefer or _MODE
+    """The backend that will run: 'cpp' or 'python'."""
+    m = prefer or _MODE.get()
     return "cpp" if (m in ("auto", "cpp") and HAVE_CPP) else "python"
 
 

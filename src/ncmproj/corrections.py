@@ -120,7 +120,9 @@ class KinematicCorrection(Correction):
     or ``'affine'`` (kinematic patch test; flat interfaces only)."""
 
     def __init__(self, level="rigid", local=True, rings=3):
-        self.level, self.local, self.rings = level, local, rings
+        self.level: str = level
+        self.local: bool = local
+        self.rings: int = rings
 
     def apply(self, Pi, slave, master):
         P = Pi.toarray() if issparse(Pi) else np.asarray(Pi, float)
@@ -150,7 +152,11 @@ class StaticCorrection(Correction):
     2D-2D interfaces only."""
 
     def __init__(self, columns="constant", integration="common", local=True, rings=3, atol=1e-5):
-        self.columns, self.integration, self.local, self.rings, self.atol = columns, integration, local, rings, atol
+        self.columns: str = columns
+        self.integration: str = integration
+        self.local: bool = local
+        self.rings: int = rings
+        self.atol: float = atol
 
     def apply(self, Pi, slave, master):
         if slave.dim != 2 or master.dim != 2:
@@ -189,7 +195,7 @@ class Pipeline(Correction):
     """Composite: applies several corrections in sequence."""
 
     def __init__(self, *steps):
-        self.steps = list(steps)
+        self.steps: list[Correction] = list(steps)
 
     def apply(self, Pi, slave, master):
         for s in self.steps:
