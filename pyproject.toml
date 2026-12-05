@@ -8,10 +8,45 @@ version = "0.5.0"
 description = "Tying non-matching FE meshes: Weighted Average Continuity Approach (WACA) and a priori Moment Correction (Coniglio, Gogu, Morlier 2018)"
 readme = "README.md"
 requires-python = ">=3.9"
+license = { text = "Proprietary (to be published)" }
+authors = [{ name = "Simone Coniglio" }]
+keywords = ["finite elements", "mesh tying", "non-matching meshes", "mortar", "WACA", "Nastran", "OptiStruct", "MPC"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: C++",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Operating System :: OS Independent",
+]
 dependencies = ["numpy>=1.22", "scipy>=1.8"]
 
 [project.optional-dependencies]
 test = ["pytest"]
+docs = ["sphinx>=7", "myst-parser>=2", "furo"]
+
+[project.urls]
+Repository = "https://github.com/SimoneConiglio/ncmproj"
+Paper = "https://hal.science/hal-01881073"
+
+[dependency-groups]
+dev = ["pytest", "pybind11>=2.10"]
+docs = ["sphinx>=7", "myst-parser>=2", "furo"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.cibuildwheel]
+build = "cp39-* cp310-* cp311-* cp312-* cp313-*"
+skip = "*-musllinux_* *-win32 *_i686"
+test-requires = "pytest"
+test-command = "pytest -q {project}/tests -x -p no:cacheprovider"
+environment = { NCMPROJ_REQUIRE_CPP = "1" }
+
+[tool.cibuildwheel.macos]
+archs = ["x86_64", "arm64"]

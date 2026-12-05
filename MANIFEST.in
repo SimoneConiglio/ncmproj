@@ -1,0 +1,3 @@
+include README.md
+include cpp/*.cpp
+recursive-include tests *.py

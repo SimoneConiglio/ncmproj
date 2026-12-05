@@ -10,7 +10,9 @@
 #include <string>
 #include <vector>
 #ifdef _OPENMP
+#ifdef _OPENMP
 #include <omp.h>
+#endif
 #endif
 
 namespace py = pybind11;
@@ -207,7 +209,11 @@ py::tuple local_rigid(Arr P, Arr xm, Arr xs, IArr ptr, IArr idx, double L) {
 
 int num_threads() {
 #ifdef _OPENMP
+#ifdef _OPENMP
     return omp_get_max_threads();
+#else
+    return 1;  // built without OpenMP (e.g. Apple clang)
+#endif
 #else
     return 1;
 #endif

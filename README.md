@@ -45,7 +45,12 @@ pip install -e ".[test]"
 ```
 
 This needs Python ≥ 3.9, NumPy and SciPy. The C++ backend is built when a compiler and
-`pybind11` are available.
+`pybind11` are available. With uv: `uv sync --group dev`, then `uv run pytest -q`.
+
+Prebuilt wheels for Linux, Windows and macOS, which need no compiler, are attached to the
+GitHub Releases. They are built by `.github/workflows/release.yml` on every `v*` tag, and
+PyPI publishing is ready for when the package goes public. See
+[`docs/installation.md`](docs/installation.md).
 
 ## Quick start
 
