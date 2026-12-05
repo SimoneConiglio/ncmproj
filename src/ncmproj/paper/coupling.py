@@ -73,7 +73,10 @@ def solve_tied(master, slave, Pi, Q=None):
     Q : optional (3 n_m, 3 n_s) Internodes force operator. If given, the
         interface balance is ``r_m + Q r_s = 0`` (non-symmetric system).
 
-    Returns ``(u_master, u_slave)`` full displacement vectors.
+    Returns
+    -------
+    tuple
+        ``(u_master, u_slave)``, the full displacement vectors.
     """
     K = block_diag2(master.K, slave.K)
     f = np.r_[master.f, slave.f]

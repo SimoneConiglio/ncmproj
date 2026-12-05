@@ -10,3 +10,4 @@ build/
 examples/*.bdf
 examples/*.inc
 *.whl
+docs/_build/

@@ -21,15 +21,22 @@ def wendland_prime(r, rs):
 class RBFStrategy(InterpolationStrategy):
     """Wendland C2 RBF interpolation on the master nodes.
 
-    radius_factor : support radius = factor x mean master element size.
-    relocalized   : rescale rows to sum to one (RL-RBF, eq. 22).
-    feature_angle : split a 2D master along its feature edges (degrees) and
-                    interpolate each slave node from the patches nearest to it
-                    only (:mod:`ncmproj.features`); ``None`` disables it.
-    detour_ratio  : drop the master nodes inside the support whose distance
-                    along the master exceeds this ratio x the straight one
-                    (stencils jumping across a gap, e.g. a filleted U);
-                    ``None`` disables it.
+    Parameters
+    ----------
+    radius_factor : float
+        Support radius = factor x mean master element size.
+    relocalized : bool
+        Rescale rows to sum to one (RL-RBF, eq. 22).
+    radius : float, optional
+        Absolute support radius (frozen); ``None`` derives it from the mesh size.
+    feature_angle : float or None
+        Split a 2D master along its feature edges (degrees) and interpolate
+        each slave node from the patches nearest to it only
+        (:mod:`ncmproj.features`); ``None`` disables it.
+    detour_ratio : float or None
+        Drop the master nodes inside the support whose distance along the
+        master exceeds this ratio x the straight one (stencils jumping across
+        a gap, e.g. a filleted U); ``None`` disables it.
     """
 
     def __init__(self, radius_factor=3.0, relocalized=True, radius=None, feature_angle=30.0,

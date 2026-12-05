@@ -44,7 +44,7 @@ def moment_correction(Pi, x_master, x_slave, rcond=1e-12):
 
 
 def moment_balance_residual(Pi, x_master, x_slave):
-    """max |(Π21)_k2 A_k2^T - b^T| over all lines (0 for a corrected operator)."""
+    """``max |(Π21)_k2 A_k2^T - b^T|`` over all lines (0 for a corrected operator)."""
     b = np.vstack([np.eye(3), np.zeros((3, 3))])
     err = 0.0
     for j, xj in enumerate(np.asarray(x_slave, float)):
@@ -84,7 +84,7 @@ def kinematic_correction(Pi, x_master, x_slave, level="rigid", rcond=1e-10):
 
 
 def reproduction_error(Pi, x_master, x_slave, kind="rigid", seed=0, trials=5):
-    """max |Pi v_1 - v_2| / max|v_2| over random rigid or affine fields."""
+    """``max |Pi v_1 - v_2| / max |v_2|`` over random rigid or affine fields."""
     rng = np.random.default_rng(seed)
     xm, xs = np.asarray(x_master, float), np.asarray(x_slave, float)
     err = 0.0

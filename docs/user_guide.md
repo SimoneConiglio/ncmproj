@@ -1,4 +1,4 @@
-# ncmproj user guide (v0.4)
+# User guide
 
 `ncmproj` builds interface operators Π that tie a **slave** mesh to a **master**
 mesh: `u_slave = Π u_master` for displacements and `f_master = Πᵀ f_slave` for

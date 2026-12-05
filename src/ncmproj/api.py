@@ -16,14 +16,14 @@ The whole library behind three calls::
 
 Interface types are inferred from the topological dimension of the meshes:
 
-=============  =================================  ============================
-slave \\ master  1D (lines)                         2D (surfaces) / 3D (solids)
-=============  =================================  ============================
-0D (nodes)     node-to-line                       node-to-surface / -in-volume
-1D (lines)     line-to-line (shell edge to beam,   line-to-surface (shell edge
-               shell edge to shell edge)          on shell, beam on solid face)
-2D (surfaces)  --                                 surface-to-surface (glue)
-=============  =================================  ============================
+================  ==================================  ==============================
+slave \\ master    1D (lines)                          2D (surfaces) / 3D (solids)
+================  ==================================  ==============================
+0D (nodes)        node-to-line                        node-to-surface / -in-volume
+1D (lines)        line-to-line (shell edge to beam,   line-to-surface (shell edge
+                  shell edge to shell edge)           on shell, beam on solid face)
+2D (surfaces)     --                                  surface-to-surface (glue)
+================  ==================================  ==============================
 """
 from __future__ import annotations
 

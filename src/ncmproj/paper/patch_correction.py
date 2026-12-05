@@ -38,13 +38,18 @@ def patch_correction(Pi, master, slave, level="affine", act_master=None, act_sla
     ``master``/``slave`` are :class:`~ncmproj.interface.Surface`; ``act_*`` are
     boolean masks of the interface nodes kept in Π (default: all).
 
-    static : 'own'    -> each side integrated on its own facets;
-             'common' -> both sides integrated on the slave facets Γ2ʰ, master
-                         shape functions at the projected points (as WRM).
-    target : 'nodes'     -> rows reproduce fields at the slave nodes x_j;
-             'projected' -> rows reproduce fields at P x_j on Γ1ʰ (the common
-                            surface geometry used by the columns).
-    info : optional dict, receives the relative size of the compatibility shift.
+    Parameters
+    ----------
+    static : {'own', 'common'}
+        ``'own'``: each side integrated on its own facets; ``'common'``: both
+        sides integrated on the slave facets Γ2ʰ, master shape functions at the
+        projected points (as WRM).
+    target : {'nodes', 'projected'}
+        ``'nodes'``: rows reproduce fields at the slave nodes x_j;
+        ``'projected'``: rows reproduce fields at P x_j on Γ1ʰ (the common
+        surface geometry used by the columns).
+    info : dict, optional
+        Receives the relative size of the compatibility shift.
     """
     am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
     as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
@@ -103,7 +108,7 @@ def patch_correction(Pi, master, slave, level="affine", act_master=None, act_sla
 
 
 def static_residual(Pi, master, slave, act_master=None, act_slave=None):
-    """max |Π^T F_Γ2 - F_Γ1| / max |F_Γ1| (0 = constant tractions transfer exactly)."""
+    """``max |Π^T F_Γ2 - F_Γ1| / max |F_Γ1|`` (0 = constant tractions transfer exactly)."""
     am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
     as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
     F1 = master.traction_forces()[np.repeat(am, 3)]

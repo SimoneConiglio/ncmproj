@@ -1,0 +1,53 @@
+# ncmproj
+
+**Tying non-matching finite element meshes.** `ncmproj` builds the interface operator Π
+that ties a *slave* mesh to a *master* mesh, `u_slave = Π u_master` for displacements and
+`f_master = Πᵀ f_slave` for forces, with the strategies of Coniglio, Gogu and Morlier (2018):
+RL-RBF, element shape function projection, weighted residuals / mortar, Internodes and the
+**Weighted Average Continuity Approach (WACA)**, with the **a priori moment correction** that
+makes the force and moment transfer exact.
+
+On top of the paper, the package offers:
+
+- a high-level, documented Python API (`ncmproj.connect`) for 0D, 1D, 2D and 3D interfaces
+  (node-to-surface, beam-on-shell, shell edges, beams in solids);
+- pluggable strategies and composable corrections (rigid, affine, traction columns, localised);
+- an independent Nastran / OptiStruct reader and writer: MPC / RBE3 output, conversion of
+  MSC `BCONECT` glued contacts and OptiStruct `TIE` cards to MPCs;
+- robustness on real geometry: sharp edges, filleted U profiles, slaves tied to several
+  masters, and a priori diagnostics logged before building;
+- matrix-free derivatives with respect to node positions, for shape optimisation;
+- an optional C++ / OpenMP backend.
+
+```python
+import ncmproj as ncm
+
+op = ncm.connect(master, slave)          # WACA + local moment correction for 2D-2D
+op.check()                               # force and moment balance
+ncm.write_mpc(op, "glue.bdf", sid=100)
+ncm.replace_tie("model.fem", "model_mpc.fem")
+```
+
+```{toctree}
+:maxdepth: 2
+:caption: Using ncmproj
+
+installation
+quickstart
+user_guide
+```
+
+```{toctree}
+:maxdepth: 2
+:caption: Background
+
+paper
+architecture
+```
+
+```{toctree}
+:maxdepth: 2
+:caption: Reference
+
+api/index
+```

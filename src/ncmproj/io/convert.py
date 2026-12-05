@@ -293,8 +293,9 @@ def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, 
     * ROT (default YES): OptiStruct also matches the rotations of shell / beam
       secondary nodes to the main patch; the MPCs do not (warning).
     * ADJUST (moving the secondary nodes onto the main surface) is not applied:
-      the MPCs tie the nodes where they are, and a warning lists the TIEs. TIE cards are commented out and
-    ``MPC = sid`` is added at the global level of the case control.
+      the MPCs tie the nodes where they are, and a warning lists the TIEs.
+
+    TIE cards are commented out and ``MPC = sid`` is added at the global level of the case control.
     Returns a :class:`ConversionResult` (``{tie_id: InterfaceOperator}`` with
     ``skipped``, ``dofs`` and ``warnings``).
     """

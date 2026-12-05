@@ -138,7 +138,7 @@ def local_two_sided(Pi, master, slave, patterns, columns="static", static="own",
     ``atol`` (LSMR tolerance) defaults to 1e-5: on curved interfaces the
     columns cannot be met exactly (geometric floor ~1e-3), and iterating the
     least-squares problem to full convergence only adds large oscillating
-    weights (|ΔΠ| 5 -> 40) for no gain; early stopping regularises.
+    weights (``|ΔΠ|`` 5 -> 40) for no gain; early stopping regularises.
     """
     am = np.ones(master.n, bool) if act_master is None else np.asarray(act_master)
     as_ = np.ones(slave.n, bool) if act_slave is None else np.asarray(act_slave)
