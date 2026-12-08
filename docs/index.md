@@ -1,8 +1,8 @@
 # ncmproj
 
 **Tying non-matching finite element meshes.** `ncmproj` builds the interface operator Π
-that ties a *slave* mesh to a *master* mesh, `u_slave = Π u_master` for displacements and
-`f_master = Πᵀ f_slave` for forces, with the strategies of Coniglio, Gogu and Morlier (2018):
+that ties a *slave* mesh to a *master* mesh, $u_{\text{slave}} = \Pi\, u_{\text{master}}$ for displacements and
+$f_{\text{master}} = \Pi^T f_{\text{slave}}$ for forces, with the strategies of Coniglio, Gogu and Morlier (2018):
 RL-RBF, element shape function projection, weighted residuals / mortar, Internodes and the
 **Weighted Average Continuity Approach (WACA)**, with the **a priori moment correction** that
 makes the force and moment transfer exact.
@@ -42,6 +42,7 @@ examples
 :maxdepth: 2
 :caption: Design and background
 
+theory
 architecture
 design_patterns
 paper

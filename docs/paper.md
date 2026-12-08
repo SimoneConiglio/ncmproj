@@ -22,9 +22,9 @@ the object-oriented API (section "Python API") shares its numerical kernels thro
 |---|---|
 | RBF / RL-RBF interpolation, Wendland C2 (eq. 24–30) | `paper.operators.rbf` |
 | Element Shape Function projection (eq. 31–35) | `paper.operators.esf`, `Surface.project` |
-| Weighted Residual / Mortar, `Π21 = M2⁻¹ M21` (eq. 36–41) | `paper.operators.wrm`, `paper.operators.mortar_mass` |
-| Internodes, `Q12 = M1 Π12 M2⁻¹` (eq. 55–61) | `paper.operators.internodes_q` |
-| **WACA**, `Π*21 = M2⁻¹ S2 Π21 S1⁻¹ M1` (eq. 62–69) | `paper.operators.waca` |
+| Weighted Residual / Mortar, $\Pi_{21} = M_2^{-1} M_{21}$ (eq. 36–41) | `paper.operators.wrm`, `paper.operators.mortar_mass` |
+| Internodes, $Q_{12} = M_1 \Pi_{12} M_2^{-1}$ (eq. 55–61) | `paper.operators.internodes_q` |
+| **WACA**, $\Pi^*_{21} = M_2^{-1} S_2 \Pi_{21} S_1^{-1} M_1$ (eq. 62–69) | `paper.operators.waca` |
 | **A priori moment correction** (eq. 70–77) | `paper.moment_correction.moment_correction` |
 | Extension: localised sparse corrections | `paper.local_correction` (`radius_patterns`, `local_kinematic_correction`, `local_two_sided`) |
 | Extension: bending columns (21 equilibrated linear stress states) | `paper.patch_correction.bending_correction`, `paper.benchmark.bending_patch_test` |
@@ -38,7 +38,7 @@ the object-oriented API (section "Python API") shares its numerical kernels thro
 The moment correction works one line at a time. For each slave DOF `k2`, the line of Π21
 is replaced by the closest line (in the least-squares sense) that satisfies the resultant
 condition (eq. 22) and the moment balance about the slave node (eq. 73):
-`s = Π_k2 + A_k2ᵀ (A_k2 A_k2ᵀ)⁻¹ (b − A_k2 Π_k2)`. It applies to any elimination operator.
+$s = \Pi_{k_2} + A_{k_2}^T \left(A_{k_2} A_{k_2}^T\right)^{-1} \left(b - A_{k_2} \Pi_{k_2}\right)$. It applies to any elimination operator.
 For Internodes it is applied to the columns of Q12, as the paper prescribes.
 
 ## Usage
@@ -65,7 +65,7 @@ python -m ncmproj.paper.benchmark --config 2 --csv results/results_config2.csv
 ```
 
 As in the paper, each mesh is built by translating a constant-curvature spherical cap,
-`δ(x,y) = √(R² − x² − y²) − R`, along z. Every layer of nodes therefore lies on the same
+$\delta(x,y) = \sqrt{R^2 - x^2 - y^2} - R$, along z. Every layer of nodes therefore lies on the same
 sphere shifted in z, including the interface and both spherical ends. Each mesh's own facets
 approximate the sphere, so Γ1ʰ ≠ Γ2ʰ (geometric inconsistency, Fig. 6). The bottom face
 is clamped. The top face carries a 30.25 MPa traction along z ("pure traction") or along
@@ -118,19 +118,19 @@ Run any m with `--n`.
 ## Extension: dynamics and a priori conservation of kinetic energy
 
 The paper's conclusion leaves dynamics as future work. This section answers that
-perspective. In free vibration the tied system is `LᵀMT q̈ + LᵀKT q = 0` with `u = T q`;
-for elimination methods `L = T`, and for Internodes the slave block of `L` is `Qᵀ`.
+perspective. In free vibration the tied system is $L^T M T\, \ddot q + L^T K T\, q = 0$ with `u = T q`;
+for elimination methods `L = T`, and for Internodes the slave block of `L` is $Q^T$.
 
 - **Total energy.** Every elimination operator conserves it, with or without
-  correction. Π is constant in time, so `v_Γ2 = Π v_Γ1`, and eq. (21) gives zero
-  interface power. Internodes does not conserve it, because `Q12 ≠ Π21ᵀ`.
-- **Rigid motions.** Π transmits every rigid velocity `t + ω×x` exactly if and only if
+  correction. Π is constant in time, so $v_{\Gamma_2} = \Pi\, v_{\Gamma_1}$, and eq. (21) gives zero
+  interface power. Internodes does not conserve it, because $Q_{12} \neq \Pi_{21}^T$.
+- **Rigid motions.** Π transmits every rigid velocity $t + \omega \times x$ exactly if and only if
   eq. (22) and eq. (73) hold. **The a priori moment correction is therefore the same as
   a priori conservation of linear and angular momentum, and of rigid-body kinetic
   energy.**
 - **Affine motions (new).** Asking that every affine field `t + G x` pass through
   exactly gives 12 conditions per line of Π. The extra conditions are
-  `Σᵢ Π_{k2,(i,d1)} (xᵢ − x_j)_m = 0`, i.e. constant strain rates; this is a kinematic
+  $\sum_i \Pi_{k_2,(i,d_1)} \,(x_i - x_j)_m = 0$, i.e. constant strain rates; this is a kinematic
   patch test. They are enforced with the same closed form as eq. (77), via
   `kinematic_correction(Pi, x_master, x_slave, level="affine")`. The rigid conditions
   are a subset, so moment balance still holds.
@@ -173,11 +173,11 @@ for constant stress states. This requires two dual conditions on Π21:
 
 - **Rows (kinematics):** every affine (or rigid) field passes through Π. This is the
   correction described above.
-- **Columns (statics):** constant tractions transfer exactly, `Π21ᵀ F_Γ2 = F_Γ1`, where
-  `F_Γs[3i+d, s] = ∫ N_i (σ_s n)_d dΓ` for the 6 unit stress states. On a flat interface
-  this reduces to `Π21ᵀ S2 1 = S1 1`.
+- **Columns (statics):** constant tractions transfer exactly, $\Pi_{21}^T F_{\Gamma_2} = F_{\Gamma_1}$, where
+  $F_{\Gamma}[3i+d,\, s] = \int_{\Gamma} N_i\, (\sigma_s n)_d \,\mathrm{d}\Gamma$ for the 6 unit stress states. On a flat interface
+  this reduces to $\Pi_{21}^T S_2 \mathbf{1} = S_1 \mathbf{1}$.
 
-WRM/Mortar satisfies the column condition by construction (`Πᵀ M2 1 = M21ᵀ 1 = S1 1`),
+WRM/Mortar satisfies the column condition by construction ($\Pi^T M_2 \mathbf{1} = M_{21}^T \mathbf{1} = S_1 \mathbf{1}$),
 which explains its accurate stresses. The row-only corrections break this property, which
 is why WRM's stresses got worse with the affine correction. RL-RBF and WACA don't satisfy
 it. `patch_correction(Pi, master, slave, level)` computes the closest operator, in the
@@ -185,7 +185,7 @@ Frobenius norm, that satisfies both sets at once. The row block of the system is
 diagonal, so the solve reduces to a Schur complement of size 18·n_master.
 
 **Geometric limit.** By the divergence theorem, the work of a constant σ on an affine field
-`Gx` differs between the two faceted surfaces by `σ:G × (volume between Γ1ʰ and Γ2ʰ)`.
+`Gx` differs between the two faceted surfaces by $\sigma : G \times \operatorname{vol}(\Gamma_1^h, \Gamma_2^h)$.
 - **Rigid fields** (G antisymmetric): σ:G = 0, so `rigid+static` is always compatible.
 - **Affine fields:** `affine+static` can be satisfied exactly only when Γ1ʰ = Γ2ʰ, which
   is Puso's patch-test obstruction for curved non-conforming interfaces.
@@ -231,13 +231,13 @@ the common surface as in WRM, with the kinematic rows as hard constraints:
 
     min_Π ‖M2 Π − M21‖²_W   s.t.   (Π)_k2 A_k2ᵀ = b_k2ᵀ  for every slave row
 
-Two norms are available: `W = M2⁻¹` (energy, `CM-energy`) and `W = I` (`CM-L2`).
+Two norms are available: $W = M_2^{-1}$ (energy, `CM-energy`) and `W = I` (`CM-L2`).
 Use `constrained_mortar(slave, master, level, norm)`. Both norms have WRM as their
 unconstrained minimiser. The multiplier system decouples per displacement component
 and has size q·n_slave.
 
 **Result: this is exactly the moment-corrected WRM, and it doesn't depend on the norm.**
-For every slave row, the correction directions `A_jᵀ` span the same space: the rigid
+For every slave row, the correction directions $A_j^T$ span the same space: the rigid
 fields `{1, x × e}` on the master (or the affine fields, for the affine level), whatever
 the slave node j. For any objective of the form `H ⊗ I`, stationarity keeps each row's
 change in that shared space, and the constraints then fix it uniquely. So:
@@ -261,11 +261,11 @@ positions and gain nothing in these benchmarks.
 
 ### WACA-type operators from scratch (lumped columns)
 
-Replacing M2 with the lumped S2 in the objective, `min ‖S2 Π − M21‖`, gives as its
-unconstrained minimiser the **lumped mortar** `LM = S2⁻¹ M21`. This is local (no inverse
+Replacing M2 with the lumped S2 in the objective, $\min \| S_2 \Pi - M_{21} \|$, gives as its
+unconstrained minimiser the **lumped mortar** $\Pi_{LM} = S_2^{-1} M_{21}$. This is local (no inverse
 of a consistent mass) and satisfies the constant-traction columns by construction
-(`LMᵀ S2 1 = M21ᵀ 1 = S1 1`). WACA built on it gives
-`WACA-LM = M2⁻¹ M21 S1⁻¹ M1`. As the equivalence above predicts, the from-scratch
+($\Pi_{LM}^T S_2 \mathbf{1} = M_{21}^T \mathbf{1} = S_1 \mathbf{1}$). WACA built on it gives
+$\Pi_{\text{WACA-LM}} = M_2^{-1} M_{21} S_1^{-1} M_1$. As the equivalence above predicts, the from-scratch
 operator with rigid rows (`CM-lumped`) equals LM plus the moment correction (to 8e-10).
 
 **Negative result.** Both are worse than WACA built on RL-RBF
@@ -286,8 +286,8 @@ RL-RBF, with the moment correction, remains the best cheap option.**
 
 ## Extension: bending columns (rigid + linear equilibrated stress states)
 
-**Moment balance needs no column condition.** With `r_Γ1 = −Π21ᵀ r_Γ2` and rows giving
-`Π21 B1 = B2` (B = rigid fields), we get `B1ᵀ r_Γ1 = −B2ᵀ r_Γ2` for any slave forces.
+**Moment balance needs no column condition.** With $r_{\Gamma_1} = -\Pi_{21}^T r_{\Gamma_2}$ and rows giving
+$\Pi_{21} B_1 = B_2$ (B = rigid fields), we get $B_1^T r_{\Gamma_1} = -B_2^T r_{\Gamma_2}$ for any slave forces.
 The resultant and moment of the transferred forces are therefore already balanced by the
 rows (eq. 70–75 read the other way). The columns control something else: the
 *distribution* of the forces.
@@ -295,9 +295,9 @@ rows (eq. 70–75 read the other way). The columns control something else: the
 **The `rigid+bending` level** extends the columns from the 6 constant stress states to
 all 21 **linear, self-equilibrated** stress fields (div σ = 0): 6 constant ones plus 15
 linear ones (bending and torsion-like). It keeps the rigid rows. Using the divergence
-theorem, `∫(σn)·(ω×x) dΓ = 0` for div σ = 0, so these columns stay compatible with the
+theorem, $\int_\Gamma (\sigma n)\cdot(\omega \times x)\,\mathrm{d}\Gamma = 0$ for div σ = 0, so these columns stay compatible with the
 rigid rows even on curved interfaces, up to the edge strips (0.46 % mismatch here).
-- **Solve:** the Schur complement is taken on the row multipliers (`G = (F2ᵀF2) ⊗ I`),
+- **Solve:** the Schur complement is taken on the row multipliers ($G = (F_2^T F_2) \otimes I$),
   with size q·3n_slave. On the constant case it gives the same result as the earlier
   solver to 6e-16.
 - **Code:** `bending_correction(Pi, master, slave, static="own" | "common")`, levels
@@ -360,7 +360,7 @@ between m = 8 and m = 12, against n_s.
 | CM from scratch (= corrected WRM) | high (needs M21) + KKT | 26 s | 250 MB | ~n^2.4 / ~n^1.3 | dense | 0.08 / 1.52 (= WRM + moment corr.) |
 
 The times are the operator build only. The coupled FE solve is the same for every
-method, except that denser rows of Π densify the interface block of `TᵀKT`.
+method, except that denser rows of Π densify the interface block of $T^T K T$.
 
 **How the approaches compare:**
 - **Cheapest accurate option: WACA or RL-RBF + moment correction.** It costs a few tenths

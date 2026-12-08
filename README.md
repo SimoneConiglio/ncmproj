@@ -90,6 +90,8 @@ from `docs/` by `.github/workflows/docs.yml` on every push to `main`, and covers
   [user guide](https://simoneconiglio.github.io/ncmproj/user_guide.html): the API, decks, sharp edges and fillets, diagnostics,
   several masters, derivatives and the backend;
 - the runnable [examples](https://simoneconiglio.github.io/ncmproj/examples.html);
+- the [theory](https://simoneconiglio.github.io/ncmproj/theory.html): the tied problem, the interpolation strategies, WACA, the
+  moment correction and its extensions, the geometric tools and the derivatives, in LaTeX;
 - the [architecture](https://simoneconiglio.github.io/ncmproj/architecture.html) (layers, modules, the
   [ArchLens report](https://simoneconiglio.github.io/ncmproj/archlens/index.html)) and the
   [workflow and design patterns](https://simoneconiglio.github.io/ncmproj/design_patterns.html) of a connection, with how to extend them;

@@ -34,6 +34,10 @@ napoleon_numpy_docstring = True
 
 html_theme = "furo" if __import__("importlib").util.find_spec("furo") else "alabaster"
 html_title = f"ncmproj {release}"
+html_static_path = ["_static"]
+# MathJax 3 (SVG output) shipped with the site: equations render without a CDN
+mathjax_path = "mathjax/tex-svg.js"
+mathjax3_config = {"tex": {"tags": "none"}, "svg": {"fontCache": "global"}}
 html_baseurl = "https://simoneconiglio.github.io/ncmproj/"
 html_theme_options = {"source_repository": "https://github.com/SimoneConiglio/ncmproj/", "source_branch": "main", "source_directory": "docs/"} if html_theme == "furo" else {}
 

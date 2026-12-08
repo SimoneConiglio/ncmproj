@@ -56,7 +56,7 @@ flowchart LR
 | **Facade** | `ncmproj.api.connect`, `replace_bconect`, `replace_tie` | one documented entry point hides meshes, factories, corrections and diagnostics |
 | **Strategy** | `InterpolationStrategy` (projection, RBF, mortar, lumped mortar, WACA), used by `InterfaceOperator` | interchangeable ways of building Π with one interface: `build(slave, master)` |
 | **Registry + Factory** | `@register("name")`, `make_strategy`, `make_correction` | strategies are chosen by name or dict, and new ones plug in without touching the core |
-| **Decorator** | `WACAStrategy(base=...)` | WACA wraps *any* base strategy: `M2⁻¹ S2 Π_base S1⁻¹ M1` |
+| **Decorator** | `WACAStrategy(base=...)` | WACA wraps *any* base strategy: $M_2^{-1} S_2\, \Pi_{\text{base}}\, S_1^{-1} M_1$ |
 | **Strategy + Composite** | `Correction`, `KinematicCorrection`, `StaticCorrection`, `Pipeline` | corrections are interchangeable and chain in sequence |
 | **Command** | `Correction.apply(Pi, slave, master)` | a correction is a reusable operation on an operator |
 | **Flyweight** | `ElementType` (`point`, `line2`, `tri3`, `quad4`, `tet4`, `hex8`) | one shared object per element type: shape functions, quadrature, faces |

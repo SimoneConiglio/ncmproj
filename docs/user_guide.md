@@ -1,7 +1,7 @@
 # User guide
 
 `ncmproj` builds interface operators Π that tie a **slave** mesh to a **master**
-mesh: `u_slave = Π u_master` for displacements and `f_master = Πᵀ f_slave` for
+mesh: $u_{\text{slave}} = \Pi\, u_{\text{master}}$ for displacements and $f_{\text{master}} = \Pi^T f_{\text{slave}}$ for
 forces. It implements the paper's strategies (RL-RBF, ESF, WRM/Mortar,
 Internodes, WACA) and its a priori moment correction, plus the extensions
 developed in this repository.
@@ -51,9 +51,9 @@ applied locally (sparse, linear cost).
 |---|---|---|
 | `"projection"` / `"esf"` | master shape functions at the closest point | any dimension; `tol=` leaves far nodes free |
 | `"rbf"` / `"rl-rbf"` | Wendland C2 RBF, rows renormalised | `radius_factor=` |
-| `"mortar"` / `"wrm"` | `M2⁻¹ M21` | 1D/2D slaves (0D falls back to projection); `nsub=` |
-| `"lumped-mortar"` | `S2⁻¹ M21` | local |
-| `"waca"` | `M2⁻¹ S2 Π_base S1⁻¹ M1` | `base=` any strategy (default `"rbf"`) |
+| `"mortar"` / `"wrm"` | $M_2^{-1} M_{21}$ | 1D/2D slaves (0D falls back to projection); `nsub=` |
+| `"lumped-mortar"` | $S_2^{-1} M_{21}$ | local |
+| `"waca"` | $M_2^{-1} S_2\, \Pi_{\text{base}}\, S_1^{-1} M_1$ | `base=` any strategy (default `"rbf"`) |
 
 New strategies subclass `ncmproj.strategies.InterpolationStrategy` and register
 themselves with `@register("name")`.
@@ -140,7 +140,7 @@ the U (kink at the corners), max interpolation error:
 | WACA / WACA + rigid | 16.9 / 17.1 % | 8.2 / 2.6 % |
 | projection + rigid+static | 0.34 % | 0.09 % |
 
-WACA keeps an error at the corners: its weighted averages (`S⁻¹M`) are taken over shape
+WACA keeps an error at the corners: its weighted averages ($S^{-1} M$) are taken over shape
 functions whose support straddles the corner, so the kink of the field is smoothed; the
 moment correction removes most of it. Projection or mortar are preferable on profiles
 with sharp edges.
@@ -167,7 +167,7 @@ The remaining ~1–2 % comes from the geometric gap between the fillet and the s
 (≈ 0.3 r): no operator removes it, and a deck conversion needs a search distance (`SRCHDIS`,
 BCONECT `ERROR`) at least as large. WACA fails on the coarse filleted master for another
 reason: fillet edges twelve times shorter than their neighbours make the RBF base
-ill-conditioned (weights of ±2.8), and `S⁻¹M` amplifies it, even with a projection base
+ill-conditioned (weights of ±2.8), and $S^{-1} M$ amplifies it, even with a projection base
 (12 %). The a priori diagnostics log a `graded_master` warning when the master edge lengths vary
 by more than 6 x; on a graded
 master (fillet elements close to their neighbours) WACA + rigid is back to 3.6 %.
