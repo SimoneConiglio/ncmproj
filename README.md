@@ -1,5 +1,10 @@
 # ncmproj
 
+[![tests](https://github.com/SimoneConiglio/ncmproj/actions/workflows/tests.yml/badge.svg)](https://github.com/SimoneConiglio/ncmproj/actions/workflows/tests.yml)
+[![docs](https://github.com/SimoneConiglio/ncmproj/actions/workflows/docs.yml/badge.svg)](https://simoneconiglio.github.io/ncmproj/)
+
+**Documentation: <https://simoneconiglio.github.io/ncmproj/>**
+
 **Tying non-matching finite element meshes.** `ncmproj` builds the interface operator Π that
 ties a *slave* mesh to a *master* mesh: `u_slave = Π u_master` for displacements and
 `f_master = Πᵀ f_slave` for forces. It implements, and extends, the strategies of
@@ -78,26 +83,24 @@ conversion and derivatives.
 
 ## Documentation
 
-The Sphinx documentation is in `docs/`:
+The documentation is published at <https://simoneconiglio.github.io/ncmproj/>. It is built
+from `docs/` by `.github/workflows/docs.yml` on every push to `main`, and covers:
 
-```bash
-pip install -r docs/requirements.txt
-python -m sphinx -b html docs docs/_build/html      # then open docs/_build/html/index.html
-```
-
-It covers:
-
-- installation and a quick start;
-- the user guide: the API, decks, sharp edges and fillets, diagnostics, several masters,
-  derivatives and the backend;
-- the paper reproduction and its research extensions: benchmarks, kinetic energy, patch
-  tests, constrained mortar, bending columns, localised corrections, and the
-  accuracy / CPU / memory comparison;
-- the architecture, with the interactive ArchLens report;
+- installation, a quick start and the user guide: the API, decks, sharp edges and fillets,
+  diagnostics, several masters, derivatives and the backend;
+- the runnable examples;
+- the architecture (layers, modules, the ArchLens report) and the workflow of a
+  connection with its design patterns and how to extend them;
+- the paper reproduction and its research extensions;
+- the tests and the continuous integration;
 - the API reference.
 
-The same pages can be read as Markdown: [`docs/user_guide.md`](docs/user_guide.md),
-[`docs/paper.md`](docs/paper.md) and [`docs/architecture/README.md`](docs/architecture/README.md).
+Build it locally:
+
+```bash
+pip install -r docs/requirements.txt      # or: uv sync --group docs
+python -m sphinx -W -b html docs docs/_build/html
+```
 
 ## Paper reproduction
 

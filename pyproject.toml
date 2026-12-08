@@ -22,15 +22,16 @@ dependencies = ["numpy>=1.22", "scipy>=1.8"]
 
 [project.optional-dependencies]
 test = ["pytest"]
-docs = ["sphinx>=7", "myst-parser>=2", "furo"]
+docs = ["sphinx>=7", "myst-parser>=2", "furo", "sphinxcontrib-mermaid"]
 
 [project.urls]
 Repository = "https://github.com/SimoneConiglio/ncmproj"
+Documentation = "https://simoneconiglio.github.io/ncmproj/"
 Paper = "https://hal.science/hal-01881073"
 
 [dependency-groups]
 dev = ["pytest", "pybind11>=2.10"]
-docs = ["sphinx>=7", "myst-parser>=2", "furo"]
+docs = ["sphinx>=7", "myst-parser>=2", "furo", "sphinxcontrib-mermaid"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

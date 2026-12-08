@@ -35,14 +35,17 @@ ncm.replace_tie("model.fem", "model_mpc.fem")
 installation
 quickstart
 user_guide
+examples
 ```
 
 ```{toctree}
 :maxdepth: 2
-:caption: Background
+:caption: Design and background
 
-paper
 architecture
+design_patterns
+paper
+testing
 ```
 
 ```{toctree}

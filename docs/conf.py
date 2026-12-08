@@ -19,6 +19,7 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.mathjax",
     "sphinx.ext.viewcode",
+    "sphinxcontrib.mermaid",
 ]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 myst_enable_extensions = ["dollarmath", "colon_fence", "deflist"]
@@ -33,6 +34,8 @@ napoleon_numpy_docstring = True
 
 html_theme = "furo" if __import__("importlib").util.find_spec("furo") else "alabaster"
 html_title = f"ncmproj {release}"
+html_baseurl = "https://simoneconiglio.github.io/ncmproj/"
+html_theme_options = {"source_repository": "https://github.com/SimoneConiglio/ncmproj/", "source_branch": "main", "source_directory": "docs/"} if html_theme == "furo" else {}
 
 
 def _copy_archlens(app, exception):

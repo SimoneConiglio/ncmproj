@@ -1,7 +1,21 @@
 # Installation
 
-`ncmproj` needs Python ≥ 3.9, NumPy and SciPy. There is no package index release yet:
-install it from a clone of the repository.
+`ncmproj` needs Python ≥ 3.9, NumPy and SciPy.
+
+From PyPI, from the first release on (prebuilt wheels for Linux, Windows and macOS, no
+compiler needed):
+
+```bash
+pip install ncmproj          # or: uv add ncmproj
+```
+
+From GitHub (the latest `main`; builds the C++ extension if a compiler is available):
+
+```bash
+pip install "git+https://github.com/SimoneConiglio/ncmproj.git"
+```
+
+For development, from a clone:
 
 ```bash
 git clone https://github.com/SimoneConiglio/ncmproj.git
@@ -34,9 +48,11 @@ python -m pytest -q
 Build this documentation:
 
 ```bash
-pip install -r docs/requirements.txt
-python -m sphinx -b html docs docs/_build/html
+pip install -r docs/requirements.txt       # or: uv sync --group docs
+python -m sphinx -W -b html docs docs/_build/html
 ```
+
+The published documentation is at <https://simoneconiglio.github.io/ncmproj/>.
 
 ## Build options
 
