@@ -42,6 +42,6 @@ GitHub Actions run:
 - **`tests.yml`** on every push: the suite on Linux, Windows and macOS, under Python 3.9 and
   3.13, with the C++ extension required;
 - **`docs.yml`**: this documentation with warnings as errors (`sphinx -W`), published on
-  GitHub Pages from `main`;
+  GitHub Pages (branch `gh-pages`) from `main`;
 - **`release.yml`** on a `v*` tag: wheels built and tested by cibuildwheel on every
   platform, attached to a GitHub Release and published on PyPI.
