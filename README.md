@@ -86,14 +86,16 @@ conversion and derivatives.
 The documentation is published at <https://simoneconiglio.github.io/ncmproj/>. It is built
 from `docs/` by `.github/workflows/docs.yml` on every push to `main`, and covers:
 
-- installation, a quick start and the user guide: the API, decks, sharp edges and fillets,
-  diagnostics, several masters, derivatives and the backend;
-- the runnable examples;
-- the architecture (layers, modules, the ArchLens report) and the workflow of a
-  connection with its design patterns and how to extend them;
-- the paper reproduction and its research extensions;
-- the tests and the continuous integration;
-- the API reference.
+- [Installation](https://simoneconiglio.github.io/ncmproj/installation.html), a [quick start](https://simoneconiglio.github.io/ncmproj/quickstart.html) and the
+  [user guide](https://simoneconiglio.github.io/ncmproj/user_guide.html): the API, decks, sharp edges and fillets, diagnostics,
+  several masters, derivatives and the backend;
+- the runnable [examples](https://simoneconiglio.github.io/ncmproj/examples.html);
+- the [architecture](https://simoneconiglio.github.io/ncmproj/architecture.html) (layers, modules, the
+  [ArchLens report](https://simoneconiglio.github.io/ncmproj/archlens/index.html)) and the
+  [workflow and design patterns](https://simoneconiglio.github.io/ncmproj/design_patterns.html) of a connection, with how to extend them;
+- the [paper reproduction and its research extensions](https://simoneconiglio.github.io/ncmproj/paper.html);
+- the [tests and the continuous integration](https://simoneconiglio.github.io/ncmproj/testing.html);
+- the [API reference](https://simoneconiglio.github.io/ncmproj/api/index.html).
 
 Build it locally:
 
