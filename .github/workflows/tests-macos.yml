@@ -1,0 +1,31 @@
+# macOS on its own: GitHub's macOS runners are scarce and a job may wait in the
+# queue until it is cancelled; this must not turn the main test badge red.
+name: tests-macos
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14]
+        python: ["3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install (with the C++ extension)
+        run: uv sync --group dev
+        env:
+          NCMPROJ_REQUIRE_CPP: "1"
+      - name: Tests
+        run: uv run pytest -q
+

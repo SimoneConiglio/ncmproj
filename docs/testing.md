@@ -39,8 +39,10 @@ Every numerical result is checked against one of these references:
 
 GitHub Actions run:
 
-- **`tests.yml`** on every push: the suite on Linux, Windows and macOS, under Python 3.9 and
-  3.13, with the C++ extension required;
+- **`tests.yml`** on every push: the suite on Linux and Windows, under Python 3.9 and 3.13,
+  with the C++ extension required;
+- **`tests-macos.yml`**: the same on macOS (Apple silicon, Python 3.13), kept apart
+  because GitHub's macOS runners are scarce;
 - **`docs.yml`**: this documentation with warnings as errors (`sphinx -W`), published on
   GitHub Pages (branch `gh-pages`) from `main`;
 - **`release.yml`** on a `v*` tag: wheels built and tested by cibuildwheel on every
