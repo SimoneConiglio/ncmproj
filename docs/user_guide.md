@@ -36,19 +36,20 @@ Element types: `point`, `line2`, `tri3`, `quad4`, `tet4`, `hex8`.
 
 ### Connection types and defaults
 
-The default is **mortar with the moment correction** for every supported pair:
+The default is **mortar with the moment correction**, except for node (0D) slaves, which
+use the closest-point projection:
 
 | Slave \ master | 1D | 2D | 3D |
 |---|---|---|---|
-| 0D (nodes) | mortar (= projection) | mortar (= projection) | mortar (= projection) |
+| 0D (nodes) | projection | projection | projection |
 | 1D (lines) | mortar | mortar | mortar |
 | 2D (surfaces) | – | mortar | mortar |
 
 Mortar integrates the slave shape functions against the master ones on the common
 surface. It is consistent, transfers constant tractions exactly, and stays accurate on
 sharp edges, fillets and narrow gaps, where the RBF-based strategies need the feature
-and detour safeguards (see below). For a 0D slave there is nothing to integrate and
-mortar is the closest-point projection. The default correction is `"rigid"`, the paper's
+and detour safeguards (see below). A 0D slave has nothing to integrate: its nodes are
+projected onto the master. The default correction is `"rigid"`, the paper's
 a priori moment correction, applied locally (sparse, linear cost): force and moment
 balance hold to round-off. Any other strategy is one argument away (`method="waca"`,
 `"rbf"`, `"projection"`, ...).

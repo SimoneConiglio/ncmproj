@@ -33,11 +33,11 @@ from .mesh import InterfaceMesh
 from .strategies import make_strategy
 
 #: default strategy per (slave dim, master dim)
-#: Default strategy by (slave dim, master dim): mortar everywhere (with the default
-#: rigid moment correction). For a 0D slave there is nothing to integrate and mortar
-#: is the closest-point projection. The supported pairs are the keys.
+#: Default strategy by (slave dim, master dim), with the default rigid moment
+#: correction: mortar for line and surface slaves, the closest-point projection for
+#: node slaves (nothing to integrate). The supported pairs are the keys.
 DEFAULTS = {
-    (0, 1): "mortar", (0, 2): "mortar", (0, 3): "mortar",
+    (0, 1): "projection", (0, 2): "projection", (0, 3): "projection",
     (1, 1): "mortar", (1, 2): "mortar", (1, 3): "mortar",
     (2, 2): "mortar", (2, 3): "mortar",
 }

@@ -27,7 +27,7 @@ flowchart TD
 1. **Meshes.** `surface`, `line`, `nodes` and `volume` build `InterfaceMesh` objects.
    Lists of meshes are merged by node ID, for a slave tied to several masters.
 2. **Defaults.** The pair of topological dimensions selects the default strategy:
-   mortar for every supported pair (the closest-point projection for a 0D slave).
+   mortar for line and surface slaves, the closest-point projection for node slaves.
 3. **Strategy.** A name, a dict or an instance goes through the factory.
 4. **Correction.** `"rigid"`, `"affine"`, `"rigid+static"`, `"rigid+bending"`, an instance
    or a list (a pipeline).

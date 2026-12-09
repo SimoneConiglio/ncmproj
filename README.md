@@ -22,7 +22,7 @@ exact.
 ## Features
 
 - **One call for any interface.** `ncm.connect(master, slave)` (mortar with the moment
-  correction by default) handles 0D, 1D, 2D and 3D
+  correction by default; projection for node slaves) handles 0D, 1D, 2D and 3D
   interfaces: node-to-surface, beam-on-shell, shell edges, beams in solids, and a slave tied
   to several masters.
 - **Pluggable strategies, composable corrections.** Corrections can be rigid (moment),
