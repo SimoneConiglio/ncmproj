@@ -8,7 +8,7 @@ import ncmproj  # noqa: E402
 
 project = "ncmproj"
 author = "Simone Coniglio"
-copyright = "2018-2026, Simone Coniglio"
+copyright = "2018-2026, Simone Coniglio; LGPL-3.0-or-later"
 release = ncmproj.__version__
 version = ".".join(release.split(".")[:2])
 
