@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/SimoneConiglio/ncmproj/actions/workflows/tests.yml/badge.svg)](https://github.com/SimoneConiglio/ncmproj/actions/workflows/tests.yml)
 [![docs](https://github.com/SimoneConiglio/ncmproj/actions/workflows/docs.yml/badge.svg)](https://simoneconiglio.github.io/ncmproj/)
+[![PyPI](https://img.shields.io/pypi/v/ncmproj)](https://pypi.org/project/ncmproj/)
+[![Python](https://img.shields.io/pypi/pyversions/ncmproj)](https://pypi.org/project/ncmproj/)
 
 **Documentation: <https://simoneconiglio.github.io/ncmproj/>**
 
