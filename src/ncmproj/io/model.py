@@ -177,6 +177,12 @@ class BulkModel(OptiStructSets):
                     out.append(ln)
         return out
 
+    def rotational_grids(self):
+        """IDs of the grid points that carry rotational DOFs (4-6): the grids of
+        shell and beam elements (solid grids have translations only)."""
+        from .cards import BEAMS, SHELLS
+        return {g for card, _, gs in self.elements.values() if card in SHELLS or card in BEAMS for g in gs}
+
     def select(self, elements=None, pids=None, set_id=None, bcbody=None):
         """Element IDs from explicit IDs, property IDs, an element SET or a BCBODY."""
         ids = set()

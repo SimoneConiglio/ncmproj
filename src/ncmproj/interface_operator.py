@@ -89,12 +89,21 @@ class InterfaceOperator:
         return self.matrix.shape
 
     def interpolate(self, u_master):
-        """Slave displacements (n_s, 3) from master displacements (n_m, 3)."""
-        return (self.matrix @ np.asarray(u_master, float).ravel()).reshape(-1, 3)
+        """Slave displacements from master displacements.
+
+        ``u_master`` is ``(n_m, 3)`` (translations) or ``(n_m, 6)``
+        (translations and rotations). Rotations are interpolated by the same
+        operator Π as the translations, independently: ``θ_s = Π θ_m``; no
+        term couples a translation with a rotation.
+        """
+        u = np.asarray(u_master, float).reshape(self.master.n, -1)
+        return np.hstack([(self.matrix @ u[:, k:k + 3].ravel()).reshape(-1, 3) for k in range(0, u.shape[1], 3)])
 
     def transfer(self, f_slave):
-        """Master nodal forces (n_m, 3) equivalent to slave forces (n_s, 3)."""
-        return (self.matrix.T @ np.asarray(f_slave, float).ravel()).reshape(-1, 3)
+        """Master nodal loads equivalent to slave loads, ``(n_s, 3)`` forces or
+        ``(n_s, 6)`` forces and moments, by ``Πᵀ`` on each block."""
+        f = np.asarray(f_slave, float).reshape(self.slave.n, -1)
+        return np.hstack([(self.matrix.T @ f[:, k:k + 3].ravel()).reshape(-1, 3) for k in range(0, f.shape[1], 3)])
 
     def check(self):
         """Conservation diagnostics: max row-sum error (eq. 22) and max
@@ -118,20 +127,38 @@ class InterfaceOperator:
                 "nnz_per_row": P.nnz / max(P.shape[0], 1)}
 
     # -- export --------------------------------------------------------------
-    def mpc_equations(self, tol=1e-10):
-        """MPC equations, one per slave DOF with a non-empty row."""
+    def mpc_equations(self, tol=1e-10, rotations=False, slave_rotations=None, master_rotations=None):
+        """MPC equations, one per slave DOF with a non-empty row.
+
+        Translations (components 1-3) always. With ``rotations``, the
+        rotational components (4-6) are tied by the same operator Π applied
+        independently, ``θ_s = Π θ_m`` (a node slave is then a stick node: the
+        projection on both). ``slave_rotations`` / ``master_rotations`` are the
+        external IDs of the grid points that carry rotational DOFs (default:
+        all); a rotation equation is written only for a slave point that has
+        them and whose master terms all have them.
+        """
         P = self.matrix.tocsr()
         sid, mid = self.slave.node_ids, self.master.node_ids
-        out = []
+        srot = None if slave_rotations is None else set(slave_rotations)
+        mrot = None if master_rotations is None else set(master_rotations)
+        out, rot = [], []
+        self.rotations_skipped = 0
         for r in range(P.shape[0]):
             a, b = P.indptr[r], P.indptr[r + 1]
             cols, vals = P.indices[a:b], P.data[a:b]
             keep = np.abs(vals) > tol
             if not keep.any():
                 continue
-            out.append(MPCEquation(int(sid[r // 3]), r % 3 + 1,
-                                   [(int(mid[c // 3]), int(c % 3 + 1), float(v)) for c, v in zip(cols[keep], vals[keep])]))
-        return out
+            s, terms = int(sid[r // 3]), [(int(mid[c // 3]), int(c % 3 + 1), float(v))
+                                          for c, v in zip(cols[keep], vals[keep])]
+            out.append(MPCEquation(s, r % 3 + 1, terms))
+            if rotations and (srot is None or s in srot):
+                if mrot is None or all(g in mrot for g, _, _ in terms):
+                    rot.append(MPCEquation(s, r % 3 + 4, [(g, c + 3, v) for g, c, v in terms]))
+                else:
+                    self.rotations_skipped += 1
+        return out + rot
 
     def rbe3_weights(self, tol=1e-10):
         """Per slave node: [(master_id, weight)] (node-level weights, for RBE3)."""

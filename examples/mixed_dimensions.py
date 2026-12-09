@@ -24,7 +24,8 @@ for name, (master, slave) in cases.items():
     c = op.check()
     print(f"{name:36s} {type(op.strategy).__name__:20s} force {c['force_balance']:.1e}  moment {c['moment_balance']:.1e}")
 
-# beam nodes with rotational DOFs: export as RBE3 (moments transferred by the solver)
+# beam end on the shell (stick node): translations and rotations follow the same
+# projection, independently: u_s = Π u_m, θ_s = Π θ_m
 op = ncm.connect(plate, ncm.nodes([[3.3, 4.1, 0.0]], node_ids=[9001]))
-ncm.write_rbe3(op, "beam_end_rbe3.bdf", eid0=90001)
-print("wrote beam_end_rbe3.bdf")
+ncm.write_mpc(op, "beam_end_mpc.bdf", sid=300, rotations=True)
+print("wrote beam_end_mpc.bdf with", len(op.mpc_equations(rotations=True)), "MPC equations (DOFs 1-6)")

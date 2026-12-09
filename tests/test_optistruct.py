@@ -136,12 +136,25 @@ def test_dof_and_gsetid(tmp_path):
     assert {t[0][1] for t in eqs if t[0][0] in (1001, 1002)} == {3}
 
 
-def test_rotational_dofs_are_reported(tmp_path):
+def _rotation_equations(ops, tid):
+    eqs = ops.equations[tid]
+    tr = {(e.slave, e.comp): e.terms for e in eqs if e.comp <= 3}
+    rot = {(e.slave, e.comp): e.terms for e in eqs if e.comp > 3}
+    return tr, rot
+
+
+def test_rotations_tied_by_the_same_operator(tmp_path):
     deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
     optistruct_tie_deck(str(deck))
     deck.write_text(deck.read_text().replace("TIE,1,,32,31,123,", "TIE,1,,32,31,123456,"))
-    with pytest.warns(UserWarning, match="rotational"):
-        ncm.replace_tie(str(deck), str(out))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ops = ncm.replace_tie(str(deck), str(out))
+    tr, rot = _rotation_equations(ops, 1)
+    assert len(rot) == len(tr) > 0
+    for (s, c), terms in rot.items():                  # θ_s = Π θ_m: no translation term, same coefficients
+        assert all(k > 3 for _, k, _ in terms)
+        assert terms == [(g, k + 3, a) for g, k, a in tr[(s, c - 3)]]
 
 
 def test_reference_example_layout(tmp_path):
@@ -152,11 +165,23 @@ def test_reference_example_layout(tmp_path):
     assert (t["slave"], t["master"], t["dof"], t["srchdis"], t["discret"], t["gsetid"]) == (7, 8, "", 0.01, "N2S", 2)
 
 
-def test_default_rot_on_shells_is_reported(tmp_path):
+def test_default_rot_ties_shell_rotations_and_rot_no_does_not(tmp_path):
     deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
     optistruct_tie_deck(str(deck))
-    with pytest.warns(UserWarning, match="ROT is YES"):
-        ncm.replace_tie(str(deck), str(out))
+    deck.write_text(deck.read_text().replace("TIE,1,,32,31,123,", "TIE,1,,32,31,,"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ops = ncm.replace_tie(str(deck), str(out))
+    assert ops.dofs[1] == [1, 2, 3, 4, 5, 6] and _rotation_equations(ops, 1)[1]
+    assert ops.dofs[2] == [1, 2, 3]                     # spot grids without elements: no rotation
+    # continuation: DISCRET _ _ GSETID ROT
+    text = deck.read_text().replace("TIE,1,,32,31,,0.01,", "TIE,1,,32,31,,0.01,\n,,,,,NO")
+    deck.write_text(text)
+    assert ncm.read_deck(str(deck)).tie[1]["rot"] == "NO"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ops = ncm.replace_tie(str(deck), str(out))
+    assert ops.dofs[1] == [1, 2, 3] and not _rotation_equations(ops, 1)[1]
 
 
 def _solid_deck(tmp_path, extra):
@@ -284,3 +309,21 @@ def test_tie_near_miss_and_diagnostics_are_logged(tmp_path, caplog):
         warnings.simplefilter("ignore")
         ops = ncm.replace_tie(str(deck), str(out), method="mortar", search=1.0)
     assert any(d.code == "gap" for d in ops.diagnostics[1]) and "TIE 1: [gap]" in caplog.text
+
+
+def test_shell_on_solid_keeps_translations_and_reports_rotations(tmp_path):
+    grids = {1: (0, 0, 0), 2: (1, 0, 0), 3: (1, 1, 0), 4: (0, 1, 0), 5: (0, 0, 1), 6: (1, 0, 1), 7: (1, 1, 1), 8: (0, 1, 1)}
+    xs = [0.0, 0.5, 1.0]
+    plate = {100 + i + 3 * j: (xs[i], xs[j], 1.0) for j in range(3) for i in range(3)}
+    quads = [(200 + i + 2 * j, [100 + i + 3 * j, 101 + i + 3 * j, 104 + i + 3 * j, 103 + i + 3 * j])
+             for j in range(2) for i in range(2)]
+    lines = ["BEGIN BULK"] + [f"GRID,{g},,{x},{y},{z}" for g, (x, y, z) in {**grids, **plate}.items()]
+    lines += ["CHEXA,1,1,1,2,3,4,5,6,", ",7,8", "PSOLID,1,1", "MAT1,1,1.,,.3", "PSHELL,2,1,0.1"]
+    lines += [f"CQUAD4,{e},2," + ",".join(map(str, n)) for e, n in quads]
+    lines += ["SURF,31,ELEM,LIST", ",1", "SURF,32,ELEM,PROP", ",2", "TIE,1,,32,31,,0.01", "ENDDATA"]
+    deck, out = tmp_path / "shell_solid.fem", tmp_path / "o.fem"
+    deck.write_text("\n".join(lines) + "\n")
+    with pytest.warns(UserWarning, match="no rotation"):
+        ops = ncm.replace_tie(str(deck), str(out), correction=None)
+    assert ops.dofs[1] == [1, 2, 3, 4, 5, 6]
+    assert {e.comp for e in ops.equations[1]} == {1, 2, 3}

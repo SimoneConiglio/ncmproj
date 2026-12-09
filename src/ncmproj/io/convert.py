@@ -22,7 +22,10 @@ class ConversionResult(dict):
 
     * ``sid``: the MPC set written;
     * ``skipped``: ``{contact_id: reason}`` of the contacts left unchanged;
-    * ``dofs``: ``{contact_id: [components]}`` of the tied translational DOFs;
+    * ``dofs``: ``{contact_id: [components]}`` of the tied DOFs (1-3
+      translations, 4-6 rotations, the latter by the same operator applied
+      independently);
+    * ``equations``: ``{contact_id: [MPCEquation]}`` as written;
     * ``warnings``: the messages of the conversion (also issued as
       :class:`UserWarning` and logged on the ``"ncmproj"`` logger);
     * ``diagnostics``: card id -> the a priori findings of its connection
@@ -34,6 +37,7 @@ class ConversionResult(dict):
         self.sid = sid
         self.skipped: dict = {}
         self.dofs: dict = {}
+        self.equations: dict = {}         # card id -> MPC equations written
         self.warnings: list[str] = []
         self.merged: dict = {}            # card id -> id of the card whose operator includes it
         self.diagnostics: dict = {}       # card id -> list of Diagnostic (ncmproj.diagnostics)
@@ -130,13 +134,32 @@ def _connect_pairs(ops, pairs, card, method, correction, kw):
         ops.diagnostics[first] = op.diagnostics
 
 
+def _equations(ops, m, card):
+    """MPC equations of every operator, with its tied components. Rotations
+    (4-6) use the same operator as the translations, independently, for the
+    slave points with rotational DOFs whose master points all have them."""
+    rg = m.rotational_grids()
+    missing = {}
+    for cid, op in ops.items():
+        dofs = ops.dofs.get(cid, [1, 2, 3])
+        wants_rot = any(c > 3 for c in dofs)
+        eqs = op.mpc_equations(rotations=wants_rot, slave_rotations=rg, master_rotations=rg)
+        ops.equations[cid] = [e for e in eqs if e.comp in dofs]
+        if wants_rot and op.rotations_skipped:
+            missing[cid] = op.rotations_skipped
+    if missing:
+        ops.warn(f"{card} {sorted(missing)}: {sum(missing.values())} rotational slave DOF(s) not tied, their "
+                 "master points have no rotation (solid elements): translations only there")
+
+
 def _check_dependencies(ops, m):
     """A grid point dependent in an MPC must not be independent in a chain
     that leads back to it (a cycle: Nastran stops), and should not be the
     dependent of an MPC already in the deck. Chains are reported."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
-    eqs = [(e.slave, [g for g, _, _ in e.terms]) for op in ops.values() for e in op.mpc_equations()]
+    eqs = [(e.slave, [g for g, _, _ in e.terms]) for cid, op in ops.items()
+           for e in (ops.equations.get(cid) or op.mpc_equations())]
     existing = {t[0][0] for sid in m.mpcs for t in m.mpcs[sid] if t}
     dep = {s for s, _ in eqs}
     clash = sorted(dep & existing)
@@ -228,7 +251,7 @@ def _mpc_block(ops, card, mpcadd):
     out = []
     for cid, op in ops.items():
         out.append(f"$ ncmproj: {card} {cid} replaced by MPC SID {sid} ({op.strategy}, {op.correction})")
-        eqs = [e for e in op.mpc_equations() if e.comp in ops.dofs.get(cid, (1, 2, 3))]
+        eqs = ops.equations.get(cid) or [e for e in op.mpc_equations() if e.comp in ops.dofs.get(cid, (1, 2, 3))]
         buf = _io.StringIO(); write_mpc(eqs, buf, sid, header=False); out.append(buf.getvalue().rstrip("\n"))
     for old, new in mpcadd.items():
         out.append(f"MPCADD,{new},{old},{sid}")
@@ -269,7 +292,10 @@ def replace_bconect(deck_in, deck_out, method=None, correction="rigid", sid=None
         if pair is None:
             skipped[cid] = f"no slave grid point within {tol:g} of the master"; continue
         pairs[cid] = (*pair, tol)
+        # rotational DOFs are tied whenever the slave grids carry them (shells, beams)
+        ops.dofs[cid] = [1, 2, 3, 4, 5, 6] if set(pair[0].node_ids.tolist()) & m.rotational_grids() else [1, 2, 3]
     _connect_pairs(ops, pairs, "BCONECT", method, correction, kw)
+    _equations(ops, m, "BCONECT")
     _check_dependencies(ops, m)
     if skipped:
         ops.warn(f"BCONECT left unchanged: {skipped}")
@@ -286,13 +312,15 @@ def replace_tie(deck_in, deck_out, method=None, correction="rigid", sid=None, se
     * SSID (secondary, always grid points): a ``SURF`` or a ``SET`` of GRIDs;
       MSID (main): a ``SURF`` or an ELEM ``SET`` (shells, exposed solid faces).
       A GRID-set main side (node-to-node discretisation) is not converted.
-    * DOF: the components tied (default 123); rotational components are not
-      tied by the MPCs and are reported.
+    * DOF: the components tied (default 123, plus 456 when ROT applies).
+      Rotations are tied by the same operator as the translations, applied
+      independently (``θ_s = Π θ_m``), wherever the main points have
+      rotational DOFs; a solid main side cannot take them (reported).
     * SRCHDIS: only the secondary points within it are tied (``search``
       overrides it; default half of the main element size, as OptiStruct);
       the grid points of GSETID are tied whatever their distance.
-    * ROT (default YES): OptiStruct also matches the rotations of shell / beam
-      secondary nodes to the main patch; the MPCs do not (warning).
+    * ROT (default YES): the rotations of shell / beam secondary nodes are
+      tied to the main patch, as OptiStruct does.
     * ADJUST (moving the secondary nodes onto the main surface) is not applied:
       the MPCs tie the nodes where they are, and a warning lists the TIEs.
 
@@ -304,7 +332,7 @@ def replace_tie(deck_in, deck_out, method=None, correction="rigid", sid=None, se
     if not m.tie:
         raise ValueError("no TIE card in the deck")
     ops = ConversionResult(sid or (max(list(m.sets) + list(m.tie) + list(m.mpcs) + [0]) + 1000))
-    skipped, adjust, rot, rot_default, pairs = ops.skipped, [], [], [], {}
+    skipped, adjust, pairs = ops.skipped, [], {}
     for tid, t in m.tie.items():
         slave, master = m.optistruct_side(t["slave"]), m.optistruct_side(t["master"])
         if master.dim == 0:
@@ -315,22 +343,18 @@ def replace_tie(deck_in, deck_out, method=None, correction="rigid", sid=None, se
         pair = _prepare_pair(slave, master, tol, f"TIE {tid}", forced)
         if pair is None:
             skipped[tid] = f"no slave grid point within {tol:g} of the master"; continue
-        dofs = [int(c) for c in t["dof"] if c in "123456"] if t["dof"] else [1, 2, 3]
-        if any(c > 3 for c in dofs):
-            rot.append(tid)
-        ops.dofs[tid] = [c for c in dofs if c <= 3] or [1, 2, 3]
+        if t["dof"]:
+            dofs = sorted({int(c) for c in t["dof"] if c in "123456"})
+        else:
+            # ROT (default YES): the rotations of shell / beam secondary nodes are tied too
+            dofs = [1, 2, 3] + ([4, 5, 6] if t["rot"] != "NO" and slave_has_rotations(m, t["slave"]) else [])
+        ops.dofs[tid] = dofs
         pairs[tid] = (*pair, tol)
         if t["adjust"] and t["adjust"] not in ("NO", "0", "0.", "0.0"):
             adjust.append(tid)
-        if t["rot"] != "NO" and slave_has_rotations(m, t["slave"]):
-            rot_default.append(tid)
     _connect_pairs(ops, pairs, "TIE", method, correction, kw)
+    _equations(ops, m, "TIE")
     _check_dependencies(ops, m)
-    if rot:
-        ops.warn(f"TIE {rot}: rotational DOFs (4-6) are not tied by the MPCs (translations only)")
-    if rot_default:
-        ops.warn(f"TIE {rot_default}: ROT is YES (default): OptiStruct also matches the rotations of the "
-                 "secondary (shell / beam) nodes to the main patch; the MPCs tie translations only")
     if m.unsupported:
         ops.warn("; ".join(m.unsupported))
     if adjust:

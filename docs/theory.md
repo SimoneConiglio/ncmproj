@@ -274,6 +274,29 @@ as the regularisation. On a collinear (1D) master the moment about the line is
 undetermined: the force rows are kept exact, and the moments are met in the
 least-squares sense.
 
+### Rotational degrees of freedom
+
+When the grid points carry rotations (shells, beams), the rotations are interpolated by
+the same operator, independently of the translations:
+
+$$
+\begin{pmatrix} u_s \\ \theta_s \end{pmatrix}
+=
+\begin{pmatrix} \Pi & 0 \\ 0 & \Pi \end{pmatrix}
+\begin{pmatrix} u_m \\ \theta_m \end{pmatrix},
+\qquad
+\begin{pmatrix} f_m \\ m_m \end{pmatrix}
+=
+\begin{pmatrix} \Pi^T & 0 \\ 0 & \Pi^T \end{pmatrix}
+\begin{pmatrix} f_s \\ m_s \end{pmatrix} .
+$$
+
+The correction acts on $\Pi$ alone; no term couples a translation with a rotation. The
+force rows of $\Pi$ give $\sum m_m = \sum m_s$ for the nodal moments, and the moment rows
+give the balance of the moments of the forces, so the total moment is transferred
+exactly. For a node slave, $\Pi$ is the projection: a *stick node*, with the same weights
+on translations and rotations.
+
 ## 5. Geometry: sharp edges, gaps and several masters
 
 Neighbourhoods measured by the Euclidean distance cross sharp edges, and on a narrow

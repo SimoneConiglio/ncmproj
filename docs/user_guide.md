@@ -197,15 +197,34 @@ solid  = model.volume(pids=[5])                 # 3D master (CPENTA / CPYRAM spl
 
 op = ncm.connect(master, slave)
 ncm.write_mpc(op, "mpc.bdf", sid=100)           # MPC* large field, 10 significant digits
-ncm.write_rbe3(op, "rbe3.bdf", eid0=90000)      # one RBE3 per slave node (0D/1D slaves with rotations)
+ncm.write_mpc(op, "mpc6.bdf", sid=100, rotations=True)   # also θ_s = Π θ_m (shells, beams)
 
 # MSC Nastran glued contact -> MPC
 ops = ncm.replace_bconect("in.bdf", "out.bdf", method=None, correction="rigid", search=None)   # mortar
 
 # OptiStruct TIE -> MPC
 ops = ncm.replace_tie("in.fem", "out.fem", method=None, correction="rigid", search=None)   # mortar
-ops[1]; ops.skipped; ops.dofs; ops.warnings; ops.sid    # ConversionResult (both converters)
+ops[1]; ops.skipped; ops.dofs; ops.equations; ops.warnings; ops.sid    # ConversionResult
 ```
+
+**Rotational DOFs.** Where grid points carry rotations (shells, beams), the rotations are
+tied by **the same operator Π as the translations, applied independently**:
+
+$$
+u_s = \Pi\, u_m, \qquad \theta_s = \Pi\, \theta_m ,
+$$
+
+with no term coupling a translation and a rotation, and a correction that acts on Π
+alone, never across the two. A node slave is then a **stick node**: the projection on
+the master, the same weights for translations and rotations. Since the rows of Π
+transfer the resultant exactly, the slave moments reach the master with the same
+resultant, $\sum m_m = \sum m_s$, while the moment correction already balances the moments
+of the forces. `interpolate` and `transfer` accept `(n, 6)` arrays;
+`mpc_equations(rotations=True)` and `write_mpc(..., rotations=True)` add the equations
+for components 4–6. The deck conversions tie the rotations of every slave grid point
+that has them (BCONECT: whenever the slave side has shells or beams; TIE: DOF 4–6 or
+ROT), wherever all its master points have them too. `write_rbe3` remains for
+compatibility only: an RBE3 makes the slave rotation follow the master translations.
 
 `replace_tie` converts OptiStruct `TIE` cards, following the Altair OptiStruct
 reference (TIE, SURF and SET bulk data entries):
@@ -219,15 +238,14 @@ reference (TIE, SURF and SET bulk data entries):
 | `SET` | `SET SID TYPE SUBTYPE …` / IDs from field 2 of the continuation lines | TYPE GRID / ELEM; SUBTYPE LIST, PROP, ELTYPE, ELEM (grids of the elements), BBOX (grids), booleans OR / AND / NOT / MINUS; THRU, EXCEPT … ENDTHRU, ALL [EXCEPT] |
 
 The conversion works as follows:
-- **DOF:** only the listed translational components are tied (default 123).
-  Rotational components (4–6) are not tied by MPCs, and a warning names the TIEs
-  that asked for them.
+- **DOF:** the listed components are tied (default 123, plus 456 when ROT applies).
+  Rotations are tied by the same operator as the translations (see *Rotational DOFs*
+  below).
 - **SRCHDIS:** only the secondary points within SRCHDIS of the main surface are tied
   (`search` overrides it; default half of the main element size, as in OptiStruct).
   The GSETID grids are tied whatever their distance.
-- **ROT (default YES):** OptiStruct also matches the rotations of shell or beam
-  secondary nodes to the main patch. The MPCs tie translations only, so a warning is
-  raised when the secondary side has shells or beams.
+- **ROT (default YES):** the rotations of shell or beam secondary nodes are tied to the
+  main patch, as OptiStruct does; `ROT = NO` ties translations only.
 - **ADJUST (NO, AUTO, depth, or GRID SET):** not applied. The nodes are tied where
   they are, and a warning names the TIEs.
 - **Not converted:** a GRID-set main side (node-to-node discretisation) and the SET
@@ -259,8 +277,9 @@ one inside a subcase (a subcase request overrides the global one).
    `MPC = sid` to the case control.
 
 **Limits:**
-- Only translational DOFs (1–3) are tied by MPCs. Use RBE3 to carry moments into
-  beam or shell rotational DOFs.
+- Rotations can only be tied to a main side that has them: a shell or beam slave on a
+  solid master keeps its translations tied, and a warning counts the rotational DOFs
+  left free.
 - OptiStruct `CONTACT` with `FREEZE` is not converted (only `TIE`).
 - Slave nodes that already have SPCs, MPCs or rigid elements must be checked by the
   user.

@@ -143,8 +143,13 @@ def test_deck_reading_and_bconect_replacement(tmp_path):
     op = ops[1]
     m2 = ncm.read_deck(str(tmp_path / "out.bdf"))
     eqs = next(iter(m2.mpcs.values()))
-    assert len(eqs) == len(op.mpc_equations())
-    ref = {(e.slave, e.comp): {(g, c): a for g, c, a in e.terms} for e in op.mpc_equations()}
+    # shells on both sides: translations and rotations, the rotations by the same operator
+    full = op.mpc_equations(rotations=True)
+    assert len(eqs) == len(full) == 2 * len(op.mpc_equations())
+    ref = {(e.slave, e.comp): {(g, c): a for g, c, a in e.terms} for e in full}
+    for (s, c), terms in ref.items():
+        if c > 3:
+            assert terms == {(g, k + 3): a for (g, k), a in ref[(s, c - 3)].items()}
     for t in eqs:
         (g0, c0, a0) = t[0]
         for g, c, a in t[1:]:
@@ -174,3 +179,25 @@ def test_backend_choice_is_scoped_and_per_thread():
     assert be.mode() == "auto" and seen["thread"] == "auto"            # no leak to other threads
     with pytest.raises(ValueError):
         be.use("gpu")
+
+
+def test_rotations_use_the_same_operator_independently():
+    x = np.linspace(0, 1, 4); X, Y = np.meshgrid(x, x)
+    plate = ncm.surface(np.c_[X.ravel(), Y.ravel(), 0 * X.ravel()],
+                        quads=[[i + 4 * j, i + 1 + 4 * j, i + 5 + 4 * j, i + 4 + 4 * j] for j in range(3) for i in range(3)])
+    rng = np.random.default_rng(0)
+    um = rng.normal(size=(plate.n, 6))
+    # stick node: a node slave follows the projection on translations and rotations alike
+    stick = ncm.connect(plate, ncm.nodes([[0.4, 0.55, 0.0]]))
+    assert type(stick.strategy).__name__ == "ProjectionStrategy"
+    us = stick.interpolate(um)
+    assert us.shape == (1, 6)
+    assert np.allclose(us[:, :3], stick.interpolate(um[:, :3])) and np.allclose(us[:, 3:], stick.interpolate(um[:, 3:]))
+    # no coupling: moving the master translations leaves the slave rotations unchanged
+    um2 = um.copy(); um2[:, :3] += 1.0
+    assert np.allclose(stick.interpolate(um2)[:, 3:], us[:, 3:])
+    # loads: forces and moments by the transpose, block by block
+    f = stick.transfer(np.array([[0, 0, 1.0, 0.5, 0, 0]]))
+    assert np.allclose(f.sum(0), [0, 0, 1.0, 0.5, 0, 0])
+    eqs = stick.mpc_equations(rotations=True)
+    assert sorted(e.comp for e in eqs) == [1, 2, 3, 4, 5, 6]
