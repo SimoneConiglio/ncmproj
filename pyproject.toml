@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ncmproj"
-version = "0.6.0"
+version = "0.6.1"
 description = "Tying non-matching FE meshes: Weighted Average Continuity Approach (WACA) and a priori Moment Correction (Coniglio, Gogu, Morlier 2018)"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -48,6 +48,10 @@ skip = "*-musllinux_* *-win32 *_i686"
 test-requires = "pytest"
 test-command = "pytest -q {project}/tests -x -p no:cacheprovider"
 environment = { NCMPROJ_REQUIRE_CPP = "1" }
+# scipy ships manylinux_2_28 wheels only for recent Pythons: the test step in a
+# manylinux2014 container falls back to building scipy from source (no OpenBLAS)
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
 
 [tool.cibuildwheel.macos]
 archs = ["x86_64", "arm64"]
