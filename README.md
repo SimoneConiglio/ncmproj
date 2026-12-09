@@ -47,6 +47,13 @@ exact.
 ## Installation
 
 ```bash
+pip install ncmproj        # or: uv add ncmproj
+```
+
+Wheels with the compiled backend are published for Linux (x86_64, aarch64), Windows and
+macOS, CPython 3.9 to 3.13. From the sources, for development:
+
+```bash
 git clone https://github.com/SimoneConiglio/ncmproj.git
 cd ncmproj
 pip install -e ".[test]"
