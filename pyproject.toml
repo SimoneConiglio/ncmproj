@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ncmproj"
-version = "0.6.2"
+version = "0.6.3"
 description = "Tying non-matching FE meshes: Weighted Average Continuity Approach (WACA) and a priori Moment Correction (Coniglio, Gogu, Morlier 2018)"
 readme = "README.md"
 requires-python = ">=3.9"

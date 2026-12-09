@@ -91,7 +91,6 @@ pip install https://github.com/SimoneConiglio/ncmproj/releases/download/v0.5.0/<
 
 **Publishing on PyPI** is prepared with trusted publishing (no token): declare the
 repository as a trusted publisher of the `ncmproj` project on pypi.org (workflow
-`release.yml`, environment `pypi`), then set the repository variable `PUBLISH_PYPI` to
-`true`. The next tag then also publishes on PyPI, and `pip install ncmproj` /
+`release.yml`, environment `pypi`). Every version tag `v*` then also publishes on PyPI, and `pip install ncmproj` /
 `uv add ncmproj` work. A conda-forge recipe can then be generated from the PyPI package
 with `grayskull pypi ncmproj`.
