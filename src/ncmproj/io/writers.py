@@ -27,8 +27,8 @@ def _large_card(name, fields):
 def write_mpc(op_or_equations, path_or_file, sid=1, tol=1e-10, header=True, rotations=False):
     """Write MPC* cards (large field) for an InterfaceOperator or a list of
     :class:`~ncmproj.interface_operator.MPCEquation`. With ``rotations``, the
-    rotational DOFs (4-6) are tied too, by the same operator applied
-    independently of the translations."""
+    rotational DOFs (4-6) are tied too, independently of the translations,
+    by the node operator without the moment correction."""
     eqs = op_or_equations.mpc_equations(tol, rotations=rotations) if hasattr(op_or_equations, "mpc_equations") \
         else op_or_equations
     out = []
@@ -61,8 +61,9 @@ def write_rbe3(op, path_or_file, eid0=1, refc="123", comps="123", tol=1e-10):
     """One RBE3 per slave node (reference = slave node, weights = Π node row).
 
     Kept for compatibility. The recommended tie of rotational DOFs is
-    :func:`write_mpc` with ``rotations=True``: the same operator Π on the
-    translations and, independently, on the rotations (a stick node for a node
+    :func:`write_mpc` with ``rotations=True``: Π on the translations
+    and, independently, the node operator without the correction on the
+    rotations (a stick node for a node
     slave), where an RBE3 makes the slave rotation follow the master
     translations."""
     out = []

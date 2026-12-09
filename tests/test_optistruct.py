@@ -143,7 +143,7 @@ def _rotation_equations(ops, tid):
     return tr, rot
 
 
-def test_rotations_tied_by_the_same_operator(tmp_path):
+def test_rotations_tied_by_the_node_operator(tmp_path):
     deck, out = tmp_path / "tie.fem", tmp_path / "tie_mpc.fem"
     optistruct_tie_deck(str(deck))
     deck.write_text(deck.read_text().replace("TIE,1,,32,31,123,", "TIE,1,,32,31,123456,"))
@@ -152,9 +152,9 @@ def test_rotations_tied_by_the_same_operator(tmp_path):
         ops = ncm.replace_tie(str(deck), str(out))
     tr, rot = _rotation_equations(ops, 1)
     assert len(rot) == len(tr) > 0
-    for (s, c), terms in rot.items():                  # θ_s = Π θ_m: no translation term, same coefficients
-        assert all(k > 3 for _, k, _ in terms)
-        assert terms == [(g, k + 3, a) for g, k, a in tr[(s, c - 3)]]
+    w = ops[1].rbe3_weights(tol=1e-10)
+    for (s, c), terms in rot.items():                  # θ_s = (P ⊗ I₃) θ_m: no translation term, node weights
+        assert {(g, k): a for g, k, a in terms} == {(g, c): a for g, a in w[s]}
 
 
 def test_reference_example_layout(tmp_path):

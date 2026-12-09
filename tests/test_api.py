@@ -143,13 +143,14 @@ def test_deck_reading_and_bconect_replacement(tmp_path):
     op = ops[1]
     m2 = ncm.read_deck(str(tmp_path / "out.bdf"))
     eqs = next(iter(m2.mpcs.values()))
-    # shells on both sides: translations and rotations, the rotations by the same operator
+    # shells on both sides: translations by Π, rotations by the uncorrected node operator
     full = op.mpc_equations(rotations=True)
     assert len(eqs) == len(full) == 2 * len(op.mpc_equations())
     ref = {(e.slave, e.comp): {(g, c): a for g, c, a in e.terms} for e in full}
+    w = op.rbe3_weights(tol=1e-10)
     for (s, c), terms in ref.items():
         if c > 3:
-            assert terms == {(g, k + 3): a for (g, k), a in ref[(s, c - 3)].items()}
+            assert terms == {(g, c): a for g, a in w[s]}
     for t in eqs:
         (g0, c0, a0) = t[0]
         for g, c, a in t[1:]:
@@ -181,7 +182,7 @@ def test_backend_choice_is_scoped_and_per_thread():
         be.use("gpu")
 
 
-def test_rotations_use_the_same_operator_independently():
+def test_rotations_use_the_uncorrected_node_operator():
     x = np.linspace(0, 1, 4); X, Y = np.meshgrid(x, x)
     plate = ncm.surface(np.c_[X.ravel(), Y.ravel(), 0 * X.ravel()],
                         quads=[[i + 4 * j, i + 1 + 4 * j, i + 5 + 4 * j, i + 4 + 4 * j] for j in range(3) for i in range(3)])
@@ -201,3 +202,33 @@ def test_rotations_use_the_same_operator_independently():
     assert np.allclose(f.sum(0), [0, 0, 1.0, 0.5, 0, 0])
     eqs = stick.mpc_equations(rotations=True)
     assert sorted(e.comp for e in eqs) == [1, 2, 3, 4, 5, 6]
+
+
+def _patch(n, z=0.0, R=None, a=5.0):
+    x = np.linspace(-a, a, n + 1); X, Y = np.meshgrid(x, x); X, Y = X.ravel(), Y.ravel()
+    Z = z + (np.sqrt(R**2 - X**2 - Y**2) - R if R else 0 * X)
+    nid = lambda i, j: i + (n + 1) * j
+    return ncm.surface(np.c_[X, Y, Z], quads=[[nid(i, j), nid(i + 1, j), nid(i + 1, j + 1), nid(i, j + 1)]
+                                              for j in range(n) for i in range(n)])
+
+
+def test_rotations_are_not_corrected():
+    """The moment correction targets the lever arm of the forces; a rigid
+    rotation is constant and a moment has no lever arm. Applied to the
+    rotations it would only mix the components: the node operator keeps a
+    linear rotation field exact on a flat interface, where Π does not."""
+    master, slave = _patch(5), _patch(7, z=0.1)
+    op = ncm.connect(master, slave)
+    assert op.correction is not None
+    lin = lambda x: np.c_[1e-3 * x[:, 0], 2e-3 * x[:, 1], 1e-4 * (x[:, 0] + x[:, 1])]
+    um = np.hstack([np.zeros((master.n, 3)), lin(master.x)])
+    th = op.interpolate(um)[:, 3:]
+    assert np.abs(th - lin(slave.x)).max() < 1e-12
+    corrected = (op.matrix @ lin(master.x).ravel()).reshape(-1, 3)
+    assert np.abs(corrected - lin(slave.x)).max() > 1e-6       # what the corrected Π would give
+    # constant rotation (rigid motion) and the moment resultant stay exact, on a curved interface too
+    op = ncm.connect(_patch(4, R=25.0), _patch(10, z=0.01, R=25.0))
+    um = np.tile([0, 0, 0, 1e-3, -2e-3, 5e-4], (op.master.n, 1))
+    assert np.abs(op.interpolate(um)[:, 3:] - um[0, 3:]).max() < 1e-9
+    ms = np.tile([0, 0, 0, 1.0, 0.5, -0.2], (op.slave.n, 1))
+    assert np.abs(op.transfer(ms).sum(0) - ms.sum(0)).max() < 1e-8

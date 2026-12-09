@@ -276,26 +276,31 @@ least-squares sense.
 
 ### Rotational degrees of freedom
 
-When the grid points carry rotations (shells, beams), the rotations are interpolated by
-the same operator, independently of the translations:
+When the grid points carry rotations (shells, beams), the rotations are interpolated
+independently of the translations, by the node operator $P$ of the strategy applied to
+each component, **without the moment correction**:
 
 $$
 \begin{pmatrix} u_s \\ \theta_s \end{pmatrix}
 =
-\begin{pmatrix} \Pi & 0 \\ 0 & \Pi \end{pmatrix}
+\begin{pmatrix} \Pi & 0 \\ 0 & P \otimes I_3 \end{pmatrix}
 \begin{pmatrix} u_m \\ \theta_m \end{pmatrix},
 \qquad
 \begin{pmatrix} f_m \\ m_m \end{pmatrix}
 =
-\begin{pmatrix} \Pi^T & 0 \\ 0 & \Pi^T \end{pmatrix}
+\begin{pmatrix} \Pi^T & 0 \\ 0 & P^T \otimes I_3 \end{pmatrix}
 \begin{pmatrix} f_s \\ m_s \end{pmatrix} .
 $$
 
-The correction acts on $\Pi$ alone; no term couples a translation with a rotation. The
-force rows of $\Pi$ give $\sum m_m = \sum m_s$ for the nodal moments, and the moment rows
-give the balance of the moments of the forces, so the total moment is transferred
-exactly. For a node slave, $\Pi$ is the projection: a *stick node*, with the same weights
-on translations and rotations.
+The correction makes $\Pi$ reproduce the rigid translation field $\omega \times x$, so
+that the moments of the forces balance. A rotation has no such lever arm: in a rigid
+motion it is constant, which $P$ already reproduces (its rows sum to one), and the slave
+moments reach the master with the same resultant, $\sum m_m = \sum m_s$. Applied to the
+rotations, the correction would only add terms mixing their components: it loses the
+exactness of $P$ on a linear rotation field (exact with $P$ on a flat interface, an error
+of about $2\cdot 10^{-3}$ with $\Pi$) and is no better on curved ones. No term couples a
+translation with a rotation. For a node slave, $P$ is the projection: a *stick node*,
+with the same weights on translations and rotations.
 
 ## 5. Geometry: sharp edges, gaps and several masters
 

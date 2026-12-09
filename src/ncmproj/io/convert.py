@@ -23,8 +23,7 @@ class ConversionResult(dict):
     * ``sid``: the MPC set written;
     * ``skipped``: ``{contact_id: reason}`` of the contacts left unchanged;
     * ``dofs``: ``{contact_id: [components]}`` of the tied DOFs (1-3
-      translations, 4-6 rotations, the latter by the same operator applied
-      independently);
+      translations, 4-6 rotations, the latter by the uncorrected node operator);
     * ``equations``: ``{contact_id: [MPCEquation]}`` as written;
     * ``warnings``: the messages of the conversion (also issued as
       :class:`UserWarning` and logged on the ``"ncmproj"`` logger);
@@ -136,7 +135,7 @@ def _connect_pairs(ops, pairs, card, method, correction, kw):
 
 def _equations(ops, m, card):
     """MPC equations of every operator, with its tied components. Rotations
-    (4-6) use the same operator as the translations, independently, for the
+    (4-6) use the node operator without the correction, independently, for the
     slave points with rotational DOFs whose master points all have them."""
     rg = m.rotational_grids()
     missing = {}
@@ -313,8 +312,8 @@ def replace_tie(deck_in, deck_out, method=None, correction="rigid", sid=None, se
       MSID (main): a ``SURF`` or an ELEM ``SET`` (shells, exposed solid faces).
       A GRID-set main side (node-to-node discretisation) is not converted.
     * DOF: the components tied (default 123, plus 456 when ROT applies).
-      Rotations are tied by the same operator as the translations, applied
-      independently (``θ_s = Π θ_m``), wherever the main points have
+      Rotations are tied independently of the translations, by the node
+      operator without the correction (``θ_s = (P ⊗ I₃) θ_m``), wherever the main points have
       rotational DOFs; a solid main side cannot take them (reported).
     * SRCHDIS: only the secondary points within it are tied (``search``
       overrides it; default half of the main element size, as OptiStruct);

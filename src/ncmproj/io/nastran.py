@@ -27,8 +27,8 @@ MPCs computed with any strategy / correction, comments the BCONECT cards and
 ``BCONTACT`` requests out and adds ``MPC = sid`` to the case control; ``replace_tie`` does the same for the
 OptiStruct TIE cards.
 Translations (1-3) are tied by the operator Π; where both sides carry
-rotational DOFs (shells, beams), rotations (4-6) are tied by the same Π applied
-independently. ``write_rbe3`` remains for compatibility.
+rotational DOFs (shells, beams), rotations (4-6) are tied independently by the node
+operator without the moment correction. ``write_rbe3`` remains for compatibility.
 This module is a facade: the implementation lives in :mod:`ncmproj.io.fields`,
 :mod:`~ncmproj.io.coords`, :mod:`~ncmproj.io.cards`, :mod:`~ncmproj.io.optistruct`,
 :mod:`~ncmproj.io.model`, :mod:`~ncmproj.io.writers` and :mod:`~ncmproj.io.convert`.

@@ -52,6 +52,7 @@ class InterfaceOperator:
 
     # -- building ------------------------------------------------------------
     def _build(self, slave, master):
+        self._rotation_matrix = None
         t0 = time.perf_counter()
         P = self.strategy.build(slave, master)
         t1 = time.perf_counter()
@@ -92,18 +93,34 @@ class InterfaceOperator:
         """Slave displacements from master displacements.
 
         ``u_master`` is ``(n_m, 3)`` (translations) or ``(n_m, 6)``
-        (translations and rotations). Rotations are interpolated by the same
-        operator Π as the translations, independently: ``θ_s = Π θ_m``; no
-        term couples a translation with a rotation.
+        (translations and rotations). Translations use the corrected operator
+        Π, rotations the uncorrected node operator applied to each component,
+        ``θ_s = (P ⊗ I₃) θ_m`` (:attr:`rotation_matrix`); no term couples a
+        translation with a rotation.
         """
         u = np.asarray(u_master, float).reshape(self.master.n, -1)
-        return np.hstack([(self.matrix @ u[:, k:k + 3].ravel()).reshape(-1, 3) for k in range(0, u.shape[1], 3)])
+        return np.hstack([(self._block(k) @ u[:, k:k + 3].ravel()).reshape(-1, 3) for k in range(0, u.shape[1], 3)])
+
+    @property
+    def rotation_matrix(self):
+        """Operator of the rotational DOFs, ``P ⊗ I₃`` with ``P`` the node
+        operator of the strategy, without the moment correction: a rigid
+        motion has a constant rotation, which ``P`` already reproduces, and a
+        moment has no lever arm to balance (the correction would only mix the
+        components and lose the exactness on linear rotation fields)."""
+        if getattr(self, "_rotation_matrix", None) is None:
+            self._rotation_matrix = kron(csr_matrix(self.node_matrix), identity(3), format="csr")
+        return self._rotation_matrix
+
+    def _block(self, k):
+        return self.matrix if k % 6 == 0 else self.rotation_matrix
 
     def transfer(self, f_slave):
         """Master nodal loads equivalent to slave loads, ``(n_s, 3)`` forces or
-        ``(n_s, 6)`` forces and moments, by ``Πᵀ`` on each block."""
+        ``(n_s, 6)`` forces and moments: ``Πᵀ`` on the forces, the transpose
+        of :attr:`rotation_matrix` on the moments."""
         f = np.asarray(f_slave, float).reshape(self.slave.n, -1)
-        return np.hstack([(self.matrix.T @ f[:, k:k + 3].ravel()).reshape(-1, 3) for k in range(0, f.shape[1], 3)])
+        return np.hstack([(self._block(k).T @ f[:, k:k + 3].ravel()).reshape(-1, 3) for k in range(0, f.shape[1], 3)])
 
     def check(self):
         """Conservation diagnostics: max row-sum error (eq. 22) and max
@@ -131,14 +148,16 @@ class InterfaceOperator:
         """MPC equations, one per slave DOF with a non-empty row.
 
         Translations (components 1-3) always. With ``rotations``, the
-        rotational components (4-6) are tied by the same operator Π applied
-        independently, ``θ_s = Π θ_m`` (a node slave is then a stick node: the
+        rotational components (4-6) are tied by the uncorrected node operator
+        applied to each component, ``θ_s = (P ⊗ I₃) θ_m``
+        (:attr:`rotation_matrix`; a node slave is then a stick node: the
         projection on both). ``slave_rotations`` / ``master_rotations`` are the
         external IDs of the grid points that carry rotational DOFs (default:
         all); a rotation equation is written only for a slave point that has
         them and whose master terms all have them.
         """
         P = self.matrix.tocsr()
+        R = self.rotation_matrix if rotations else None
         sid, mid = self.slave.node_ids, self.master.node_ids
         srot = None if slave_rotations is None else set(slave_rotations)
         mrot = None if master_rotations is None else set(master_rotations)
@@ -154,8 +173,13 @@ class InterfaceOperator:
                                           for c, v in zip(cols[keep], vals[keep])]
             out.append(MPCEquation(s, r % 3 + 1, terms))
             if rotations and (srot is None or s in srot):
-                if mrot is None or all(g in mrot for g, _, _ in terms):
-                    rot.append(MPCEquation(s, r % 3 + 4, [(g, c + 3, v) for g, c, v in terms]))
+                a, b = R.indptr[r], R.indptr[r + 1]
+                rk = np.abs(R.data[a:b]) > tol
+                rterms = [(int(mid[c // 3]), int(c % 3 + 4), float(v)) for c, v in zip(R.indices[a:b][rk], R.data[a:b][rk])]
+                if not rterms:
+                    continue
+                if mrot is None or all(g in mrot for g, _, _ in rterms):
+                    rot.append(MPCEquation(s, r % 3 + 4, rterms))
                 else:
                     self.rotations_skipped += 1
         return out + rot

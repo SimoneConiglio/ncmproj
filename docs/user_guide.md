@@ -197,7 +197,7 @@ solid  = model.volume(pids=[5])                 # 3D master (CPENTA / CPYRAM spl
 
 op = ncm.connect(master, slave)
 ncm.write_mpc(op, "mpc.bdf", sid=100)           # MPC* large field, 10 significant digits
-ncm.write_mpc(op, "mpc6.bdf", sid=100, rotations=True)   # also θ_s = Π θ_m (shells, beams)
+ncm.write_mpc(op, "mpc6.bdf", sid=100, rotations=True)   # also θ_s = P θ_m (shells, beams)
 
 # MSC Nastran glued contact -> MPC
 ops = ncm.replace_bconect("in.bdf", "out.bdf", method=None, correction="rigid", search=None)   # mortar
@@ -208,18 +208,19 @@ ops[1]; ops.skipped; ops.dofs; ops.equations; ops.warnings; ops.sid    # Convers
 ```
 
 **Rotational DOFs.** Where grid points carry rotations (shells, beams), the rotations are
-tied by **the same operator Π as the translations, applied independently**:
+tied **independently of the translations, by the node operator P without the moment
+correction** (`op.rotation_matrix`):
 
 $$
-u_s = \Pi\, u_m, \qquad \theta_s = \Pi\, \theta_m ,
+u_s = \Pi\, u_m, \qquad \theta_s = (P \otimes I_3)\, \theta_m ,
 $$
 
-with no term coupling a translation and a rotation, and a correction that acts on Π
-alone, never across the two. A node slave is then a **stick node**: the projection on
-the master, the same weights for translations and rotations. Since the rows of Π
-transfer the resultant exactly, the slave moments reach the master with the same
-resultant, $\sum m_m = \sum m_s$, while the moment correction already balances the moments
-of the forces. `interpolate` and `transfer` accept `(n, 6)` arrays;
+with no term coupling a translation and a rotation. The correction balances the lever
+arm of the forces; a rigid rotation is constant and a moment has no lever arm, so the
+rotations need none (it would only mix their components, see the
+[theory](theory.md)). A node slave is then a **stick node**: the projection on the
+master, the same weights for translations and rotations. The slave moments reach the
+master with the same resultant, $\sum m_m = \sum m_s$. `interpolate` and `transfer` accept `(n, 6)` arrays;
 `mpc_equations(rotations=True)` and `write_mpc(..., rotations=True)` add the equations
 for components 4–6. The deck conversions tie the rotations of every slave grid point
 that has them (BCONECT: whenever the slave side has shells or beams; TIE: DOF 4–6 or
@@ -239,8 +240,8 @@ reference (TIE, SURF and SET bulk data entries):
 
 The conversion works as follows:
 - **DOF:** the listed components are tied (default 123, plus 456 when ROT applies).
-  Rotations are tied by the same operator as the translations (see *Rotational DOFs*
-  below).
+  Rotations are tied by the node operator without the correction (see *Rotational
+  DOFs* above).
 - **SRCHDIS:** only the secondary points within SRCHDIS of the main surface are tied
   (`search` overrides it; default half of the main element size, as in OptiStruct).
   The GSETID grids are tied whatever their distance.
