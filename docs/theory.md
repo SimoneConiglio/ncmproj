@@ -330,11 +330,24 @@ detected as strongly connected components and refused.
 For shape optimisation, $\Pi$ is differentiated with respect to the coordinates $x_1$,
 $x_2$, matrix-free:
 
-- **forward (JVP):** $\dot\Pi = \dfrac{\partial \Pi}{\partial x_1}\,\dot x_1
-  + \dfrac{\partial \Pi}{\partial x_2}\,\dot x_2$;
-- **reverse (VJP):** for a scalar $J = \langle G, \Pi \rangle$, the gradients
-  $\partial J / \partial x_1$ and $\partial J / \partial x_2$;
-- **linear operator:** $\dot x \mapsto \dot\Pi\, u_1$ for a fixed $u_1$.
+**Forward mode (JVP).** The directional derivative of $\Pi$ for node moves
+$\dot x_1$, $\dot x_2$:
+
+$$
+\dot\Pi = \frac{\partial \Pi}{\partial x_1}\,\dot x_1 + \frac{\partial \Pi}{\partial x_2}\,\dot x_2 .
+$$
+
+**Reverse mode (VJP).** For a scalar $J = \langle G, \Pi \rangle = \sum_{kl} G_{kl}\, \Pi_{kl}$,
+the gradients
+
+$$
+\frac{\partial J}{\partial x_1} = \left\langle G, \frac{\partial \Pi}{\partial x_1} \right\rangle,
+\qquad
+\frac{\partial J}{\partial x_2} = \left\langle G, \frac{\partial \Pi}{\partial x_2} \right\rangle .
+$$
+
+**Linear operator.** For a fixed master field $u_1$, the map
+$\dot x \mapsto \dot\Pi\, u_1$, applied without forming $\dot\Pi$.
 
 For the projection, $P_{ji} = N_i(\xi_j)$ with $\xi_j$ defined by the closest-point
 condition $r(\xi, x) = \partial_\xi x^1(\xi)^T \left(x^1(\xi) - x_j\right) = 0$. The
