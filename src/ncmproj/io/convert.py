@@ -235,7 +235,7 @@ def _mpc_block(ops, card, mpcadd):
     return out
 
 
-def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=None, search=None, **kw):
+def replace_bconect(deck_in, deck_out, method=None, correction="rigid", sid=None, search=None, **kw):
     """Replace the glued contacts (BCONECT) of an MSC Nastran deck by MPCs.
 
     For every BCONECT (MSC 2024: ``BCONECT ID BCGPARA BCPARA IDSLA IDMA``) the
@@ -243,7 +243,8 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
     free faces); the slave grid points farther than ``search`` from the master
     are dropped (default: the ERROR distance of the BCONPRG, else 5 % of the
     master element size); BCONECTs with IGLUE 0 (touching contact) are left
-    unchanged. The operators (``method`` / ``correction``) are written as MPC
+    unchanged. The operators (``method``, default mortar as in :func:`ncmproj.connect`,
+    and ``correction``) are written as MPC
     cards, BCONECT cards and BCONTACT requests are commented out and
     ``MPC = sid`` is added at the global level of the case control (combined
     with an existing MPC request by MPCADD).
@@ -276,7 +277,7 @@ def replace_bconect(deck_in, deck_out, method="waca", correction="rigid", sid=No
     return ops
 
 
-def replace_tie(deck_in, deck_out, method="waca", correction="rigid", sid=None, search=None, **kw):
+def replace_tie(deck_in, deck_out, method=None, correction="rigid", sid=None, search=None, **kw):
     """Replace the OptiStruct TIE contacts of a deck by MPCs.
 
     ``TIE TID _ SSID MSID DOF SRCHDIS ADJUST / DISCRET _ _ GSETID ROT``

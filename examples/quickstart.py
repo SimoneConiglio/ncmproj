@@ -14,12 +14,12 @@ def patch(n, z=0.0, R=25.0, a=5.0):
 
 master, slave = patch(4), patch(10, z=0.01)          # coarse master, fine slave
 
-op = ncm.connect(master, slave)                        # WACA + local moment correction
+op = ncm.connect(master, slave)                        # mortar + local moment correction (default)
 print(op)
 print("checks:", op.check())
 
 # other strategies / corrections
-op_m = ncm.connect(master, slave, method="mortar", correction="rigid+static")
+op_w = ncm.connect(master, slave, method="waca")                     # WACA (RL-RBF base) + rigid
 op_r = ncm.connect(master, slave, method={"name": "waca", "base": "mortar"}, correction=None)
 
 # use it: displacements master -> slave, forces slave -> master

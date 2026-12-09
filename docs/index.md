@@ -22,7 +22,7 @@ On top of the paper, the package offers:
 ```python
 import ncmproj as ncm
 
-op = ncm.connect(master, slave)          # WACA + local moment correction for 2D-2D
+op = ncm.connect(master, slave)          # mortar + local moment correction (default)
 op.check()                               # force and moment balance
 ncm.write_mpc(op, "glue.bdf", sid=100)
 ncm.replace_tie("model.fem", "model_mpc.fem")

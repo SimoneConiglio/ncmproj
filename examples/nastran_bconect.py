@@ -9,7 +9,7 @@ import ncmproj as ncm
 glued_plates_deck("glued.bdf")
 
 # 1) one call: every BCONECT -> MPC cards (deck rewritten, BCONECT / BCONTACT commented out)
-ops = ncm.replace_bconect("glued.bdf", "glued_mpc.bdf", method="waca", correction="rigid")
+ops = ncm.replace_bconect("glued.bdf", "glued_mpc.bdf", correction="rigid")   # mortar by default
 for cid, op in ops.items():
     print(f"BCONECT {cid}:", op.check())
 

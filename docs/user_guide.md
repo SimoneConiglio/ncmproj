@@ -36,14 +36,22 @@ Element types: `point`, `line2`, `tri3`, `quad4`, `tet4`, `hex8`.
 
 ### Connection types and defaults
 
+The default is **mortar with the moment correction** for every supported pair:
+
 | Slave \ master | 1D | 2D | 3D |
 |---|---|---|---|
-| 0D (nodes) | projection | projection | projection |
-| 1D (lines) | mortar | mortar | projection |
-| 2D (surfaces) | – | **WACA** | projection |
+| 0D (nodes) | mortar (= projection) | mortar (= projection) | mortar (= projection) |
+| 1D (lines) | mortar | mortar | mortar |
+| 2D (surfaces) | – | mortar | mortar |
 
-The default correction is `"rigid"`, the paper's a priori moment correction,
-applied locally (sparse, linear cost).
+Mortar integrates the slave shape functions against the master ones on the common
+surface. It is consistent, transfers constant tractions exactly, and stays accurate on
+sharp edges, fillets and narrow gaps, where the RBF-based strategies need the feature
+and detour safeguards (see below). For a 0D slave there is nothing to integrate and
+mortar is the closest-point projection. The default correction is `"rigid"`, the paper's
+a priori moment correction, applied locally (sparse, linear cost): force and moment
+balance hold to round-off. Any other strategy is one argument away (`method="waca"`,
+`"rbf"`, `"projection"`, ...).
 
 ### Strategies (`method=`)
 
@@ -191,10 +199,10 @@ ncm.write_mpc(op, "mpc.bdf", sid=100)           # MPC* large field, 10 significa
 ncm.write_rbe3(op, "rbe3.bdf", eid0=90000)      # one RBE3 per slave node (0D/1D slaves with rotations)
 
 # MSC Nastran glued contact -> MPC
-ops = ncm.replace_bconect("in.bdf", "out.bdf", method="waca", correction="rigid", search=None)
+ops = ncm.replace_bconect("in.bdf", "out.bdf", method=None, correction="rigid", search=None)   # mortar
 
 # OptiStruct TIE -> MPC
-ops = ncm.replace_tie("in.fem", "out.fem", method="waca", correction="rigid", search=None)
+ops = ncm.replace_tie("in.fem", "out.fem", method=None, correction="rigid", search=None)   # mortar
 ops[1]; ops.skipped; ops.dofs; ops.warnings; ops.sid    # ConversionResult (both converters)
 ```
 

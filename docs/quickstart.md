@@ -18,7 +18,7 @@ def patch(n, z=0.0, R=25.0, a=5.0):
 
 
 master, slave = patch(4), patch(10, z=0.01)      # the slave (dependent) side is the finer one
-op = ncm.connect(master, slave)                    # WACA + local moment correction
+op = ncm.connect(master, slave)                    # mortar + local moment correction (default)
 print(op.check())                                  # force_balance, moment_balance ~ 1e-15
 ```
 
@@ -34,7 +34,8 @@ f_m = op.transfer(np.tile([0.0, 0.0, 1.0], (slave.n, 1)))
 **Choose a strategy and a correction.**
 
 ```python
-op = ncm.connect(master, slave, method="mortar", correction="rigid+static")
+op = ncm.connect(master, slave, correction="rigid+static")           # mortar + traction columns
+op = ncm.connect(master, slave, method="waca")                     # WACA (RL-RBF base) + rigid
 op = ncm.connect(master, slave, method={"name": "waca", "base": "mortar"}, correction=None)
 ```
 

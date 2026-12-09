@@ -21,9 +21,10 @@ exact.
 
 ## Features
 
-- **One call for any interface.** `ncm.connect(master, slave)` handles 0D, 1D, 2D and 3D
+- **One call for any interface.** `ncm.connect(master, slave)` (mortar with the moment
+  correction by default) handles 0D, 1D, 2D and 3D
   interfaces: node-to-surface, beam-on-shell, shell edges, beams in solids, and a slave tied
-  to several masters. It picks sensible defaults for each case.
+  to several masters.
 - **Pluggable strategies, composable corrections.** Corrections can be rigid (moment),
   affine, rigid + traction columns, or rigid + bending, and can be localised for a sparse
   operator at linear cost.
@@ -62,8 +63,8 @@ PyPI publishing is ready for when the package goes public. See
 ```python
 import ncmproj as ncm
 
-op = ncm.connect(master, slave)                       # WACA + local moment correction (2D-2D)
-op = ncm.connect(master, slave, method="mortar", correction="rigid+static")
+op = ncm.connect(master, slave)                       # mortar + local moment correction (default)
+op = ncm.connect(master, slave, method="waca", correction="rigid+static")   # another strategy / correction
 op = ncm.connect([left, right], slave)                # one slave on two masters
 op = ncm.connect(plate, ncm.line(beam_xyz))           # beam on shell (1D-2D)
 
