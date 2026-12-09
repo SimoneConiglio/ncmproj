@@ -8,8 +8,8 @@ version = "0.6.4"
 description = "Tying non-matching FE meshes: Weighted Average Continuity Approach (WACA) and a priori Moment Correction (Coniglio, Gogu, Morlier 2018)"
 readme = "README.md"
 requires-python = ">=3.9"
-license = "LGPL-3.0-or-later"
-license-files = ["COPYING", "COPYING.LESSER"]
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 authors = [{ name = "Simone Coniglio" }]
 keywords = ["finite elements", "mesh tying", "non-matching meshes", "mortar", "WACA", "Nastran", "OptiStruct", "MPC"]
 classifiers = [

@@ -58,6 +58,5 @@ api/index
 
 ## License
 
-`ncmproj` is free software under the GNU Lesser General Public License, version 3 or
-(at your option) any later version (`LGPL-3.0-or-later`): see `COPYING.LESSER` and
-`COPYING` in the [repository](https://github.com/SimoneConiglio/ncmproj).
+`ncmproj` is released under the BSD 3-Clause license: see `LICENSE` in the
+[repository](https://github.com/SimoneConiglio/ncmproj).

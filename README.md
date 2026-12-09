@@ -4,7 +4,7 @@
 [![docs](https://github.com/SimoneConiglio/ncmproj/actions/workflows/docs.yml/badge.svg)](https://simoneconiglio.github.io/ncmproj/)
 [![PyPI](https://img.shields.io/pypi/v/ncmproj)](https://pypi.org/project/ncmproj/)
 [![Python](https://img.shields.io/pypi/pyversions/ncmproj)](https://pypi.org/project/ncmproj/)
-[![License: LGPL v3](https://img.shields.io/badge/license-LGPL--3.0--or--later-blue)](COPYING.LESSER)
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
 **Documentation: <https://simoneconiglio.github.io/ncmproj/>**
 
@@ -142,12 +142,4 @@ If you use `ncmproj`, please cite the paper above.
 
 ## License
 
-Copyright (C) 2018-2026 Simone Coniglio.
-
-`ncmproj` is free software: you can redistribute it and/or modify it under the terms of
-the GNU Lesser General Public License as published by the Free Software Foundation,
-either version 3 of the License, or (at your option) any later version. It is
-distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
-the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
-[COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING) (the GNU General Public License
-it supplements).
+BSD 3-Clause, copyright (C) 2018-2026 Simone Coniglio: see [LICENSE](LICENSE).
