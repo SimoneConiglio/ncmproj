@@ -57,12 +57,21 @@ study the extensions documented with the package.
 
 # Functionality
 
-- **Strategies and corrections.** Every strategy builds a node-level operator; the
-  corrections act on its DOF-level form: the rigid (moment) correction, an affine
-  correction that makes every constant-strain motion pass exactly, and two-sided
-  corrections that add constant or linear self-equilibrated traction states. They can be
-  restricted to a few rings of elements around each slave node, which keeps $\Pi$ sparse
-  and its cost linear in the size of the interface.
+- **Strategies.** Node projection, RL-RBF, mortar and lumped mortar, INTERNODES and WACA
+  (a decorator over any base strategy) build a node-level operator.
+- **Corrections.** They act on the DOF-level operator and are composed in a pipeline:
+  - *rigid rows*, the moment correction of @Coniglio2018: each row becomes the closest
+    one that transfers the resultant and the moment about its slave node (a 6 x 6 system
+    per node);
+  - *affine rows*: every constant-strain motion passes exactly, a kinematic patch test
+    for flat interfaces;
+  - *two-sided corrections* (`rigid+static`, `rigid+bending`): the rows above plus
+    columns that transfer the consistent forces of the 6 constant or the 21 linear
+    self-equilibrated stress states exactly, integrated on each side or on the common
+    surface; in dense form they give the closest operator satisfying both sets;
+  - *local form*: every correction is restricted to a pattern of master nodes around
+    each slave node, which keeps $\Pi$ sparse and its cost linear in the size of the
+    interface; the two-sided problems are then solved matrix-free.
 - **Geometry.** Feature edges split a master surface into smooth patches, and a detour
   test drops the stencil terms that would jump across a gap, so that U profiles, fillets
   and facing flanges are tied to the right side. A slave can be tied to several masters,
