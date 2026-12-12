@@ -24,8 +24,10 @@ bibliography: paper.bib
 Large structural finite element models are assembled from parts meshed independently: a
 stiffener on a skin panel, a fuselage section on the next, a beam on a shell, a solid
 fitting on a plate. Their meshes do not match along the interfaces, and they must be tied
-by a linear operator $\Pi$ that gives the slave displacements from the master ones,
-$u_s = \Pi\, u_m$, and transfers the slave forces back to the master, $f_m = \Pi^T f_s$.
+by a linear operator $\Pi$. With $u_m$ and $u_s$ the nodal displacements of the master and
+slave interface nodes, and $f_m$ and $f_s$ the nodal forces on them, $\Pi$ gives the slave
+displacements from the master ones, $u_s = \Pi\, u_m$, and transfers the slave forces back
+to the master, $f_m = \Pi^T f_s$.
 Commercial solvers provide such ties (RBE3 elements, surface-to-surface glue, tied
 contact), but their operators are not documented, cannot be inspected and are not
 conservative in general: the resultant moment of the transferred forces is not the moment
