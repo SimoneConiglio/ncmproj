@@ -1,0 +1,812 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Strategies" href="strategies.html"><link rel="prev" title="Connections" href="connect.html">
+        <link rel="canonical" href="https://simoneconiglio.github.io/ncmproj/api/meshes.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Interface meshes - ncmproj 0.6.4</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">ncmproj 0.6.4</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  
+  <span class="sidebar-brand-text">ncmproj 0.6.4</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Using ncmproj</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide.html">User guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design and background</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../theory.html">Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design_patterns.html">Workflow and design patterns</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../paper.html">Paper reproduction and research extensions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../testing.html">Tests</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">API reference</a><input aria-label="Toggle navigation of API reference" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="connect.html">Connections</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Interface meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="strategies.html">Strategies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="corrections.html">Corrections and kernels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operator.html">Interface operator, derivatives and backend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostics.html">Diagnostics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="io.html">Nastran / OptiStruct decks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="paper.html">Paper reproduction (<code class="docutils literal notranslate"><span class="pre">ncmproj.paper</span></code>)</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="https://github.com/SimoneConiglio/ncmproj/blob/main/docs/api/meshes.md?plain=true" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div><div class="edit-this-page">
+  <a class="muted-link" href="https://github.com/SimoneConiglio/ncmproj/edit/main/docs/api/meshes.md" rel="edit" title="Edit this page">
+    <svg><use href="#svg-pencil"></use></svg>
+    <span class="visually-hidden">Edit this page</span>
+  </a>
+</div><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="module-ncmproj.mesh">
+<span id="interface-meshes"></span><h1>Interface meshes<a class="headerlink" href="#module-ncmproj.mesh" title="Link to this heading">¶</a></h1>
+<p>Generic interface meshes of topological dimension 0, 1, 2 (and 3 for masters).</p>
+<p>An <a class="reference internal" href="#ncmproj.mesh.InterfaceMesh" title="ncmproj.mesh.InterfaceMesh"><code class="xref py py-class docutils literal notranslate"><span class="pre">InterfaceMesh</span></code></a> is a set of nodes (with external IDs, e.g. Nastran
+GRID IDs) and elements of one or several <a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementType</span></code></a> s.  Element
+types know their shape functions, reference domain, quadrature and how to
+clamp natural coordinates; everything else (projection, mass matrices,
+strategies) is written once against this interface.</p>
+<p>Supported types: <code class="docutils literal notranslate"><span class="pre">point</span></code> (0D), <code class="docutils literal notranslate"><span class="pre">line2</span></code> (1D), <code class="docutils literal notranslate"><span class="pre">tri3</span></code>/<code class="docutils literal notranslate"><span class="pre">quad4</span></code> (2D),
+<code class="docutils literal notranslate"><span class="pre">tet4</span></code>/<code class="docutils literal notranslate"><span class="pre">hex8</span></code> (3D, master side of 0D/1D -&gt; 3D connections).</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.ElementType">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">ElementType</span></span><a class="reference internal" href="../_modules/ncmproj/mesh.html#ElementType"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.ElementType" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Abstract element type (Flyweight: one instance per type).</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.ElementType.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#ElementType.shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.ElementType.shape" title="Link to this definition">¶</a></dt>
+<dd><p>N (…, nn), dN/dxi (…, nn, dim) at natural coordinates (…, dim).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.ElementType.clamp">
+<span class="sig-name descname"><span class="pre">clamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#ElementType.clamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.ElementType.clamp" title="Link to this definition">¶</a></dt>
+<dd><p>Project natural coordinates onto the reference domain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.ElementType.quadrature">
+<span class="sig-name descname"><span class="pre">quadrature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#ElementType.quadrature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.ElementType.quadrature" title="Link to this definition">¶</a></dt>
+<dd><p>(points (ng, dim), weights (ng,)) on the reference domain.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.Point">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">Point</span></span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Point"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Point" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementType</span></code></a></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Point.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Point.shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Point.shape" title="Link to this definition">¶</a></dt>
+<dd><p>N (…, nn), dN/dxi (…, nn, dim) at natural coordinates (…, dim).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Point.clamp">
+<span class="sig-name descname"><span class="pre">clamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Point.clamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Point.clamp" title="Link to this definition">¶</a></dt>
+<dd><p>Project natural coordinates onto the reference domain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Point.quadrature">
+<span class="sig-name descname"><span class="pre">quadrature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Point.quadrature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Point.quadrature" title="Link to this definition">¶</a></dt>
+<dd><p>(points (ng, dim), weights (ng,)) on the reference domain.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.Line2">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">Line2</span></span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Line2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Line2" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementType</span></code></a></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Line2.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Line2.shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Line2.shape" title="Link to this definition">¶</a></dt>
+<dd><p>N (…, nn), dN/dxi (…, nn, dim) at natural coordinates (…, dim).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Line2.clamp">
+<span class="sig-name descname"><span class="pre">clamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Line2.clamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Line2.clamp" title="Link to this definition">¶</a></dt>
+<dd><p>Project natural coordinates onto the reference domain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Line2.quadrature">
+<span class="sig-name descname"><span class="pre">quadrature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Line2.quadrature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Line2.quadrature" title="Link to this definition">¶</a></dt>
+<dd><p>(points (ng, dim), weights (ng,)) on the reference domain.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.Quad4">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">Quad4</span></span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Quad4"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Quad4" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementType</span></code></a></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Quad4.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Quad4.shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Quad4.shape" title="Link to this definition">¶</a></dt>
+<dd><p>N (…, nn), dN/dxi (…, nn, dim) at natural coordinates (…, dim).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Quad4.clamp">
+<span class="sig-name descname"><span class="pre">clamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Quad4.clamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Quad4.clamp" title="Link to this definition">¶</a></dt>
+<dd><p>Project natural coordinates onto the reference domain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Quad4.quadrature">
+<span class="sig-name descname"><span class="pre">quadrature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Quad4.quadrature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Quad4.quadrature" title="Link to this definition">¶</a></dt>
+<dd><p>(points (ng, dim), weights (ng,)) on the reference domain.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tri3">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">Tri3</span></span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tri3"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tri3" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementType</span></code></a></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tri3.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tri3.shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tri3.shape" title="Link to this definition">¶</a></dt>
+<dd><p>N (…, nn), dN/dxi (…, nn, dim) at natural coordinates (…, dim).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tri3.clamp">
+<span class="sig-name descname"><span class="pre">clamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tri3.clamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tri3.clamp" title="Link to this definition">¶</a></dt>
+<dd><p>Project natural coordinates onto the reference domain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tri3.quadrature">
+<span class="sig-name descname"><span class="pre">quadrature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tri3.quadrature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tri3.quadrature" title="Link to this definition">¶</a></dt>
+<dd><p>(points (ng, dim), weights (ng,)) on the reference domain.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tet4">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">Tet4</span></span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tet4"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tet4" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementType</span></code></a></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tet4.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tet4.shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tet4.shape" title="Link to this definition">¶</a></dt>
+<dd><p>N (…, nn), dN/dxi (…, nn, dim) at natural coordinates (…, dim).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tet4.clamp">
+<span class="sig-name descname"><span class="pre">clamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tet4.clamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tet4.clamp" title="Link to this definition">¶</a></dt>
+<dd><p>Project natural coordinates onto the reference domain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Tet4.quadrature">
+<span class="sig-name descname"><span class="pre">quadrature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Tet4.quadrature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Tet4.quadrature" title="Link to this definition">¶</a></dt>
+<dd><p>(points (ng, dim), weights (ng,)) on the reference domain.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.Hex8">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">Hex8</span></span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Hex8"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Hex8" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementType</span></code></a></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Hex8.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Hex8.shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Hex8.shape" title="Link to this definition">¶</a></dt>
+<dd><p>N (…, nn), dN/dxi (…, nn, dim) at natural coordinates (…, dim).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Hex8.clamp">
+<span class="sig-name descname"><span class="pre">clamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Hex8.clamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Hex8.clamp" title="Link to this definition">¶</a></dt>
+<dd><p>Project natural coordinates onto the reference domain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.Hex8.quadrature">
+<span class="sig-name descname"><span class="pre">quadrature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Hex8.quadrature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Hex8.quadrature" title="Link to this definition">¶</a></dt>
+<dd><p>(points (ng, dim), weights (ng,)) on the reference domain.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.ElementBlock">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">ElementBlock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">etype</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conn</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#ElementBlock"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.ElementBlock" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Elements of one type; <code class="docutils literal notranslate"><span class="pre">conn</span></code> holds <em>local</em> node indices.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>etype</strong> (<a class="reference internal" href="#ncmproj.mesh.ElementType" title="ncmproj.mesh.ElementType"><em>ElementType</em></a>)</p></li>
+<li><p><strong>conn</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>ids</strong> (<em>ndarray</em>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.Projection">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">Projection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">block</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nodes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dist</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">foot</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#Projection"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.Projection" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Closest-point projection of query points on a mesh.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>block</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>elem</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>xi</strong> (<em>list</em>)</p></li>
+<li><p><strong>nodes</strong> (<em>list</em>)</p></li>
+<li><p><strong>N</strong> (<em>list</em>)</p></li>
+<li><p><strong>dist</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>foot</strong> (<em>ndarray</em>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.mesh.</span></span><span class="sig-name descname"><span class="pre">InterfaceMesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coords</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Nodes + element blocks forming one side of an interface.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>coords</strong> (<em>(</em><em>n</em><em>, </em><em>3</em><em>) </em><em>node coordinates.</em>)</p></li>
+<li><p><strong>blocks</strong> (list of <a class="reference internal" href="#ncmproj.mesh.ElementBlock" title="ncmproj.mesh.ElementBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">ElementBlock</span></code></a> or <code class="docutils literal notranslate"><span class="pre">{type_name:</span> <span class="pre">conn}</span></code> dict.)</p></li>
+<li><p><strong>node_ids</strong> (<em>external node IDs</em><em> (</em><em>default 0..n-1</em><em>)</em><em>.</em>)</p></li>
+<li><p><strong>name</strong> (<em>label used in reports.</em>)</p></li>
+<li><p><strong>parts</strong> (optional source id of every block (meshes merged by <a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.merge" title="ncmproj.mesh.InterfaceMesh.merge"><code class="xref py py-meth docutils literal notranslate"><span class="pre">merge()</span></code></a>).)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.merge">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">merge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meshes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.merge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.merge" title="Link to this definition">¶</a></dt>
+<dd><p>Union of meshes sharing a node numbering (<code class="docutils literal notranslate"><span class="pre">node_ids</span></code>): nodes with
+the same ID are merged (their coordinates must agree), an element
+present in several meshes (same type, same nodes) is kept once. The
+block of each source keeps its part id (<code class="xref py py-attr docutils literal notranslate"><span class="pre">parts</span></code>), so that the
+smooth patches of the union stop at the boundaries of the sources.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.points">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">points</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coords</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.points"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.points" title="Link to this definition">¶</a></dt>
+<dd><p>0D interface (node-to-surface, node-to-line connections).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.from_global">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_global</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coords_by_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elements</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.from_global"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.from_global" title="Link to this definition">¶</a></dt>
+<dd><p>Build from global node IDs: <code class="docutils literal notranslate"><span class="pre">coords_by_id</span> <span class="pre">{id:</span> <span class="pre">xyz}</span></code> and
+<code class="docutils literal notranslate"><span class="pre">elements</span> <span class="pre">{type_name:</span> <span class="pre">[[id,</span> <span class="pre">id,</span> <span class="pre">...],</span> <span class="pre">...]}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>coords_by_id</strong> (<em>dict</em>)</p></li>
+<li><p><strong>elements</strong> (<em>dict</em>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.dim">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">dim</span></span><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.dim" title="Link to this definition">¶</a></dt>
+<dd><p>Topological dimension (max over blocks).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.node_size">
+<span class="sig-name descname"><span class="pre">node_size</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.node_size"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.node_size" title="Link to this definition">¶</a></dt>
+<dd><p>Largest edge of the elements around each node (per node).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.project">
+<span class="sig-name descname"><span class="pre">project</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_candidates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">9</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.project"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.project" title="Link to this definition">¶</a></dt>
+<dd><p>Closest point on the mesh for each query point (Gauss-Newton on each
+candidate element, natural coordinates clamped to the reference domain).
+Uses the C++ backend when available.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.mass">
+<span class="sig-name descname"><span class="pre">mass</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lumped</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.mass"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.mass" title="Link to this definition">¶</a></dt>
+<dd><p>Consistent (or lumped) scalar mass on the manifold (length / area /
+volume measure). For a 0D mesh, the identity (unit weights).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.quadrature_points">
+<span class="sig-name descname"><span class="pre">quadrature_points</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nsub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.quadrature_points"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.quadrature_points" title="Link to this definition">¶</a></dt>
+<dd><p>Points, weights (measure) and (block, element, N) for integrating
+over this mesh, with <code class="docutils literal notranslate"><span class="pre">nsub</span></code> sub-divisions per parametric direction
+(line/quad) for accuracy on non-matching meshes.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.mesh.InterfaceMesh.subset">
+<span class="sig-name descname"><span class="pre">subset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node_mask</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/mesh.html#InterfaceMesh.subset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.mesh.InterfaceMesh.subset" title="Link to this definition">¶</a></dt>
+<dd><p>Mesh restricted to the elements whose nodes are all in <code class="docutils literal notranslate"><span class="pre">node_mask</span></code>.
+Nodes no longer used by any element are dropped (a node with no
+element has no measure: zero lumped mass); for a 0D mesh, the masked
+points.</p>
+</dd></dl>
+
+</dd></dl>
+
+<p id="module-ncmproj.features">Feature edges and smooth patches of a master surface.</p>
+<p>On a surface with sharp edges (a U or L profile, a box), a neighbourhood
+measured with the Euclidean distance crosses the edges and, for a narrow
+profile, the gap between facing flanges: an RBF or a correction pattern then
+couples a slave node to master nodes of another face. The master is split into
+smooth patches along its feature edges (dihedral angle above
+<code class="docutils literal notranslate"><span class="pre">feature_angle</span></code>); a slave node may only use the nodes of the patches nearest
+to it (a node on a feature edge is equidistant to both sides and keeps both).</p>
+<p>A smooth fillet merges the flanges into one patch, so the patch split alone no
+longer separates them. The detour test closes that hole: a master node within
+the search radius of a slave node is dropped when its distance along the
+master surface (shortest path on the element graph, from the projection of the
+slave node) exceeds <code class="docutils literal notranslate"><span class="pre">detour_ratio</span></code> times its straight-line distance. Across
+the gap of a U the path goes around the bottom and the ratio is large; around a
+convex or concave corner it stays below sqrt(2).</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.features.face_normals">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.features.</span></span><span class="sig-name descname"><span class="pre">face_normals</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/features.html#face_normals"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.features.face_normals" title="Link to this definition">¶</a></dt>
+<dd><p>Unit normal of every face of each 2D block (diagonal cross product).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>mesh</strong> (<a class="reference internal" href="#ncmproj.mesh.InterfaceMesh" title="ncmproj.mesh.InterfaceMesh"><em>InterfaceMesh</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>list[<em>ndarray</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.features.smooth_patches">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.features.</span></span><span class="sig-name descname"><span class="pre">smooth_patches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature_angle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/features.html#smooth_patches"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.features.smooth_patches" title="Link to this definition">¶</a></dt>
+<dd><p>Patch id of every face (one array per block): faces joined across the
+edges whose dihedral angle is below <code class="docutils literal notranslate"><span class="pre">feature_angle</span></code> (degrees). The angle
+is measured between unsigned normals, so inconsistently oriented faces are
+not split.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mesh</strong> (<a class="reference internal" href="#ncmproj.mesh.InterfaceMesh" title="ncmproj.mesh.InterfaceMesh"><em>InterfaceMesh</em></a>)</p></li>
+<li><p><strong>feature_angle</strong> (<em>float</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>list[<em>ndarray</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.features.element_graph">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.features.</span></span><span class="sig-name descname"><span class="pre">element_graph</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/features.html#element_graph"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.features.element_graph" title="Link to this definition">¶</a></dt>
+<dd><p>Sparse graph of the master nodes: every pair of nodes of an element,
+weighted by its length (element diagonals included, so a path on a quad
+mesh overestimates the surface distance by a few percent only).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>mesh</strong> (<a class="reference internal" href="#ncmproj.mesh.InterfaceMesh" title="ncmproj.mesh.InterfaceMesh"><em>InterfaceMesh</em></a>)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.features.detour_nodes">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.features.</span></span><span class="sig-name descname"><span class="pre">detour_nodes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave_x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detour_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/features.html#detour_nodes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.features.detour_nodes" title="Link to this definition">¶</a></dt>
+<dd><p>Master nodes within <code class="docutils literal notranslate"><span class="pre">radius</span></code> of each slave point whose distance along
+the master surface exceeds <code class="docutils literal notranslate"><span class="pre">detour_ratio</span></code> x their straight distance
+(the nodes reached across a gap); one sorted array per slave point.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>master</strong> (<a class="reference internal" href="#ncmproj.mesh.InterfaceMesh" title="ncmproj.mesh.InterfaceMesh"><em>InterfaceMesh</em></a>)</p></li>
+<li><p><strong>radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>detour_ratio</strong> (<em>float</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>list[<em>ndarray</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.features.allowed_master_nodes">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.features.</span></span><span class="sig-name descname"><span class="pre">allowed_master_nodes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave_x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature_angle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detour_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/features.html#allowed_master_nodes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.features.allowed_master_nodes" title="Link to this definition">¶</a></dt>
+<dd><p>Master nodes each slave point may use: the nodes of the smooth patches
+nearest to it (within <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code> x element size), minus, when <code class="docutils literal notranslate"><span class="pre">radius</span></code>
+is given, the nodes within <code class="docutils literal notranslate"><span class="pre">radius</span></code> reached only by a detour
+(<a class="reference internal" href="#ncmproj.features.detour_nodes" title="ncmproj.features.detour_nodes"><code class="xref py py-func docutils literal notranslate"><span class="pre">detour_nodes()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">None</span></code> when nothing is restricted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>master</strong> (<a class="reference internal" href="#ncmproj.mesh.InterfaceMesh" title="ncmproj.mesh.InterfaceMesh"><em>InterfaceMesh</em></a>)</p></li>
+<li><p><strong>feature_angle</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>rel_tol</strong> (<em>float</em>)</p></li>
+<li><p><strong>radius</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>detour_ratio</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>list[<em>ndarray</em>] | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="strategies.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Strategies</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="connect.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Connections</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2018-2026, Simone Coniglio; BSD 3-Clause license
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Interface meshes</a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.ElementType"><code class="docutils literal notranslate"><span class="pre">ElementType</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.ElementType.shape"><code class="docutils literal notranslate"><span class="pre">ElementType.shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.ElementType.clamp"><code class="docutils literal notranslate"><span class="pre">ElementType.clamp()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.ElementType.quadrature"><code class="docutils literal notranslate"><span class="pre">ElementType.quadrature()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.mesh.Point"><code class="docutils literal notranslate"><span class="pre">Point</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.Point.shape"><code class="docutils literal notranslate"><span class="pre">Point.shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Point.clamp"><code class="docutils literal notranslate"><span class="pre">Point.clamp()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Point.quadrature"><code class="docutils literal notranslate"><span class="pre">Point.quadrature()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.mesh.Line2"><code class="docutils literal notranslate"><span class="pre">Line2</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.Line2.shape"><code class="docutils literal notranslate"><span class="pre">Line2.shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Line2.clamp"><code class="docutils literal notranslate"><span class="pre">Line2.clamp()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Line2.quadrature"><code class="docutils literal notranslate"><span class="pre">Line2.quadrature()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.mesh.Quad4"><code class="docutils literal notranslate"><span class="pre">Quad4</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.Quad4.shape"><code class="docutils literal notranslate"><span class="pre">Quad4.shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Quad4.clamp"><code class="docutils literal notranslate"><span class="pre">Quad4.clamp()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Quad4.quadrature"><code class="docutils literal notranslate"><span class="pre">Quad4.quadrature()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.mesh.Tri3"><code class="docutils literal notranslate"><span class="pre">Tri3</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.Tri3.shape"><code class="docutils literal notranslate"><span class="pre">Tri3.shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Tri3.clamp"><code class="docutils literal notranslate"><span class="pre">Tri3.clamp()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Tri3.quadrature"><code class="docutils literal notranslate"><span class="pre">Tri3.quadrature()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.mesh.Tet4"><code class="docutils literal notranslate"><span class="pre">Tet4</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.Tet4.shape"><code class="docutils literal notranslate"><span class="pre">Tet4.shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Tet4.clamp"><code class="docutils literal notranslate"><span class="pre">Tet4.clamp()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Tet4.quadrature"><code class="docutils literal notranslate"><span class="pre">Tet4.quadrature()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.mesh.Hex8"><code class="docutils literal notranslate"><span class="pre">Hex8</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.Hex8.shape"><code class="docutils literal notranslate"><span class="pre">Hex8.shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Hex8.clamp"><code class="docutils literal notranslate"><span class="pre">Hex8.clamp()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Hex8.quadrature"><code class="docutils literal notranslate"><span class="pre">Hex8.quadrature()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.mesh.ElementBlock"><code class="docutils literal notranslate"><span class="pre">ElementBlock</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.Projection"><code class="docutils literal notranslate"><span class="pre">Projection</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.merge"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.merge()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.points"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.points()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.from_global"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.from_global()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.dim"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.dim</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.node_size"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.node_size()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.project"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.project()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.mass"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.mass()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.quadrature_points"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.quadrature_points()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.mesh.InterfaceMesh.subset"><code class="docutils literal notranslate"><span class="pre">InterfaceMesh.subset()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.features.face_normals"><code class="docutils literal notranslate"><span class="pre">face_normals()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.features.smooth_patches"><code class="docutils literal notranslate"><span class="pre">smooth_patches()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.features.element_graph"><code class="docutils literal notranslate"><span class="pre">element_graph()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.features.detour_nodes"><code class="docutils literal notranslate"><span class="pre">detour_nodes()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.features.allowed_master_nodes"><code class="docutils literal notranslate"><span class="pre">allowed_master_nodes()</span></code></a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=73d9a94e"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

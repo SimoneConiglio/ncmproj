@@ -1,0 +1,758 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Architecture" href="architecture.html"><link rel="prev" title="Examples" href="examples.html">
+        <link rel="canonical" href="https://simoneconiglio.github.io/ncmproj/theory.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Theory - ncmproj 0.6.4</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">ncmproj 0.6.4</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  
+  <span class="sidebar-brand-text">ncmproj 0.6.4</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Using ncmproj</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide.html">User guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design and background</span></p>
+<ul class="current">
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design_patterns.html">Workflow and design patterns</a></li>
+<li class="toctree-l1"><a class="reference internal" href="paper.html">Paper reproduction and research extensions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Tests</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="api/connect.html">Connections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/meshes.html">Interface meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/strategies.html">Strategies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/corrections.html">Corrections and kernels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/operator.html">Interface operator, derivatives and backend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/diagnostics.html">Diagnostics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/io.html">Nastran / OptiStruct decks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/paper.html">Paper reproduction (<code class="docutils literal notranslate"><span class="pre">ncmproj.paper</span></code>)</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="https://github.com/SimoneConiglio/ncmproj/blob/main/docs/theory.md?plain=true" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div><div class="edit-this-page">
+  <a class="muted-link" href="https://github.com/SimoneConiglio/ncmproj/edit/main/docs/theory.md" rel="edit" title="Edit this page">
+    <svg><use href="#svg-pencil"></use></svg>
+    <span class="visually-hidden">Edit this page</span>
+  </a>
+</div><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="theory">
+<h1>Theory<a class="headerlink" href="#theory" title="Link to this heading">¶</a></h1>
+<p>This page sets out the mathematics behind <code class="docutils literal notranslate"><span class="pre">ncmproj</span></code>: the tied problem and the interface
+operator, the interpolation strategies of Coniglio, Gogu and Morlier (2018), the a priori
+moment correction, the extensions developed in this package, and the geometric and
+differential tools around them. The <a class="reference internal" href="paper.html"><span class="std std-doc">paper page</span></a> gives the numerical results.</p>
+<section id="the-tied-problem">
+<span id="1-the-tied-problem"></span><h2>1. The tied problem<a class="headerlink" href="#the-tied-problem" title="Link to this heading">¶</a></h2>
+<p>Two subdomains <span class="math notranslate nohighlight">\(\Omega_1\)</span> (master) and <span class="math notranslate nohighlight">\(\Omega_2\)</span> (slave) meet along an interface
+<span class="math notranslate nohighlight">\(\Gamma\)</span>. Each is meshed on its own, so the discretised interfaces do not match:
+<span class="math notranslate nohighlight">\(\Gamma_1^h \neq \Gamma_2^h\)</span>. The slave interface displacements are written in terms of the
+master ones through the <strong>interface operator</strong> <span class="math notranslate nohighlight">\(\Pi_{21}\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[u_{\Gamma_2} = \Pi_{21}\, u_{\Gamma_1},
+\qquad \Pi_{21} \in \mathbb{R}^{3 n_2 \times 3 n_1} .\]</div>
+</div>
+<p>With the independent unknowns <span class="math notranslate nohighlight">\(q\)</span> (all master DOFs and the interior slave DOFs),
+<span class="math notranslate nohighlight">\(u = T q\)</span>, where <span class="math notranslate nohighlight">\(T\)</span> holds <span class="math notranslate nohighlight">\(\Pi_{21}\)</span> in its slave-interface block. Virtual work gives
+the reduced system</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[T^T K\, T\, q = T^T f ,\]</div>
+</div>
+<p>so the interface forces travel back by the transpose:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[f_{\Gamma_1} = \Pi_{21}^T f_{\Gamma_2} .\]</div>
+</div>
+<p>The pair <span class="math notranslate nohighlight">\((\Pi, \Pi^T)\)</span> makes the coupling conservative: the work of the interface forces
+is the same on both sides, <span class="math notranslate nohighlight">\(f_{\Gamma_2}^T u_{\Gamma_2} = f_{\Gamma_2}^T \Pi\, u_{\Gamma_1}
+= f_{\Gamma_1}^T u_{\Gamma_1}\)</span>. <code class="docutils literal notranslate"><span class="pre">ncmproj</span></code> stores <span class="math notranslate nohighlight">\(\Pi\)</span> as a sparse matrix with node-major
+translational DOFs, applies it with <code class="docutils literal notranslate"><span class="pre">interpolate</span></code>, and its transpose with <code class="docutils literal notranslate"><span class="pre">transfer</span></code>.</p>
+<section id="consistency">
+<h3>Consistency<a class="headerlink" href="#consistency" title="Link to this heading">¶</a></h3>
+<p>A slave node must follow a rigid translation of the master. This is the row-sum condition</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\sum_{i} \Pi_{(j,d),(i,e)} = \delta_{de}
+\quad \text{for every slave node } j \text{ and directions } d, e ,\]</div>
+</div>
+<p>which is also the condition that the resultant force is transferred exactly. The second
+condition, on the moments, is the subject of section 3.</p>
+</section>
+</section>
+<section id="interpolation-strategies">
+<span id="2-interpolation-strategies"></span><h2>2. Interpolation strategies<a class="headerlink" href="#interpolation-strategies" title="Link to this heading">¶</a></h2>
+<p>Let <span class="math notranslate nohighlight">\(N^1_i\)</span> and <span class="math notranslate nohighlight">\(N^2_k\)</span> be the shape functions of the master and slave interface meshes.
+All strategies below give a node-level matrix <span class="math notranslate nohighlight">\(P\)</span> (<span class="math notranslate nohighlight">\(n_2 \times n_1\)</span>), and
+<span class="math notranslate nohighlight">\(\Pi = P \otimes I_3\)</span>.</p>
+<section id="element-shape-function-projection-esf">
+<h3>Element shape function projection (ESF)<a class="headerlink" href="#element-shape-function-projection-esf" title="Link to this heading">¶</a></h3>
+<p>Each slave node <span class="math notranslate nohighlight">\(x_j\)</span> is projected onto the closest point of the master surface,
+<span class="math notranslate nohighlight">\(\xi_j = \arg\min_{\xi} \| x^1(\xi) - x_j \|\)</span>, and takes the master shape functions there:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[P_{ji} = N^1_i(\xi_j) .\]</div>
+</div>
+<p>This is local and consistent (<span class="math notranslate nohighlight">\(\sum_i N^1_i = 1\)</span>), but it is a pointwise collocation: the
+force transfer <span class="math notranslate nohighlight">\(\Pi^T\)</span> is not consistent with the slave integration.</p>
+</section>
+<section id="radial-basis-functions-rbf-rl-rbf">
+<h3>Radial basis functions (RBF, RL-RBF)<a class="headerlink" href="#radial-basis-functions-rbf-rl-rbf" title="Link to this heading">¶</a></h3>
+<p>With the compactly supported Wendland <span class="math notranslate nohighlight">\(C^2\)</span> function of radius <span class="math notranslate nohighlight">\(r_s\)</span>,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\varphi(r) = \left(1 - \frac{r}{r_s}\right)_+^4 \left(1 + 4\,\frac{r}{r_s}\right),\]</div>
+</div>
+<p>the interpolant through the master nodes is
+<span class="math notranslate nohighlight">\(u(x) = \sum_i \alpha_i\, \varphi(\|x - x_i\|)\)</span> with <span class="math notranslate nohighlight">\(\Phi_{11}\, \alpha = u_1\)</span>, so</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[P = \Phi_{21}\, \Phi_{11}^{-1},
+\qquad (\Phi_{11})_{il} = \varphi(\|x_i - x_l\|),
+\quad (\Phi_{21})_{jl} = \varphi(\|x_j - x_l\|) .\]</div>
+</div>
+<p>The <em>re-localised</em> variant (RL-RBF) rescales each row to sum to one, which restores the
+consistency of section 1. By default, <span class="math notranslate nohighlight">\(r_s\)</span> is three times the mean master edge length.</p>
+</section>
+<section id="weighted-residuals-mortar-wrm">
+<span id="weighted-residuals--mortar-wrm"></span><h3>Weighted residuals / mortar (WRM)<a class="headerlink" href="#weighted-residuals-mortar-wrm" title="Link to this heading">¶</a></h3>
+<p>Continuity is imposed weakly, with test functions from the slave space:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\int_{\Gamma_2} N^2_k \,(u_2 - u_1)\, \mathrm{d}\Gamma = 0
+\quad \forall k
+\quad\Longrightarrow\quad
+M_2\, u_2 = M_{21}\, u_1,
+\qquad
+\Pi_{21} = M_2^{-1} M_{21},\]</div>
+</div>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[(M_2)_{kl} = \int_{\Gamma_2} N^2_k N^2_l \,\mathrm{d}\Gamma,
+\qquad
+(M_{21})_{ki} = \int_{\Gamma_2} N^2_k\, N^1_i \circ p \;\mathrm{d}\Gamma ,\]</div>
+</div>
+<p>where <span class="math notranslate nohighlight">\(p\)</span> projects the slave quadrature points onto the master surface: both sides are
+integrated on a <em>common surface</em>. Since <span class="math notranslate nohighlight">\(\sum_i N^1_i = 1\)</span>, the rows of <span class="math notranslate nohighlight">\(M_{21}\)</span> add up to
+those of <span class="math notranslate nohighlight">\(M_2\)</span> and the operator is consistent. Its transpose satisfies the column condition
+<span class="math notranslate nohighlight">\(\Pi^T M_2 \mathbf{1} = M_{21}^T \mathbf{1} = S_1 \mathbf{1}\)</span>: a constant traction is
+transferred exactly. The price is <span class="math notranslate nohighlight">\(M_2^{-1}\)</span>, a dense coupling of every slave node with
+every other.</p>
+<p>The <strong>lumped mortar</strong> replaces <span class="math notranslate nohighlight">\(M_2\)</span> by its row sums <span class="math notranslate nohighlight">\(S_2 = \operatorname{diag}(M_2
+\mathbf{1})\)</span>: <span class="math notranslate nohighlight">\(\Pi_{LM} = S_2^{-1} M_{21}\)</span>, which is local.</p>
+</section>
+<section id="internodes">
+<h3>Internodes<a class="headerlink" href="#internodes" title="Link to this heading">¶</a></h3>
+<p>Internodes interpolates in both directions and transfers the forces with a different
+operator, built from the interpolation the other way round:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[Q_{12} = M_1\, \Pi_{12}\, M_2^{-1}, \qquad f_{\Gamma_1} = -Q_{12}\, f_{\Gamma_2} .\]</div>
+</div>
+<p>Since <span class="math notranslate nohighlight">\(Q_{12} \neq \Pi_{21}^T\)</span>, the system is no longer symmetric, and the interface work
+is not conserved exactly.</p>
+</section>
+<section id="weighted-average-continuity-approach-waca">
+<h3>Weighted Average Continuity Approach (WACA)<a class="headerlink" href="#weighted-average-continuity-approach-waca" title="Link to this heading">¶</a></h3>
+<p>WACA imposes continuity on the <strong>weighted averages</strong> of the displacement over the support
+of each shape function, instead of on nodal values:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\bar u_k = \frac{\int_\Gamma N_k\, u \,\mathrm{d}\Gamma}{\int_\Gamma N_k \,\mathrm{d}\Gamma},
+\qquad
+\bar u_2 = S_2^{-1} M_2\, u_2,
+\qquad
+\bar u_1 = S_1^{-1} M_1\, u_1,\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(S_s = \operatorname{diag}(M_s \mathbf{1})\)</span>. The averages are linked by any base
+operator, <span class="math notranslate nohighlight">\(\bar u_2 = \Pi_{21}\, \bar u_1\)</span>, which gives</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\boxed{\;\Pi^*_{21} = M_2^{-1}\, S_2\, \Pi_{21}\, S_1^{-1}\, M_1\;}\]</div>
+</div>
+<p>The averages filter the non-matching discretisations, which WACA inherits from mortar
+methods without a mortar integration. In <code class="docutils literal notranslate"><span class="pre">ncmproj</span></code> WACA is a decorator over any base
+strategy (RL-RBF by default).</p>
+</section>
+</section>
+<section id="the-a-priori-moment-correction">
+<span id="3-the-a-priori-moment-correction"></span><h2>3. The a priori moment correction<a class="headerlink" href="#the-a-priori-moment-correction" title="Link to this heading">¶</a></h2>
+<p>Conservation of the resultant force, <span class="math notranslate nohighlight">\(\sum f_{\Gamma_1} = \sum f_{\Gamma_2}\)</span>, holds for
+any consistent operator. Conservation of the <strong>resultant moment</strong> does not:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\sum_{i \in \Gamma_1} x_i \times f_i
+\;=\;
+\sum_{j \in \Gamma_2} x_j \times f_j
+\quad \text{for every slave force vector } f_{\Gamma_2} .\]</div>
+</div>
+<p>Take a unit force on one slave DOF <span class="math notranslate nohighlight">\(k_2 = (j, d)\)</span>. Its image on the master is row <span class="math notranslate nohighlight">\(k_2\)</span> of
+<span class="math notranslate nohighlight">\(\Pi\)</span>, read as forces <span class="math notranslate nohighlight">\(\Pi_{k_2,(i,\cdot)}\)</span> on the master nodes. Force and moment balance
+then give six linear conditions on that row:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\sum_i \Pi_{k_2,(i,\cdot)} = e_d,
+\qquad
+\sum_i x_i \times \Pi_{k_2,(i,\cdot)} = x_j \times e_d,
+\qquad\text{written}\qquad
+A_{k_2}\, \Pi_{k_2}^T = b .\]</div>
+</div>
+<p>The corrected row is the closest one, in the least-squares sense, that satisfies them:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\boxed{\; s = \Pi_{k_2} + A_{k_2}^T \left(A_{k_2} A_{k_2}^T\right)^{-1}
+\left(b - A_{k_2}\, \Pi_{k_2}\right) \;}\]</div>
+</div>
+<p>The correction is applied row by row, a priori, to any elimination operator; for
+Internodes it is applied to the columns of <span class="math notranslate nohighlight">\(Q_{12}\)</span>.</p>
+<p><strong>Kinematic reading.</strong> Let <span class="math notranslate nohighlight">\(B_s\)</span> hold the six rigid-body fields evaluated at the nodes of
+side <span class="math notranslate nohighlight">\(s\)</span>. The row conditions are equivalent to <span class="math notranslate nohighlight">\(\Pi_{21} B_1 = B_2\)</span>: the operator
+reproduces every rigid motion <span class="math notranslate nohighlight">\(t + \omega \times x\)</span>. By duality, for any slave forces,
+<span class="math notranslate nohighlight">\(B_1^T f_{\Gamma_1} = B_1^T \Pi^T f_{\Gamma_2} = B_2^T f_{\Gamma_2}\)</span>, which is the force and
+moment balance. Since <span class="math notranslate nohighlight">\(\Pi\)</span> does not depend on time, <span class="math notranslate nohighlight">\(v_{\Gamma_2} = \Pi\, v_{\Gamma_1}\)</span>
+also holds for velocities. Rigid velocities, and with them the rigid kinetic energy and
+the angular momentum carried across the interface, are therefore transmitted exactly.</p>
+</section>
+<section id="extensions">
+<span id="4-extensions"></span><h2>4. Extensions<a class="headerlink" href="#extensions" title="Link to this heading">¶</a></h2>
+<section id="affine-correction-kinematic-patch-test">
+<h3>Affine correction (kinematic patch test)<a class="headerlink" href="#affine-correction-kinematic-patch-test" title="Link to this heading">¶</a></h3>
+<p>Requiring <span class="math notranslate nohighlight">\(\Pi\)</span> to reproduce every <strong>affine</strong> field <span class="math notranslate nohighlight">\(u = c + G x\)</span> adds the constant strain
+rates to the rigid motions: twelve conditions per row,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\sum_i \Pi_{k_2,(i,d_1)} = \delta_{d d_1},
+\qquad
+\sum_i \Pi_{k_2,(i,d_1)}\, (x_i - x_j)_m = 0 .\]</div>
+</div>
+<p>They are exact on flat interfaces. On curved, faceted ones the slave nodes do not lie on
+the master facets, and the condition can only be met approximately.</p>
+</section>
+<section id="static-columns-and-the-two-sided-correction">
+<h3>Static columns and the two-sided correction<a class="headerlink" href="#static-columns-and-the-two-sided-correction" title="Link to this heading">¶</a></h3>
+<p>Rows act on displacements; <strong>columns</strong> act on forces. A constant stress state <span class="math notranslate nohighlight">\(\sigma_s\)</span>
+on the interface produces the consistent nodal forces</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[F_{\Gamma}[3i+d,\, s] = \int_{\Gamma} N_i\, (\sigma_s n)_d \,\mathrm{d}\Gamma ,\]</div>
+</div>
+<p>and the static patch test asks that they be transferred exactly: <span class="math notranslate nohighlight">\(\Pi_{21}^T F_{\Gamma_2} =
+F_{\Gamma_1}\)</span>. On a flat interface this reduces to <span class="math notranslate nohighlight">\(\Pi_{21}^T S_2 \mathbf{1} = S_1
+\mathbf{1}\)</span>, which mortar satisfies by construction. Rows and columns together
+over-constrain <span class="math notranslate nohighlight">\(\Pi\)</span>, and are only compatible if the two sides agree on the total force. On
+a curved interface they do not, by <span class="math notranslate nohighlight">\(\sigma : G \times \operatorname{vol}(\Gamma_1^h,
+\Gamma_2^h)\)</span>. The two-sided correction therefore keeps the rows exactly and meets the
+columns in the least-squares sense, after a rigid compatibility shift of <span class="math notranslate nohighlight">\(F_{\Gamma_1}\)</span>.
+Integrating both sides on the slave facets (the common surface, as mortar does) removes
+most of the mismatch.</p>
+<p><strong>Bending columns.</strong> The six constant states can be extended by the linear states
+<span class="math notranslate nohighlight">\(\sigma(x) = \sigma_0 + \sum_m S_m\, x_m\)</span> that satisfy <span class="math notranslate nohighlight">\(\operatorname{div}\sigma = 0\)</span>:
+<span class="math notranslate nohighlight">\(6 + 15 = 21\)</span> independent states. By the divergence theorem,
+<span class="math notranslate nohighlight">\(\int_\Gamma (\sigma n)\cdot(\omega \times x)\,\mathrm{d}\Gamma = 0\)</span> for such states, so the
+columns stay compatible with the rigid rows. Since moment balance follows from the rows
+alone (<span class="math notranslate nohighlight">\(B_1^T r_{\Gamma_1} = -B_2^T r_{\Gamma_2}\)</span> whenever <span class="math notranslate nohighlight">\(\Pi_{21} B_1 = B_2\)</span>), the
+columns improve the stresses without touching the balance.</p>
+<p>The constrained problem is solved with a Schur complement on the row multipliers. The
+column metric is <span class="math notranslate nohighlight">\(G = (F_2^T F_2) \otimes I\)</span>.</p>
+</section>
+<section id="operators-from-scratch-the-constrained-mortar">
+<h3>Operators from scratch: the constrained mortar<a class="headerlink" href="#operators-from-scratch-the-constrained-mortar" title="Link to this heading">¶</a></h3>
+<p>Instead of correcting a given operator minimally, a new one can be built: keep every row
+constraint hard, and measure the distance to the mortar equations in a chosen norm:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\min_{\Pi}\; \| M_2 \Pi - M_{21} \|_W^2
+\quad \text{subject to} \quad A_{k_2}\, \Pi_{k_2}^T = b \;\; \forall k_2 ,\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(W = M_2^{-1}\)</span> (energy, <code class="docutils literal notranslate"><span class="pre">CM-energy</span></code>) or <span class="math notranslate nohighlight">\(W = I\)</span> (<code class="docutils literal notranslate"><span class="pre">CM-L2</span></code>). For any objective of the
+form <span class="math notranslate nohighlight">\(H \otimes I\)</span>, stationarity keeps each row’s correction in the span of <span class="math notranslate nohighlight">\(A_{k_2}^T\)</span>,
+which is the same for every row. The solution is the corrected mortar whatever the norm.
+Replacing <span class="math notranslate nohighlight">\(M_2\)</span> by <span class="math notranslate nohighlight">\(S_2\)</span> in the objective gives the lumped mortar <span class="math notranslate nohighlight">\(\Pi_{LM} = S_2^{-1}
+M_{21}\)</span> as the unconstrained minimiser, and WACA built on it gives
+<span class="math notranslate nohighlight">\(\Pi_{\text{WACA-LM}} = M_2^{-1} M_{21} S_1^{-1} M_1\)</span>.</p>
+</section>
+<section id="localised-corrections">
+<h3>Localised corrections<a class="headerlink" href="#localised-corrections" title="Link to this heading">¶</a></h3>
+<p>The corrections above change every entry of a row. A <strong>localised</strong> correction restricts
+row <span class="math notranslate nohighlight">\(k_2\)</span> to a pattern <span class="math notranslate nohighlight">\(\mathcal{P}_j\)</span>, the master nodes within
+<span class="math notranslate nohighlight">\((\text{rings} + \tfrac12)\,\max(h_1, h_2(j))\)</span> of the slave node <span class="math notranslate nohighlight">\(x_j\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[s = \Pi_{k_2}\big|_{\mathcal{P}_j}
++ A_{k_2,\mathcal{P}_j}^T \left(A_{k_2,\mathcal{P}_j} A_{k_2,\mathcal{P}_j}^T\right)^{-1}
+\left(b - A_{k_2,\mathcal{P}_j}\, \Pi_{k_2}\big|_{\mathcal{P}_j}\right) .\]</div>
+</div>
+<p>The operator stays sparse, and the cost is linear in the number of slave nodes. Static
+columns are then met by LSMR in the null space of the row constraints, with early stopping
+as the regularisation. On a collinear (1D) master the moment about the line is
+undetermined: the force rows are kept exact, and the moments are met in the
+least-squares sense.</p>
+</section>
+<section id="rotational-degrees-of-freedom">
+<h3>Rotational degrees of freedom<a class="headerlink" href="#rotational-degrees-of-freedom" title="Link to this heading">¶</a></h3>
+<p>When the grid points carry rotations (shells, beams), the rotations are interpolated
+independently of the translations, by the node operator <span class="math notranslate nohighlight">\(P\)</span> of the strategy applied to
+each component, <strong>without the moment correction</strong>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\begin{split}\begin{pmatrix} u_s \\ \theta_s \end{pmatrix}
+=
+\begin{pmatrix} \Pi &amp; 0 \\ 0 &amp; P \otimes I_3 \end{pmatrix}
+\begin{pmatrix} u_m \\ \theta_m \end{pmatrix},
+\qquad
+\begin{pmatrix} f_m \\ m_m \end{pmatrix}
+=
+\begin{pmatrix} \Pi^T &amp; 0 \\ 0 &amp; P^T \otimes I_3 \end{pmatrix}
+\begin{pmatrix} f_s \\ m_s \end{pmatrix} .\end{split}\]</div>
+</div>
+<p>The correction makes <span class="math notranslate nohighlight">\(\Pi\)</span> reproduce the rigid translation field <span class="math notranslate nohighlight">\(\omega \times x\)</span>, so
+that the moments of the forces balance. A rotation has no such lever arm: in a rigid
+motion it is constant, which <span class="math notranslate nohighlight">\(P\)</span> already reproduces (its rows sum to one), and the slave
+moments reach the master with the same resultant, <span class="math notranslate nohighlight">\(\sum m_m = \sum m_s\)</span>. Applied to the
+rotations, the correction would only add terms mixing their components: it loses the
+exactness of <span class="math notranslate nohighlight">\(P\)</span> on a linear rotation field (exact with <span class="math notranslate nohighlight">\(P\)</span> on a flat interface, an error
+of about <span class="math notranslate nohighlight">\(2\cdot 10^{-3}\)</span> with <span class="math notranslate nohighlight">\(\Pi\)</span>) and is no better on curved ones. No term couples a
+translation with a rotation. For a node slave, <span class="math notranslate nohighlight">\(P\)</span> is the projection: a <em>stick node</em>,
+with the same weights on translations and rotations.</p>
+</section>
+</section>
+<section id="geometry-sharp-edges-gaps-and-several-masters">
+<span id="5-geometry-sharp-edges-gaps-and-several-masters"></span><h2>5. Geometry: sharp edges, gaps and several masters<a class="headerlink" href="#geometry-sharp-edges-gaps-and-several-masters" title="Link to this heading">¶</a></h2>
+<p>Neighbourhoods measured by the Euclidean distance cross sharp edges, and on a narrow
+profile they cross the gap between facing flanges. Two tools restrict them.</p>
+<p><strong>Smooth patches.</strong> Two faces sharing an edge belong to the same patch when their normals
+satisfy <span class="math notranslate nohighlight">\(|n_a \cdot n_b| \geq \cos\theta_f\)</span>, with the feature angle <span class="math notranslate nohighlight">\(\theta_f\)</span> = 30° by
+default. A slave node uses only the nodes of the patches nearest to it.</p>
+<p><strong>Detour test.</strong> A fillet merges the flanges into one smooth patch. A master node <span class="math notranslate nohighlight">\(x_i\)</span>
+inside the search radius of <span class="math notranslate nohighlight">\(x_j\)</span> is then dropped when its distance along the master is a
+detour:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[d_\Gamma(p_j, x_i) &gt; \rho\, \| x_i - p_j \|,
+\qquad \rho = 1.5 ,\]</div>
+</div>
+<p>where <span class="math notranslate nohighlight">\(p_j\)</span> is the projection of <span class="math notranslate nohighlight">\(x_j\)</span>, and <span class="math notranslate nohighlight">\(d_\Gamma\)</span> is the shortest path on the element
+graph (edges and element diagonals), seeded at the nodes of the projection element. Around
+a corner the ratio stays below <span class="math notranslate nohighlight">\(\sqrt 2\)</span>; across the gap of a U the path goes around the
+bottom.</p>
+<p><strong>Several masters.</strong> Masters that share junction nodes are merged into one surface. Each
+slave degree of freedom is dependent in a single constraint, tied to the master nearest to
+it. In a deck, the MPC dependency graph (slave → master nodes) must be acyclic. Cycles are
+detected as strongly connected components and refused.</p>
+</section>
+<section id="derivatives-with-respect-to-node-positions">
+<span id="6-derivatives-with-respect-to-node-positions"></span><h2>6. Derivatives with respect to node positions<a class="headerlink" href="#derivatives-with-respect-to-node-positions" title="Link to this heading">¶</a></h2>
+<p>For shape optimisation, <span class="math notranslate nohighlight">\(\Pi\)</span> is differentiated with respect to the coordinates <span class="math notranslate nohighlight">\(x_1\)</span>,
+<span class="math notranslate nohighlight">\(x_2\)</span>, matrix-free:</p>
+<p><strong>Forward mode (JVP).</strong> The directional derivative of <span class="math notranslate nohighlight">\(\Pi\)</span> for node moves
+<span class="math notranslate nohighlight">\(\dot x_1\)</span>, <span class="math notranslate nohighlight">\(\dot x_2\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\dot\Pi = \frac{\partial \Pi}{\partial x_1}\,\dot x_1 + \frac{\partial \Pi}{\partial x_2}\,\dot x_2 .\]</div>
+</div>
+<p><strong>Reverse mode (VJP).</strong> For a scalar <span class="math notranslate nohighlight">\(J = \langle G, \Pi \rangle = \sum_{kl} G_{kl}\, \Pi_{kl}\)</span>,
+the gradients</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\frac{\partial J}{\partial x_1} = \left\langle G, \frac{\partial \Pi}{\partial x_1} \right\rangle,
+\qquad
+\frac{\partial J}{\partial x_2} = \left\langle G, \frac{\partial \Pi}{\partial x_2} \right\rangle .\]</div>
+</div>
+<p><strong>Linear operator.</strong> For a fixed master field <span class="math notranslate nohighlight">\(u_1\)</span>, the map
+<span class="math notranslate nohighlight">\(\dot x \mapsto \dot\Pi\, u_1\)</span>, applied without forming <span class="math notranslate nohighlight">\(\dot\Pi\)</span>.</p>
+<p>For the projection, <span class="math notranslate nohighlight">\(P_{ji} = N_i(\xi_j)\)</span> with <span class="math notranslate nohighlight">\(\xi_j\)</span> defined by the closest-point
+condition <span class="math notranslate nohighlight">\(r(\xi, x) = \partial_\xi x^1(\xi)^T \left(x^1(\xi) - x_j\right) = 0\)</span>. The
+implicit function theorem gives</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\frac{\mathrm{d}\xi_j}{\mathrm{d}x} = -\left(\frac{\partial r}{\partial \xi}\right)^{-1}
+\frac{\partial r}{\partial x},
+\qquad
+\dot P_{ji} = \nabla_\xi N_i(\xi_j)\cdot \dot \xi_j .\]</div>
+</div>
+<p>For the RBF with a frozen radius,
+<span class="math notranslate nohighlight">\(\dot P = \left(\dot\Phi_{21} - P\, \dot\Phi_{11}\right)\Phi_{11}^{-1}\)</span>, with
+<span class="math notranslate nohighlight">\(\dot\varphi = \varphi'(r)\, \dot r\)</span>, followed by the derivative of the row normalisation\nfor RL-RBF. The other strategies and the corrections are
+differentiated by finite differences on the frozen operator: same patterns, same radius.</p>
+</section>
+<section id="error-measures">
+<span id="7-error-measures"></span><h2>7. Error measures<a class="headerlink" href="#error-measures" title="Link to this heading">¶</a></h2>
+<p>The paper’s measures, in percent, with <span class="math notranslate nohighlight">\(r_s\)</span> the interface reactions and <span class="math notranslate nohighlight">\(u_s\)</span> the
+interface displacements of side <span class="math notranslate nohighlight">\(s\)</span> (<code class="docutils literal notranslate"><span class="pre">ncmproj.paper.metrics</span></code>):</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[E_R = 100\,\frac{\left\| \sum r_1 + \sum r_2 \right\|}{\left\| \sum r_1 \right\|},
+\qquad
+E_M = 100\,\frac{\left\| \sum x_1 \times r_1 + \sum x_2 \times r_2 \right\|}
+{\left\| \sum x_1 \times r_1 \right\|},\]</div>
+</div>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[E_c = 100\,\left| \frac{r_1^T u_1 + r_2^T u_2}{r_1^T u_1} \right|,
+\qquad
+E_d = 100\left( \frac{\| u_1 - \Pi_{12} u_2 \|}{2\,\| u_1 \|}
++ \frac{\| u_2 - \Pi_{21} u_1 \|}{2\,\| u_2 \|} \right),\]</div>
+</div>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[E_U = 100\, \operatorname{mean}_i \frac{\| u_i - u_i^{\text{ref}} \|}{\| u_i^{\text{ref}} \|},
+\qquad
+E_S = 100\, \operatorname{mean}_e \frac{|\sigma^{vm}_e - \sigma^{vm,\text{ref}}_e|}{|\sigma^{vm,\text{ref}}_e|},
+\qquad
+E_\sigma = 100\, \max_e \frac{|\sigma^{vm}_e - \sigma^{vm,\text{ref}}_e|}{|\sigma^{vm,\text{ref}}_e|} .\]</div>
+</div>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(E_R\)</span> and <span class="math notranslate nohighlight">\(E_M\)</span> measure the force and moment balance.</p></li>
+<li><p><span class="math notranslate nohighlight">\(E_c\)</span> measures the residual work of the interface forces.</p></li>
+<li><p><span class="math notranslate nohighlight">\(E_d\)</span> measures the displacement gap in both directions.</p></li>
+<li><p><span class="math notranslate nohighlight">\(E_U\)</span> measures the displacement error against the conforming reference, and <span class="math notranslate nohighlight">\(E_S\)</span>,
+<span class="math notranslate nohighlight">\(E_\sigma\)</span> the mean and maximum von Mises stress error.</p></li>
+</ul>
+<p>The benchmark values are on the <a class="reference internal" href="paper.html"><span class="std std-doc">paper page</span></a>.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>S. Coniglio, C. Gogu, J. Morlier, <em>Weighted Average Continuity Approach and Moment
+Correction: new strategies for non-consistent mesh projection in structural mechanics</em>,
+Archives of Computational Methods in Engineering, 2018.
+<a class="reference external" href="https://doi.org/10.1007/s11831-018-9285-0">doi:10.1007/s11831-018-9285-0</a>.</p></li>
+<li><p>H. Wendland, <em>Piecewise polynomial, positive definite and compactly supported radial
+functions of minimal degree</em>, Advances in Computational Mathematics 4, 1995.</p></li>
+<li><p>C. Bernardi, Y. Maday, A. T. Patera, <em>A new nonconforming approach to domain
+decomposition: the mortar element method</em>, 1994.</p></li>
+<li><p>S. Deparis, D. Forti, P. Gervasio, A. Quarteroni, <em>INTERNODES: an accurate interpolation-
+based method for coupling the Galerkin solutions of PDEs on subdomains featuring
+non-conforming interfaces</em>, Computers &amp; Fluids, 2016.</p></li>
+<li><p>M. J. Gander, C. Japhet, <em>Algorithm 932: PANG: software for nonmatching grid
+projections in 2D and 3D with linear complexity</em>, ACM TOMS, 2013.</p></li>
+</ul>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="architecture.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Architecture</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="examples.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Examples</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2018-2026, Simone Coniglio; BSD 3-Clause license
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Theory</a><ul>
+<li><a class="reference internal" href="#the-tied-problem">1. The tied problem</a><ul>
+<li><a class="reference internal" href="#consistency">Consistency</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#interpolation-strategies">2. Interpolation strategies</a><ul>
+<li><a class="reference internal" href="#element-shape-function-projection-esf">Element shape function projection (ESF)</a></li>
+<li><a class="reference internal" href="#radial-basis-functions-rbf-rl-rbf">Radial basis functions (RBF, RL-RBF)</a></li>
+<li><a class="reference internal" href="#weighted-residuals-mortar-wrm">Weighted residuals / mortar (WRM)</a></li>
+<li><a class="reference internal" href="#internodes">Internodes</a></li>
+<li><a class="reference internal" href="#weighted-average-continuity-approach-waca">Weighted Average Continuity Approach (WACA)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#the-a-priori-moment-correction">3. The a priori moment correction</a></li>
+<li><a class="reference internal" href="#extensions">4. Extensions</a><ul>
+<li><a class="reference internal" href="#affine-correction-kinematic-patch-test">Affine correction (kinematic patch test)</a></li>
+<li><a class="reference internal" href="#static-columns-and-the-two-sided-correction">Static columns and the two-sided correction</a></li>
+<li><a class="reference internal" href="#operators-from-scratch-the-constrained-mortar">Operators from scratch: the constrained mortar</a></li>
+<li><a class="reference internal" href="#localised-corrections">Localised corrections</a></li>
+<li><a class="reference internal" href="#rotational-degrees-of-freedom">Rotational degrees of freedom</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#geometry-sharp-edges-gaps-and-several-masters">5. Geometry: sharp edges, gaps and several masters</a></li>
+<li><a class="reference internal" href="#derivatives-with-respect-to-node-positions">6. Derivatives with respect to node positions</a></li>
+<li><a class="reference internal" href="#error-measures">7. Error measures</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=73d9a94e"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    <script>window.MathJax = {"tex": {"tags": "none"}, "svg": {"fontCache": "global"}, "options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="_static/mathjax/tex-svg.js?v=50970ec6"></script>
+    </body>
+</html>

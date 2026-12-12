@@ -1,0 +1,1058 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="prev" title="Nastran / OptiStruct decks" href="io.html">
+        <link rel="canonical" href="https://simoneconiglio.github.io/ncmproj/api/paper.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Paper reproduction (ncmproj.paper) - ncmproj 0.6.4</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">ncmproj 0.6.4</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  
+  <span class="sidebar-brand-text">ncmproj 0.6.4</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Using ncmproj</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide.html">User guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design and background</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../theory.html">Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design_patterns.html">Workflow and design patterns</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../paper.html">Paper reproduction and research extensions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../testing.html">Tests</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">API reference</a><input aria-label="Toggle navigation of API reference" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="connect.html">Connections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="meshes.html">Interface meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="strategies.html">Strategies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="corrections.html">Corrections and kernels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operator.html">Interface operator, derivatives and backend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostics.html">Diagnostics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="io.html">Nastran / OptiStruct decks</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Paper reproduction (<code class="docutils literal notranslate"><span class="pre">ncmproj.paper</span></code>)</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="https://github.com/SimoneConiglio/ncmproj/blob/main/docs/api/paper.md?plain=true" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div><div class="edit-this-page">
+  <a class="muted-link" href="https://github.com/SimoneConiglio/ncmproj/edit/main/docs/api/paper.md" rel="edit" title="Edit this page">
+    <svg><use href="#svg-pencil"></use></svg>
+    <span class="visually-hidden">Edit this page</span>
+  </a>
+</div><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="module-ncmproj.paper.operators">
+<span id="paper-reproduction-ncmproj-paper"></span><span id="paper-reproduction-ncmprojpaper"></span><h1>Paper reproduction (<code class="docutils literal notranslate"><span class="pre">ncmproj.paper</span></code>)<a class="headerlink" href="#module-ncmproj.paper.operators" title="Link to this heading">¶</a></h1>
+<p>Interface projection operators between non-matching surfaces.</p>
+<p>All operators are returned at <em>node</em> level (<code class="docutils literal notranslate"><span class="pre">n_slave</span> <span class="pre">x</span> <span class="pre">n_master</span></code>); use
+<a class="reference internal" href="#ncmproj.paper.operators.expand" title="ncmproj.paper.operators.expand"><code class="xref py py-func docutils literal notranslate"><span class="pre">expand()</span></code></a> to get the DOF-level operator (<code class="docutils literal notranslate"><span class="pre">⊗</span> <span class="pre">I_3</span></code>).  The naming follows
+the paper: <span class="math notranslate nohighlight">\(u_{Γ_2} = Π_{21} u_{Γ_1}\)</span> (Γ1 master, Γ2 slave).</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.expand">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">expand</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">P</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ndim</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#expand"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.expand" title="Link to this definition">¶</a></dt>
+<dd><p>Node-level operator -&gt; DOF-level operator (DOF order: node-major).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.wendland">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">wendland</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">r</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#wendland"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.wendland" title="Link to this definition">¶</a></dt>
+<dd><p>Compactly supported B&amp;W / Wendland C2 RBF (eq. 30).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.rbf">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">rbf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relocalized</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#rbf"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.rbf" title="Link to this definition">¶</a></dt>
+<dd><p>RBF interpolation (eq. 24-30); <code class="docutils literal notranslate"><span class="pre">relocalized</span></code> rescales rows so that
+eq. (22) holds (RL-RBF, Deparis et al.).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.esf">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">esf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">inf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#esf"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.esf" title="Link to this definition">¶</a></dt>
+<dd><p>Element Shape Function interpolation (eq. 31, 35).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.mortar_mass">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">mortar_mass</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#mortar_mass"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.mortar_mass" title="Link to this definition">¶</a></dt>
+<dd><p>Coupling mass matrix <span class="math notranslate nohighlight">\(M_{21}\)</span> (eq. 39).</p>
+<p>The integral over Γ2 is evaluated with 2x2 Gauss points on an
+<code class="docutils literal notranslate"><span class="pre">nsub</span> <span class="pre">x</span> <span class="pre">nsub</span></code> subdivision of each slave quad; each Gauss point is
+projected on the master surface to evaluate the master shape functions.
+This replaces the exact polygon-clipping of the paper and converges to it
+as <code class="docutils literal notranslate"><span class="pre">nsub</span></code> grows.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.common_traction_forces">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">common_traction_forces</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#common_traction_forces"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.common_traction_forces" title="Link to this definition">¶</a></dt>
+<dd><p>Constant-traction nodal forces of both sides integrated over the
+<em>common</em> surface Γ2ʰ (the slave facets), as in the WRM/Mortar coupling
+matrix <span class="math notranslate nohighlight">\(M_{21}\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[F_2[3i+d,s] = \int_{Γ_2^h} N^{(2)}_i (σ_s n_2)_d\,dΓ,\qquad
+F_1[3k+d,s] = \int_{Γ_2^h} N^{(1)}_k(P x)\,(σ_s n_2)_d\,dΓ,\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(P x\)</span> the projection of the slave Gauss point on Γ1ʰ.
+Returns <code class="docutils literal notranslate"><span class="pre">(F2</span> <span class="pre">(3</span> <span class="pre">n_s,</span> <span class="pre">6),</span> <span class="pre">F1</span> <span class="pre">(3</span> <span class="pre">n_m,</span> <span class="pre">6))</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.wrm">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">wrm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#wrm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.wrm" title="Link to this definition">¶</a></dt>
+<dd><p>Weighted Residual Method / Mortar operator Π21 = M2^{-1} M21 (eq. 40).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.lumped_mortar">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">lumped_mortar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#lumped_mortar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.lumped_mortar" title="Link to this definition">¶</a></dt>
+<dd><p>Lumped mortar <span class="math notranslate nohighlight">\(Π_{21} = S_2^{-1} M_{21}\)</span>: each slave node takes
+the shape-function weighted average of the master field over its support
+(row sums are 1 since <span class="math notranslate nohighlight">\(M_{21} 1 = S_2 1\)</span>).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.waca">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">waca</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#waca"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.waca" title="Link to this definition">¶</a></dt>
+<dd><p>Weighted Average Continuity Approach (eq. 62-66).</p>
+<p>Continuity is imposed on the shape-function weighted averages
+<span class="math notranslate nohighlight">\(\bar u_{Γ_2} = Π_{21} \bar u_{Γ_1}\)</span>, giving
+<span class="math notranslate nohighlight">\(Π^*_{21} = M_2^{-1} S_2 Π_{21} S_1^{-1} M_1\)</span> with <code class="docutils literal notranslate"><span class="pre">S</span></code> the
+lumped (row-sum) masses.  <code class="docutils literal notranslate"><span class="pre">base</span></code> is any node-to-segment Π21 (e.g. RL-RBF).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.operators.internodes_q">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.operators.</span></span><span class="sig-name descname"><span class="pre">internodes_q</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pi_ms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/operators.html#internodes_q"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.operators.internodes_q" title="Link to this definition">¶</a></dt>
+<dd><p>Internodes force operator <span class="math notranslate nohighlight">\(Q_{12} = M_1 Π_{12} M_2^{-1}\)</span> (eq. 60),
+with <code class="docutils literal notranslate"><span class="pre">pi_ms</span></code> the interpolation from slave (Γ2) to master (Γ1).</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.interface">Interface surfaces made of bilinear quads: mass matrices and
+node-to-element closest-point projection (paper eq. 32-35).</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.interface.quad_shape">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.interface.</span></span><span class="sig-name descname"><span class="pre">quad_shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/interface.html#quad_shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.interface.quad_shape" title="Link to this definition">¶</a></dt>
+<dd><p>Bilinear N (…, 4) and dN/dxi (…, 4, 2) at xi (…, 2).</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.paper.interface.Surface">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.paper.interface.</span></span><span class="sig-name descname"><span class="pre">Surface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coords</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quads</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/interface.html#Surface"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.interface.Surface" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Interface surface Γ_s.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>coords</strong> (<em>(</em><em>n_nodes_global</em><em>, </em><em>3</em><em>) </em><em>node coordinates</em><em> of </em><em>the subdomain.</em>)</p></li>
+<li><p><strong>quads</strong> (<em>(</em><em>nq</em><em>, </em><em>4</em><em>) </em><em>quad connectivity in global node ids.</em>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.paper.interface.Surface.mass">
+<span class="sig-name descname"><span class="pre">mass</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/interface.html#Surface.mass"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.interface.Surface.mass" title="Link to this definition">¶</a></dt>
+<dd><p>Consistent scalar interface mass matrix M (eq. 38).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.paper.interface.Surface.project">
+<span class="sig-name descname"><span class="pre">project</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_candidates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">9</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/interface.html#Surface.project"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.interface.Surface.project" title="Link to this definition">¶</a></dt>
+<dd><p>Closest point on the surface for each point (eq. 32).</p>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">(elem</span> <span class="pre">(m,),</span> <span class="pre">N</span> <span class="pre">(m,</span> <span class="pre">4),</span> <span class="pre">dist</span> <span class="pre">(m,))</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.paper.interface.Surface.traction_forces">
+<span class="sig-name descname"><span class="pre">traction_forces</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/interface.html#Surface.traction_forces"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.interface.Surface.traction_forces" title="Link to this definition">¶</a></dt>
+<dd><p>Consistent nodal forces of the 6 unit constant stress states
+(Voigt: xx, yy, zz, xy, yz, xz): <code class="docutils literal notranslate"><span class="pre">F[3i+d,</span> <span class="pre">s]</span> <span class="pre">=</span> <span class="pre">int</span> <span class="pre">N_i</span> <span class="pre">(sigma_s</span> <span class="pre">n)_d</span> <span class="pre">dΓ</span></code>
+with the area normal <code class="docutils literal notranslate"><span class="pre">x_xi</span> <span class="pre">x</span> <span class="pre">x_eta</span></code> (same orientation on both sides
+for faces ordered counter-clockwise seen from +z). Shape (3n, 6).</p>
+</dd></dl>
+
+</dd></dl>
+
+<p id="module-ncmproj.paper.moment_correction">A priori conservation of moments (paper section 3.5, eq. 70-77).</p>
+<p>For each line <code class="docutils literal notranslate"><span class="pre">k2</span></code> of the DOF-level operator Π21 (slave DOF = node <code class="docutils literal notranslate"><span class="pre">j</span></code>,
+direction <code class="docutils literal notranslate"><span class="pre">d</span></code>) the balance of resultant (eq. 22) and of moments about the
+slave node <span class="math notranslate nohighlight">\(P_j\)</span> (eq. 72-73) read</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[(Π_{21})_{k_2} A_{k_2}^T = b^T,\qquad
+A_{k_2}^T = [\,\mathbf 1_{Γ_1}\;\; B_{k_2}],\qquad
+(B_{k_2})_{(k_1,n_d)} = (P_jP_i \times n_d^{(k_1)})_{n_d},\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(b^T = [(\mathbf 1_{Γ_2})_{k_2}\;\; \mathbf 0]\)</span>.  The corrected line
+is the closest one to the original (eq. 76):</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[(Π_{21})^{(c)T}_{k_2} = (Π_{21})^T_{k_2}
++ A_{k_2}^T (A_{k_2}A_{k_2}^T)^{-1}(b - A_{k_2}(Π_{21})^T_{k_2}).\]</div>
+</div>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.moment_correction.moment_correction">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.moment_correction.</span></span><span class="sig-name descname"><span class="pre">moment_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-12</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/moment_correction.html#moment_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.moment_correction.moment_correction" title="Link to this definition">¶</a></dt>
+<dd><p>Correct a DOF-level operator Π21 (3 n2 x 3 n1) so that every line
+satisfies eq. (75). Returns the corrected (dense) operator.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.moment_correction.moment_balance_residual">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.moment_correction.</span></span><span class="sig-name descname"><span class="pre">moment_balance_residual</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_slave</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/moment_correction.html#moment_balance_residual"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.moment_correction.moment_balance_residual" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">max</span> <span class="pre">|(Π21)_k2</span> <span class="pre">A_k2^T</span> <span class="pre">-</span> <span class="pre">b^T|</span></code> over all lines (0 for a corrected operator).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.moment_correction.kinematic_correction">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.moment_correction.</span></span><span class="sig-name descname"><span class="pre">kinematic_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rigid'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/moment_correction.html#kinematic_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.moment_correction.kinematic_correction" title="Link to this definition">¶</a></dt>
+<dd><p>Closest operator (line by line, eq. 76-77) transmitting exactly</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">level=&quot;rigid&quot;</span></code>: rigid motions (= the a priori moment correction),</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">level=&quot;affine&quot;</span></code>: all affine fields <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">+</span> <span class="pre">G</span> <span class="pre">x</span></code> (kinematic patch test).</p></li>
+</ul>
+<p>Constraints that are (numerically) dependent, e.g. normal-direction
+moments on a flat interface, are handled by the pseudo-inverse.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.moment_correction.reproduction_error">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.moment_correction.</span></span><span class="sig-name descname"><span class="pre">reproduction_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rigid'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trials</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/moment_correction.html#reproduction_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.moment_correction.reproduction_error" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">max</span> <span class="pre">|Pi</span> <span class="pre">v_1</span> <span class="pre">-</span> <span class="pre">v_2|</span> <span class="pre">/</span> <span class="pre">max</span> <span class="pre">|v_2|</span></code> over random rigid or affine fields.</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.patch_correction">Two-sided (kinematic + static) correction: a priori patch test.</p>
+<p>A constant stress state is reproduced exactly by the tied problem iff</p>
+<ul class="simple">
+<li><p><strong>rows</strong> (kinematics): every affine (or rigid) field passes through Π21,
+<span class="math notranslate nohighlight">\((\Pi_{21})_{k_2} A_{k_2}^T = b_{k_2}^T\)</span> (see
+<code class="xref py py-mod docutils literal notranslate"><span class="pre">ncmproj.moment_correction</span></code>);</p></li>
+<li><p><strong>columns</strong> (statics): the consistent nodal forces of every constant stress
+are mapped onto each other by the force operator,
+<span class="math notranslate nohighlight">\(\Pi_{21}^T F_{\Gamma_2} = F_{\Gamma_1}\)</span>, with
+<span class="math notranslate nohighlight">\(F_{\Gamma_s}[\,3i+d, s] = \int N_i (\sigma_s n)_d\, d\Gamma\)</span>
+(6 unit stresses).  On a flat interface this is <span class="math notranslate nohighlight">\(\Pi_{21}^T S_2 1 = S_1 1\)</span>.</p></li>
+</ul>
+<p>The corrected operator is the closest one (Frobenius norm) satisfying both
+sets:  <span class="math notranslate nohighlight">\(\Pi = \Pi_0 + \Delta\)</span>, <span class="math notranslate nohighlight">\(\Delta = C^T y\)</span>,
+<span class="math notranslate nohighlight">\(C C^T y = d\)</span>.  The row block of <span class="math notranslate nohighlight">\(CC^T\)</span> is block diagonal, so the
+system is reduced to a Schur complement on the column multipliers
+(size <span class="math notranslate nohighlight">\(6 \cdot 3 n_1\)</span>).  When the two surfaces do not coincide
+(geometric inconsistency) the two sets are slightly incompatible; the
+pseudo-inverse then returns the least-squares compromise.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.patch_correction.projected_slave_nodes">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.patch_correction.</span></span><span class="sig-name descname"><span class="pre">projected_slave_nodes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/patch_correction.html#projected_slave_nodes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.patch_correction.projected_slave_nodes" title="Link to this definition">¶</a></dt>
+<dd><p>Projections P x_j of the slave nodes on the master facets.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.patch_correction.patch_correction">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.patch_correction.</span></span><span class="sig-name descname"><span class="pre">patch_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'affine'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_slave</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">static</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'own'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'nodes'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/patch_correction.html#patch_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.patch_correction.patch_correction" title="Link to this definition">¶</a></dt>
+<dd><p>Closest Π (3n_s x 3n_m) satisfying row (<code class="docutils literal notranslate"><span class="pre">level</span></code>: ‘rigid’/’affine’)
+and column (constant-traction) conditions.</p>
+<p><code class="docutils literal notranslate"><span class="pre">master</span></code>/<code class="docutils literal notranslate"><span class="pre">slave</span></code> are <code class="xref py py-class docutils literal notranslate"><span class="pre">Surface</span></code>; <code class="docutils literal notranslate"><span class="pre">act_*</span></code> are
+boolean masks of the interface nodes kept in Π (default: all).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>static</strong> (<em>{'own'</em><em>, </em><em>'common'}</em>) – <code class="docutils literal notranslate"><span class="pre">'own'</span></code>: each side integrated on its own facets; <code class="docutils literal notranslate"><span class="pre">'common'</span></code>: both
+sides integrated on the slave facets Γ2ʰ, master shape functions at the
+projected points (as WRM).</p></li>
+<li><p><strong>target</strong> (<em>{'nodes'</em><em>, </em><em>'projected'}</em>) – <code class="docutils literal notranslate"><span class="pre">'nodes'</span></code>: rows reproduce fields at the slave nodes x_j;
+<code class="docutils literal notranslate"><span class="pre">'projected'</span></code>: rows reproduce fields at P x_j on Γ1ʰ (the common
+surface geometry used by the columns).</p></li>
+<li><p><strong>info</strong> (<em>dict</em><em>, </em><em>optional</em>) – Receives the relative size of the compatibility shift.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.patch_correction.static_residual">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.patch_correction.</span></span><span class="sig-name descname"><span class="pre">static_residual</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_slave</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/patch_correction.html#static_residual"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.patch_correction.static_residual" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">max</span> <span class="pre">|Π^T</span> <span class="pre">F_Γ2</span> <span class="pre">-</span> <span class="pre">F_Γ1|</span> <span class="pre">/</span> <span class="pre">max</span> <span class="pre">|F_Γ1|</span></code> (0 = constant tractions transfer exactly).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.patch_correction.constrained_mortar">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.patch_correction.</span></span><span class="sig-name descname"><span class="pre">constrained_mortar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rigid'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'energy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_slave</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'nodes'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'consistent'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/patch_correction.html#constrained_mortar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.patch_correction.constrained_mortar" title="Link to this definition">¶</a></dt>
+<dd><p>Interface operator built from scratch (no base operator Π0).</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\min_\Pi \|M_2\Pi - M_{21}\|_W^2 \quad\text{s.t.}\quad
+(\Pi)_{k_2} A_{k_2}^T = b_{k_2}^T\ \ \forall k_2\]</div>
+</div>
+<ul class="simple">
+<li><p>columns: static consistency for <strong>every</strong> traction in the slave
+shape-function space, integrated on the common surface Γ2ʰ (as WRM);
+it is the objective, so its violation is minimised, never conflicting;</p></li>
+<li><p>rows (hard): rigid motions (<code class="docutils literal notranslate"><span class="pre">level='rigid'</span></code>: resultant + moment balance,
+eq. 22 and 73, about the real node positions) or affine fields
+(<code class="docutils literal notranslate"><span class="pre">level='affine'</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">norm='energy'</span></code>: <code class="docutils literal notranslate"><span class="pre">W</span> <span class="pre">=</span> <span class="pre">M_2^{-1}</span></code>  (constrained L2 projection),
+<code class="docutils literal notranslate"><span class="pre">norm='l2'</span></code>:     <code class="docutils literal notranslate"><span class="pre">W</span> <span class="pre">=</span> <span class="pre">I</span></code>.</p></li>
+</ul>
+<p>Both norms have the WRM operator <code class="docutils literal notranslate"><span class="pre">M_2^{-1}</span> <span class="pre">M_{21}</span></code> as unconstrained
+minimiser, so on interfaces where WRM already satisfies the rows the
+result is WRM.  Writing <code class="docutils literal notranslate"><span class="pre">J</span> <span class="pre">=</span> <span class="pre">tr(Π^T</span> <span class="pre">H</span> <span class="pre">Π)</span> <span class="pre">-</span> <span class="pre">2</span> <span class="pre">tr(Π^T</span> <span class="pre">R)</span></code> with
+<code class="docutils literal notranslate"><span class="pre">H</span> <span class="pre">=</span> <span class="pre">M_2</span></code> (energy) or <code class="docutils literal notranslate"><span class="pre">M_2^2</span></code> (l2), stationarity gives
+<code class="docutils literal notranslate"><span class="pre">Π</span> <span class="pre">=</span> <span class="pre">Π_WRM</span> <span class="pre">-</span> <span class="pre">H^{-1}</span> <span class="pre">G</span></code> with <code class="docutils literal notranslate"><span class="pre">G_r</span> <span class="pre">=</span> <span class="pre">λ_r^T</span> <span class="pre">A_r</span></code>; since <code class="docutils literal notranslate"><span class="pre">H</span> <span class="pre">=</span> <span class="pre">H_n</span> <span class="pre">⊗</span> <span class="pre">I_3</span></code>
+the multiplier system decouples per component <code class="docutils literal notranslate"><span class="pre">d</span></code> and has size
+<code class="docutils literal notranslate"><span class="pre">q</span> <span class="pre">n_slave</span></code> (q = 6 or 12).
+<code class="docutils literal notranslate"><span class="pre">columns='lumped'</span></code> replaces <code class="docutils literal notranslate"><span class="pre">M_2</span></code> by the lumped <code class="docutils literal notranslate"><span class="pre">S_2</span></code> in the
+objective (<code class="docutils literal notranslate"><span class="pre">min</span> <span class="pre">||S_2</span> <span class="pre">Π</span> <span class="pre">-</span> <span class="pre">M_21||</span></code>): the unconstrained minimiser is the
+local lumped mortar <code class="docutils literal notranslate"><span class="pre">S_2^{-1}</span> <span class="pre">M_21</span></code> (no inverse of a consistent mass).</p>
+<p>Note: for any objective of the form <code class="docutils literal notranslate"><span class="pre">H</span> <span class="pre">⊗</span> <span class="pre">I_3</span></code> the result equals the
+unconstrained minimiser plus the a priori moment (or affine) correction,
+because every row correction lies in the span of the rigid (affine) fields.
+Returns the DOF-level operator (3 n_s x 3 n_m).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.patch_correction.stress_state_forces">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.patch_correction.</span></span><span class="sig-name descname"><span class="pre">stress_state_forces</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">states</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ngauss</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/patch_correction.html#stress_state_forces"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.patch_correction.stress_state_forces" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">F[3i+d,</span> <span class="pre">s]</span> <span class="pre">=</span> <span class="pre">∫</span> <span class="pre">N_i</span> <span class="pre">(σ_s(x)</span> <span class="pre">n)_d</span> <span class="pre">dΓ</span></code> on the surface’s own facets.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.patch_correction.bending_correction">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.patch_correction.</span></span><span class="sig-name descname"><span class="pre">bending_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_slave</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">static</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'own'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/patch_correction.html#bending_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.patch_correction.bending_correction" title="Link to this definition">¶</a></dt>
+<dd><p>Rigid rows + columns for all 21 linear self-equilibrated stress states
+(constant + bending/torsion-like), each side integrated on its own facets.</p>
+<p>Rigid rows and equilibrated columns are compatible (∫(σn)·(ω×x) = 0 for
+div σ = 0); the small remaining mismatch (edge strips) is removed from the
+master target as in <a class="reference internal" href="#ncmproj.paper.patch_correction.patch_correction" title="ncmproj.paper.patch_correction.patch_correction"><code class="xref py py-func docutils literal notranslate"><span class="pre">patch_correction()</span></code></a>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.patch_correction.common_state_forces">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.patch_correction.</span></span><span class="sig-name descname"><span class="pre">common_state_forces</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">states</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/patch_correction.html#common_state_forces"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.patch_correction.common_state_forces" title="Link to this definition">¶</a></dt>
+<dd><p>Forces of the stress states integrated on the common surface Γ2ʰ
+(slave facets); master shape functions at the projected Gauss points.
+Returns <code class="docutils literal notranslate"><span class="pre">(F2</span> <span class="pre">(3n_s,</span> <span class="pre">ns),</span> <span class="pre">F1</span> <span class="pre">(3n_m,</span> <span class="pre">ns))</span></code>.</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.local_correction">Localised (sparse) versions of the a priori corrections.</p>
+<p>The dense corrections of <code class="xref py py-mod docutils literal notranslate"><span class="pre">ncmproj.moment_correction</span></code> and
+<code class="xref py py-mod docutils literal notranslate"><span class="pre">ncmproj.patch_correction</span></code> spread every corrected line of Π over all
+master nodes (70-100 % non-zeros), which densifies the interface block of the
+reduced stiffness and makes the two-sided corrections O(n^3) / O(n^2).</p>
+<p>Here each slave node j may only use a <strong>pattern</strong> of master nodes: the
+support of its base row plus <code class="docutils literal notranslate"><span class="pre">rings</span></code> rings of master neighbours (nodes
+sharing a quad).  Within the pattern the same minimum-norm problems are solved:</p>
+<ul class="simple">
+<li><p>row corrections (rigid / affine): eq. (77) restricted to the pattern; the
+constraints are still satisfied exactly because the base row vanishes
+outside the pattern;</p></li>
+<li><p>two-sided corrections (rows + constant-traction or bending columns): the
+minimum-norm change on the pattern, solved as a sparse least-squares
+problem with LSMR (no dense Schur complement).</p></li>
+</ul>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.local_correction.master_adjacency">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.local_correction.</span></span><span class="sig-name descname"><span class="pre">master_adjacency</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/local_correction.html#master_adjacency"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.local_correction.master_adjacency" title="Link to this definition">¶</a></dt>
+<dd><p>Node-to-node adjacency (sharing a quad), restricted to active nodes.
+Returns a list of neighbour index arrays in the <em>active</em> numbering.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.local_correction.row_patterns">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.local_correction.</span></span><span class="sig-name descname"><span class="pre">row_patterns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adjacency</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/local_correction.html#row_patterns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.local_correction.row_patterns" title="Link to this definition">¶</a></dt>
+<dd><p>Master-node pattern of each slave node: support of its 3 base rows
+(DOF-level <code class="docutils literal notranslate"><span class="pre">Pi</span></code>, 3n_s x 3n_m; entries below <code class="docutils literal notranslate"><span class="pre">tol</span></code> x row max are
+treated as zero, which prunes the numerical tails of M2^{-1}-based
+operators) grown by <code class="docutils literal notranslate"><span class="pre">rings</span></code> rings.  Entries outside the pattern are
+dropped by the local corrections, which then restore the constraints
+exactly on the pattern.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.local_correction.projection_patterns">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.local_correction.</span></span><span class="sig-name descname"><span class="pre">projection_patterns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adjacency</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/local_correction.html#projection_patterns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.local_correction.projection_patterns" title="Link to this definition">¶</a></dt>
+<dd><p>Geometric pattern: nodes of the master element containing the
+projection of each slave node, grown by <code class="docutils literal notranslate"><span class="pre">rings</span></code> rings (active numbering).
+Independent of the base operator; ~36 master nodes per row for rings=2
+(the default: 1 ring truncates RL-RBF/WACA weights too much).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.local_correction.radius_patterns">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.local_correction.</span></span><span class="sig-name descname"><span class="pre">radius_patterns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_slave</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/local_correction.html#radius_patterns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.local_correction.radius_patterns" title="Link to this definition">¶</a></dt>
+<dd><p>Geometric pattern that adapts to the coarser mesh: master nodes within
+<code class="docutils literal notranslate"><span class="pre">(rings</span> <span class="pre">+</span> <span class="pre">0.5)</span> <span class="pre">*</span> <span class="pre">max(h_master,</span> <span class="pre">h_slave(j))</span></code> of slave node j, where
+<code class="docutils literal notranslate"><span class="pre">h_slave(j)</span></code> is the largest edge of the slave quads around j.  For a
+coarse master it behaves like <code class="docutils literal notranslate"><span class="pre">rings</span></code> rings around the projection; for a
+fine master it covers the whole support of the slave shape function.
+Returns patterns in the active numbering.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.local_correction.local_kinematic_correction">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.local_correction.</span></span><span class="sig-name descname"><span class="pre">local_kinematic_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">patterns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rigid'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/local_correction.html#local_kinematic_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.local_correction.local_kinematic_correction" title="Link to this definition">¶</a></dt>
+<dd><p>Row correction (eq. 77) restricted to each slave node’s pattern. Returns CSR.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.local_correction.local_two_sided">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.local_correction.</span></span><span class="sig-name descname"><span class="pre">local_two_sided</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">patterns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'static'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">static</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'own'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_slave</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">atol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iter_lim</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/local_correction.html#local_two_sided"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.local_correction.local_two_sided" title="Link to this definition">¶</a></dt>
+<dd><p>Change of Π on the patterns with the rigid rows as <strong>hard</strong> constraints
+and the column conditions <code class="docutils literal notranslate"><span class="pre">Π^T</span> <span class="pre">F2</span> <span class="pre">=</span> <span class="pre">F1</span></code> – constant (<code class="docutils literal notranslate"><span class="pre">columns='static'</span></code>)
+or all 21 linear equilibrated (<code class="docutils literal notranslate"><span class="pre">'bending'</span></code>) stress states, integrated on
+each side’s facets (<code class="docutils literal notranslate"><span class="pre">static='own'</span></code>) or on the common surface – satisfied
+in the least-squares sense (exactly when the pattern allows it).</p>
+<p>Δ = Δ0 + (I - A^+A) x: Δ0 is the minimum-norm row fix, and x is the
+minimum-norm LSMR solution of the column equations restricted to the rows’
+null spaces (implicit, vectorised projector).  Returns CSR (3n_s x 3n_m).</p>
+<p><code class="docutils literal notranslate"><span class="pre">atol</span></code> (LSMR tolerance) defaults to 1e-5: on curved interfaces the
+columns cannot be met exactly (geometric floor ~1e-3), and iterating the
+least-squares problem to full convergence only adds large oscillating
+weights (<code class="docutils literal notranslate"><span class="pre">|ΔΠ|</span></code> 5 -&gt; 40) for no gain; early stopping regularises.</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.coupling">Two-subdomain tying with non-matching interfaces.</p>
+<p>Elimination methods (RBF, ESF, WRM/Mortar, WACA) solve the symmetric reduced
+system of eq. (23)/(69): with <span class="math notranslate nohighlight">\(u = T q\)</span> where the slave interface DOFs
+are <span class="math notranslate nohighlight">\(u_{Γ_s} = Π\, u_{Γ_m}\)</span>, <span class="math notranslate nohighlight">\(K_r = T^T K T\)</span>, <span class="math notranslate nohighlight">\(f_r = T^T f\)</span>.</p>
+<p>Internodes (eq. 61) uses the same kinematics but balances the interface
+forces with <span class="math notranslate nohighlight">\(Q\)</span> instead of <span class="math notranslate nohighlight">\(Π^T\)</span>: <span class="math notranslate nohighlight">\(K_r = L^T K T\)</span> where
+<code class="docutils literal notranslate"><span class="pre">L</span></code> equals <code class="docutils literal notranslate"><span class="pre">T</span></code> with the slave block replaced by <span class="math notranslate nohighlight">\(Q^T\)</span>.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.coupling.tie_operators">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.coupling.</span></span><span class="sig-name descname"><span class="pre">tie_operators</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/coupling.html#tie_operators"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.coupling.tie_operators" title="Link to this definition">¶</a></dt>
+<dd><p>Kinematic map <code class="docutils literal notranslate"><span class="pre">T</span></code> (u = T q) and test map <code class="docutils literal notranslate"><span class="pre">L</span></code> (<code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">=</span> <span class="pre">T</span></code> for
+elimination methods, slave block <code class="docutils literal notranslate"><span class="pre">Q^T</span></code> for Internodes).</p>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">(T,</span> <span class="pre">L,</span> <span class="pre">indep)</span></code> with <code class="docutils literal notranslate"><span class="pre">indep</span></code> the global DOFs kept in <code class="docutils literal notranslate"><span class="pre">q</span></code>
+(global numbering: master DOFs first, then slave DOFs).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.coupling.solve_tied">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.coupling.</span></span><span class="sig-name descname"><span class="pre">solve_tied</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/coupling.html#solve_tied"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.coupling.solve_tied" title="Link to this definition">¶</a></dt>
+<dd><p>Solve the static tied problem.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>master</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">Subdomain</span></code> (interface nodes ordered like the) – corresponding <code class="xref py py-class docutils literal notranslate"><span class="pre">Surface</span></code>).</p></li>
+<li><p><strong>slave</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">Subdomain</span></code> (interface nodes ordered like the) – corresponding <code class="xref py py-class docutils literal notranslate"><span class="pre">Surface</span></code>).</p></li>
+<li><p><strong>Pi</strong> ((3 n_s, 3 n_m) DOF-level operator, <code class="docutils literal notranslate"><span class="pre">u_slave_iface</span> <span class="pre">=</span> <span class="pre">Pi</span> <span class="pre">u_master_iface</span></code>.)</p></li>
+<li><p><strong>Q</strong> (<em>optional</em><em> (</em><em>3 n_m</em><em>, </em><em>3 n_s</em><em>) </em><em>Internodes force operator. If given</em><em>, </em><em>the</em>) – interface balance is <code class="docutils literal notranslate"><span class="pre">r_m</span> <span class="pre">+</span> <span class="pre">Q</span> <span class="pre">r_s</span> <span class="pre">=</span> <span class="pre">0</span></code> (non-symmetric system).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">(u_master,</span> <span class="pre">u_slave)</span></code>, the full displacement vectors.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.coupling.interface_residual">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.coupling.</span></span><span class="sig-name descname"><span class="pre">interface_residual</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sub</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/coupling.html#interface_residual"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.coupling.interface_residual" title="Link to this definition">¶</a></dt>
+<dd><p>Interface internal force (residual) vector r_Γ (3 n_iface,).</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.fem">Minimal linear-elastic hexahedral (hex8) finite element toolkit.</p>
+<p>Enough to reproduce the benchmarks of the paper: structured (mapped) brick
+meshes, stiffness assembly with complete 2x2x2 Gauss quadrature, surface
+traction loads and Gauss-point stresses / von Mises stress.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.hex8_shape">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.fem.</span></span><span class="sig-name descname"><span class="pre">hex8_shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#hex8_shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.hex8_shape" title="Link to this definition">¶</a></dt>
+<dd><p>Shape functions N (8,) and derivatives dN/dxi (8, 3) at xi (3,).</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.HexMesh">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.paper.fem.</span></span><span class="sig-name descname"><span class="pre">HexMesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nodes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elems</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#HexMesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.HexMesh" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Structured hex8 mesh. Node id = i + (nx+1)*(j + (ny+1)*k).</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.HexMesh.face">
+<span class="sig-name descname"><span class="pre">face</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">which</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#HexMesh.face"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.HexMesh.face" title="Link to this definition">¶</a></dt>
+<dd><p>Quad connectivity (global node ids) of a boundary face:
+‘zmin’ or ‘zmax’. Ordered counter-clockwise seen from +z.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.box_mesh">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.fem.</span></span><span class="sig-name descname"><span class="pre">box_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ny</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nz</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xlim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ylim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zmap</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#box_mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.box_mesh" title="Link to this definition">¶</a></dt>
+<dd><p>Mapped box mesh. <code class="docutils literal notranslate"><span class="pre">zmap(x,</span> <span class="pre">y,</span> <span class="pre">t)</span></code> gives z for t in [0, 1].</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.assemble_mass">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.fem.</span></span><span class="sig-name descname"><span class="pre">assemble_mass</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#assemble_mass"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.assemble_mass" title="Link to this definition">¶</a></dt>
+<dd><p>Consistent mass matrix (2x2x2 Gauss).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.gauss_stresses">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.fem.</span></span><span class="sig-name descname"><span class="pre">gauss_stresses</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#gauss_stresses"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.gauss_stresses" title="Link to this definition">¶</a></dt>
+<dd><p>Stress (ne*8, 6) at all Gauss points (Voigt: xx, yy, zz, xy, yz, xz).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.traction_load">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.fem.</span></span><span class="sig-name descname"><span class="pre">traction_load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quads</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">traction</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#traction_load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.traction_load" title="Link to this definition">¶</a></dt>
+<dd><p>Consistent nodal loads (ndof,) of a constant traction (force/area).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.fem.stress_load">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.fem.</span></span><span class="sig-name descname"><span class="pre">stress_load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quads</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sign</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/fem.html#stress_load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.fem.stress_load" title="Link to this definition">¶</a></dt>
+<dd><p>Nodal loads of a constant (or callable <code class="docutils literal notranslate"><span class="pre">sigma(x)</span></code>) stress on a face: <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">N</span> <span class="pre">sigma</span> <span class="pre">n</span> <span class="pre">dA</span></code> with
+<code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">=</span> <span class="pre">sign</span> <span class="pre">*</span> <span class="pre">(x_xi</span> <span class="pre">x</span> <span class="pre">x_eta)/|.|</span></code> (quads counter-clockwise from +z,
+so <code class="docutils literal notranslate"><span class="pre">sign=+1</span></code> is +z-ish, <code class="docutils literal notranslate"><span class="pre">-1</span></code> for a bottom face).</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.metrics">Error measures of the paper (eq. 78-83), all in percent.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.metrics.resultant_error">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.metrics.</span></span><span class="sig-name descname"><span class="pre">resultant_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">r1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/metrics.html#resultant_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.metrics.resultant_error" title="Link to this definition">¶</a></dt>
+<dd><p>E_R (eq. 78).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.metrics.moment_error">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.metrics.</span></span><span class="sig-name descname"><span class="pre">moment_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">r1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/metrics.html#moment_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.metrics.moment_error" title="Link to this definition">¶</a></dt>
+<dd><p>E_M (eq. 78), moments about the origin.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.metrics.compliance_error">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.metrics.</span></span><span class="sig-name descname"><span class="pre">compliance_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">r1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/metrics.html#compliance_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.metrics.compliance_error" title="Link to this definition">¶</a></dt>
+<dd><p>E_c (eq. 79): residual work at the interface.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.metrics.displacement_gap">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.metrics.</span></span><span class="sig-name descname"><span class="pre">displacement_gap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">u1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pi12</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pi21</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/metrics.html#displacement_gap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.metrics.displacement_gap" title="Link to this definition">¶</a></dt>
+<dd><p>E_d (eq. 80) with DOF-level Π12 (Γ2-&gt;Γ1) and Π21 (Γ1-&gt;Γ2).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.metrics.displacement_error">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.metrics.</span></span><span class="sig-name descname"><span class="pre">displacement_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">u</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u_ref</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/metrics.html#displacement_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.metrics.displacement_error" title="Link to this definition">¶</a></dt>
+<dd><p>E_U (eq. 81): mean nodal relative displacement error on Γ1.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.metrics.stress_errors">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.metrics.</span></span><span class="sig-name descname"><span class="pre">stress_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">vm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vm_ref</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/metrics.html#stress_errors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.metrics.stress_errors" title="Link to this definition">¶</a></dt>
+<dd><p>(E_S, E_sigma) (eq. 82-83): mean and max relative von Mises error.</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.dynamics">Free-vibration (dynamic) benchmark for tied non-matching meshes.</p>
+<p>Tied semi-discrete system (elimination: <code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">=</span> <span class="pre">T</span></code>; Internodes: <code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">!=</span> <span class="pre">T</span></code>)</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[L^T M T\,\ddot q + L^T K T\,q = 0,\qquad u = T q,\]</div>
+</div>
+<p>integrated with the trapezoidal (average acceleration) Newmark scheme, which
+conserves the discrete energy of a symmetric linear system exactly.  The two
+blocks are free-floating, so the exact solution conserves</p>
+<ul class="simple">
+<li><p>total energy  <span class="math notranslate nohighlight">\(E = \tfrac12 \dot u^T M \dot u + \tfrac12 u^T K u\)</span>,</p></li>
+<li><p>linear momentum <span class="math notranslate nohighlight">\(P = \sum_i (M\dot u)_i\)</span>,</p></li>
+<li><p>angular momentum <span class="math notranslate nohighlight">\(H = \sum_i X_i \times (M\dot u)_i\)</span> (linearized).</p></li>
+</ul>
+<p>Conservation of P and H holds iff the rigid velocity fields lie in the range
+of <code class="docutils literal notranslate"><span class="pre">T</span></code> (<code class="docutils literal notranslate"><span class="pre">Pi</span></code> reproduces rigid motions = a priori moment correction); E is
+conserved by every elimination operator and not by Internodes.</p>
+<p><a class="reference internal" href="#ncmproj.paper.dynamics.kinetic_energy_error" title="ncmproj.paper.dynamics.kinetic_energy_error"><code class="xref py py-func docutils literal notranslate"><span class="pre">kinetic_energy_error()</span></code></a> measures the <em>a priori</em> kinetic energy error of
+the tied model for rigid and affine velocity fields.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.dynamics.newmark">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.dynamics.</span></span><span class="sig-name descname"><span class="pre">newmark</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Mr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Kr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">q0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsteps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/dynamics.html#newmark"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.dynamics.newmark" title="Link to this definition">¶</a></dt>
+<dd><p>Average-acceleration Newmark, <code class="docutils literal notranslate"><span class="pre">callback(step,</span> <span class="pre">q,</span> <span class="pre">v)</span></code> each step.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.dynamics.kinetic_energy_error">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.dynamics.</span></span><span class="sig-name descname"><span class="pre">kinetic_energy_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">M</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indep</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/dynamics.html#kinetic_energy_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.dynamics.kinetic_energy_error" title="Link to this definition">¶</a></dt>
+<dd><p>Relative error of the tied model kinetic energy for an initial
+velocity field sampled at the independent DOFs: <code class="docutils literal notranslate"><span class="pre">q_dot</span> <span class="pre">=</span> <span class="pre">v[indep]</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.dynamics.run_dynamic">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.dynamics.</span></span><span class="sig-name descname"><span class="pre">run_dynamic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Mm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Xm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Xs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Pi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v_init</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0002</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsteps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">400</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/dynamics.html#run_dynamic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.dynamics.run_dynamic" title="Link to this definition">¶</a></dt>
+<dd><p>Integrate free vibration; returns dict of histories and drifts.</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.benchmark">Benchmarks modelled on configurations (1) and (2) of the paper (section 4).</p>
+<p>Two hex8 subdomains tied along a curved interface.  As in the paper, every
+mesh is obtained by translating a constant-curvature spherical cap
+<code class="docutils literal notranslate"><span class="pre">delta(x,</span> <span class="pre">y)</span> <span class="pre">=</span> <span class="pre">sqrt(R^2</span> <span class="pre">-</span> <span class="pre">x^2</span> <span class="pre">-</span> <span class="pre">y^2)</span> <span class="pre">-</span> <span class="pre">R</span></code> along z, so every layer of nodes
+(interface, top and bottom ends included) lies on the same sphere shifted
+in z.</p>
+<ul class="simple">
+<li><p>Configuration (1): column. Upper Ω1 10x10x10, lower Ω2 n x n x 20, same
+cross-section; reference n = 10.</p></li>
+<li><p>Configuration (2): the lower Ω2 is wider (twice the width) and shorter,
+meshed m x m x 5; reference m = 20.  The interface surfaces do not have
+the same boundaries: Γ2 nodes outside the intersection are eliminated from
+the tie (paper p. 23) and stay free.</p></li>
+</ul>
+<p>Bottom face clamped, top face loaded with 30.25 MPa along z (“pure
+traction”) or along z and x (“bending-traction”).  Dimensions, material and
+sphere radius are not given in the paper and are assumptions (<code class="docutils literal notranslate"><span class="pre">Config</span></code>).</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">ncmproj.benchmark</span> <span class="pre">--help</span></code>.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.Config">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">Config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'1'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">half_width_upper</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">half_width_lower</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_upper</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_lower</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">25.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">210000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_upper</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nz_upper</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nz_lower</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ref</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(4,</span> <span class="pre">5,</span> <span class="pre">6,</span> <span class="pre">7,</span> <span class="pre">8,</span> <span class="pre">9)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#Config"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.Config" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<em>str</em>)</p></li>
+<li><p><strong>half_width_upper</strong> (<em>float</em>)</p></li>
+<li><p><strong>half_width_lower</strong> (<em>float</em>)</p></li>
+<li><p><strong>h_upper</strong> (<em>float</em>)</p></li>
+<li><p><strong>h_lower</strong> (<em>float</em>)</p></li>
+<li><p><strong>radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>E</strong> (<em>float</em>)</p></li>
+<li><p><strong>nu</strong> (<em>float</em>)</p></li>
+<li><p><strong>n_upper</strong> (<em>int</em>)</p></li>
+<li><p><strong>nz_upper</strong> (<em>int</em>)</p></li>
+<li><p><strong>nz_lower</strong> (<em>int</em>)</p></li>
+<li><p><strong>n_ref</strong> (<em>int</em>)</p></li>
+<li><p><strong>n_values</strong> (<em>tuple</em>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.node_operator">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">node_operator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slave</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#node_operator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.node_operator" title="Link to this definition">¶</a></dt>
+<dd><p>Node-level Π (slave x master) of the base interpolation of a method.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.tie">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">tie</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">S1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">S2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">corrected</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#tie"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.tie" title="Link to this definition">¶</a></dt>
+<dd><p>Interface operators for a method. Returns (Pi, Q) at DOF level,
+Pi mapping master -&gt; slave active interface DOFs (memoized).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.bending_patch_test">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">bending_patch_test</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'2'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">corrected</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cfg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Config(name='1',</span> <span class="pre">half_width_upper=5.0,</span> <span class="pre">half_width_lower=5.0,</span> <span class="pre">h_upper=10.0,</span> <span class="pre">h_lower=20.0,</span> <span class="pre">radius=25.0,</span> <span class="pre">E=210000.0,</span> <span class="pre">nu=0.3,</span> <span class="pre">n_upper=10,</span> <span class="pre">nz_upper=10,</span> <span class="pre">nz_lower=20,</span> <span class="pre">n_ref=10,</span> <span class="pre">n_values=(4,</span> <span class="pre">5,</span> <span class="pre">6,</span> <span class="pre">7,</span> <span class="pre">8,</span> <span class="pre">9))</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kappa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30.25</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#bending_patch_test"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.bending_patch_test" title="Link to this definition">¶</a></dt>
+<dd><p>Pure bending sigma_zz = kappa * x / a (self-equilibrated, linear) on the
+free column.  Hex8 cannot represent it exactly, so the upper-domain Gauss
+point stresses are compared with the conforming tie (lower mesh n_ref).
+Returns (max, mean) von Mises error in % of kappa.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.patch_test">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">patch_test</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'2'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">corrected</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cfg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Config(name='1',</span> <span class="pre">half_width_upper=5.0,</span> <span class="pre">half_width_lower=5.0,</span> <span class="pre">h_upper=10.0,</span> <span class="pre">h_lower=20.0,</span> <span class="pre">radius=25.0,</span> <span class="pre">E=210000.0,</span> <span class="pre">nu=0.3,</span> <span class="pre">n_upper=10,</span> <span class="pre">nz_upper=10,</span> <span class="pre">nz_lower=20,</span> <span class="pre">n_ref=10,</span> <span class="pre">n_values=(4,</span> <span class="pre">5,</span> <span class="pre">6,</span> <span class="pre">7,</span> <span class="pre">8,</span> <span class="pre">9))</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma_zz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30.25</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#patch_test"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.patch_test" title="Link to this definition">¶</a></dt>
+<dd><p>Constant stress patch test: uniaxial sigma_zz on the free column
+(3-2-1 supports). Returns max relative stress error (%) over all Gauss
+points of both subdomains.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.run">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'1'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pure</span> <span class="pre">traction'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">corrected</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cfg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Config(name='1',</span> <span class="pre">half_width_upper=5.0,</span> <span class="pre">half_width_lower=5.0,</span> <span class="pre">h_upper=10.0,</span> <span class="pre">h_lower=20.0,</span> <span class="pre">radius=25.0,</span> <span class="pre">E=210000.0,</span> <span class="pre">nu=0.3,</span> <span class="pre">n_upper=10,</span> <span class="pre">nz_upper=10,</span> <span class="pre">nz_lower=20,</span> <span class="pre">n_ref=10,</span> <span class="pre">n_values=(4,</span> <span class="pre">5,</span> <span class="pre">6,</span> <span class="pre">7,</span> <span class="pre">8,</span> <span class="pre">9))</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.run" title="Link to this definition">¶</a></dt>
+<dd><p>Solve one case. <code class="docutils literal notranslate"><span class="pre">corrected</span></code>: False, True/’rigid’ or ‘affine’.
+Returns (dict of results, upper displacement, Γ1 u).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.other_tol">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">other_tol</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">S</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tol</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#other_tol"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.other_tol" title="Link to this definition">¶</a></dt>
+<dd><p>Boolean mask of the nodes of S whose projection on <code class="docutils literal notranslate"><span class="pre">other</span></code> is within tol.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.restrict">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">restrict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">P</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">act_cols</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#restrict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.restrict" title="Link to this definition">¶</a></dt>
+<dd><p>Eliminate nodes outside the interface intersection and restore eq. (22).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.reference">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">reference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">load</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cfg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Config(name='1',</span> <span class="pre">half_width_upper=5.0,</span> <span class="pre">half_width_lower=5.0,</span> <span class="pre">h_upper=10.0,</span> <span class="pre">h_lower=20.0,</span> <span class="pre">radius=25.0,</span> <span class="pre">E=210000.0,</span> <span class="pre">nu=0.3,</span> <span class="pre">n_upper=10,</span> <span class="pre">nz_upper=10,</span> <span class="pre">nz_lower=20,</span> <span class="pre">n_ref=10,</span> <span class="pre">n_values=(4,</span> <span class="pre">5,</span> <span class="pre">6,</span> <span class="pre">7,</span> <span class="pre">8,</span> <span class="pre">9))</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#reference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.reference" title="Link to this definition">¶</a></dt>
+<dd><p>Conforming solution (lower mesh n_ref, coincident interface nodes).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ncmproj.paper.benchmark.summary">
+<span class="sig-prename descclassname"><span class="pre">ncmproj.paper.benchmark.</span></span><span class="sig-name descname"><span class="pre">summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ncmproj/paper/benchmark.html#summary"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ncmproj.paper.benchmark.summary" title="Link to this definition">¶</a></dt>
+<dd><p>Median of each metric per method (aggregate of Fig. 21).</p>
+</dd></dl>
+
+<p id="module-ncmproj.paper.dynamic_benchmark">Dynamic benchmark: free vibration of the two tied blocks of
+configuration (1) (or 2), unconstrained, with an initial velocity made of a
+rigid motion plus a constant strain-rate field.</p>
+<p>For every method and correction level it reports</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Ek_rigid</span></code>, <code class="docutils literal notranslate"><span class="pre">Ek_affine</span></code>: a priori kinetic energy error (%) of the tied
+model for a rigid / affine initial velocity field;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dE</span></code>, <code class="docutils literal notranslate"><span class="pre">dP</span></code>, <code class="docutils literal notranslate"><span class="pre">dH</span></code>: maximum drift (%) of total energy, linear and
+angular momentum during the Newmark integration.</p></li>
+</ul>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">ncmproj.dynamic_benchmark</span> <span class="pre">--help</span></code>.</p>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          <a class="prev-page" href="io.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Nastran / OptiStruct decks</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2018-2026, Simone Coniglio; BSD 3-Clause license
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Paper reproduction (<code class="docutils literal notranslate"><span class="pre">ncmproj.paper</span></code>)</a><ul>
+<li><a class="reference internal" href="#ncmproj.paper.operators.expand"><code class="docutils literal notranslate"><span class="pre">expand()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.wendland"><code class="docutils literal notranslate"><span class="pre">wendland()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.rbf"><code class="docutils literal notranslate"><span class="pre">rbf()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.esf"><code class="docutils literal notranslate"><span class="pre">esf()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.mortar_mass"><code class="docutils literal notranslate"><span class="pre">mortar_mass()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.common_traction_forces"><code class="docutils literal notranslate"><span class="pre">common_traction_forces()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.wrm"><code class="docutils literal notranslate"><span class="pre">wrm()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.lumped_mortar"><code class="docutils literal notranslate"><span class="pre">lumped_mortar()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.waca"><code class="docutils literal notranslate"><span class="pre">waca()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.operators.internodes_q"><code class="docutils literal notranslate"><span class="pre">internodes_q()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.interface.quad_shape"><code class="docutils literal notranslate"><span class="pre">quad_shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.interface.Surface"><code class="docutils literal notranslate"><span class="pre">Surface</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.paper.interface.Surface.mass"><code class="docutils literal notranslate"><span class="pre">Surface.mass()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.interface.Surface.project"><code class="docutils literal notranslate"><span class="pre">Surface.project()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.interface.Surface.traction_forces"><code class="docutils literal notranslate"><span class="pre">Surface.traction_forces()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.paper.moment_correction.moment_correction"><code class="docutils literal notranslate"><span class="pre">moment_correction()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.moment_correction.moment_balance_residual"><code class="docutils literal notranslate"><span class="pre">moment_balance_residual()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.moment_correction.kinematic_correction"><code class="docutils literal notranslate"><span class="pre">kinematic_correction()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.moment_correction.reproduction_error"><code class="docutils literal notranslate"><span class="pre">reproduction_error()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.patch_correction.projected_slave_nodes"><code class="docutils literal notranslate"><span class="pre">projected_slave_nodes()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.patch_correction.patch_correction"><code class="docutils literal notranslate"><span class="pre">patch_correction()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.patch_correction.static_residual"><code class="docutils literal notranslate"><span class="pre">static_residual()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.patch_correction.constrained_mortar"><code class="docutils literal notranslate"><span class="pre">constrained_mortar()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.patch_correction.stress_state_forces"><code class="docutils literal notranslate"><span class="pre">stress_state_forces()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.patch_correction.bending_correction"><code class="docutils literal notranslate"><span class="pre">bending_correction()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.patch_correction.common_state_forces"><code class="docutils literal notranslate"><span class="pre">common_state_forces()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.local_correction.master_adjacency"><code class="docutils literal notranslate"><span class="pre">master_adjacency()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.local_correction.row_patterns"><code class="docutils literal notranslate"><span class="pre">row_patterns()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.local_correction.projection_patterns"><code class="docutils literal notranslate"><span class="pre">projection_patterns()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.local_correction.radius_patterns"><code class="docutils literal notranslate"><span class="pre">radius_patterns()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.local_correction.local_kinematic_correction"><code class="docutils literal notranslate"><span class="pre">local_kinematic_correction()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.local_correction.local_two_sided"><code class="docutils literal notranslate"><span class="pre">local_two_sided()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.coupling.tie_operators"><code class="docutils literal notranslate"><span class="pre">tie_operators()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.coupling.solve_tied"><code class="docutils literal notranslate"><span class="pre">solve_tied()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.coupling.interface_residual"><code class="docutils literal notranslate"><span class="pre">interface_residual()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.fem.hex8_shape"><code class="docutils literal notranslate"><span class="pre">hex8_shape()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.fem.HexMesh"><code class="docutils literal notranslate"><span class="pre">HexMesh</span></code></a><ul>
+<li><a class="reference internal" href="#ncmproj.paper.fem.HexMesh.face"><code class="docutils literal notranslate"><span class="pre">HexMesh.face()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#ncmproj.paper.fem.box_mesh"><code class="docutils literal notranslate"><span class="pre">box_mesh()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.fem.assemble_mass"><code class="docutils literal notranslate"><span class="pre">assemble_mass()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.fem.gauss_stresses"><code class="docutils literal notranslate"><span class="pre">gauss_stresses()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.fem.traction_load"><code class="docutils literal notranslate"><span class="pre">traction_load()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.fem.stress_load"><code class="docutils literal notranslate"><span class="pre">stress_load()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.metrics.resultant_error"><code class="docutils literal notranslate"><span class="pre">resultant_error()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.metrics.moment_error"><code class="docutils literal notranslate"><span class="pre">moment_error()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.metrics.compliance_error"><code class="docutils literal notranslate"><span class="pre">compliance_error()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.metrics.displacement_gap"><code class="docutils literal notranslate"><span class="pre">displacement_gap()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.metrics.displacement_error"><code class="docutils literal notranslate"><span class="pre">displacement_error()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.metrics.stress_errors"><code class="docutils literal notranslate"><span class="pre">stress_errors()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.dynamics.newmark"><code class="docutils literal notranslate"><span class="pre">newmark()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.dynamics.kinetic_energy_error"><code class="docutils literal notranslate"><span class="pre">kinetic_energy_error()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.dynamics.run_dynamic"><code class="docutils literal notranslate"><span class="pre">run_dynamic()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.Config"><code class="docutils literal notranslate"><span class="pre">Config</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.node_operator"><code class="docutils literal notranslate"><span class="pre">node_operator()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.tie"><code class="docutils literal notranslate"><span class="pre">tie()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.bending_patch_test"><code class="docutils literal notranslate"><span class="pre">bending_patch_test()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.patch_test"><code class="docutils literal notranslate"><span class="pre">patch_test()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.run"><code class="docutils literal notranslate"><span class="pre">run()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.other_tol"><code class="docutils literal notranslate"><span class="pre">other_tol()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.restrict"><code class="docutils literal notranslate"><span class="pre">restrict()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.reference"><code class="docutils literal notranslate"><span class="pre">reference()</span></code></a></li>
+<li><a class="reference internal" href="#ncmproj.paper.benchmark.summary"><code class="docutils literal notranslate"><span class="pre">summary()</span></code></a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=73d9a94e"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script>window.MathJax = {"tex": {"tags": "none"}, "svg": {"fontCache": "global"}, "options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="../_static/mathjax/tex-svg.js?v=50970ec6"></script>
+    </body>
+</html>
