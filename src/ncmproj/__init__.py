@@ -35,4 +35,4 @@ __all__ = ["Diagnostic", "inspect", "diagnostics", "Surface", "expand", "rbf", "
            "MPCEquation", "InternodesOperator", "internodes", "connect", "surface", "line", "nodes", "volume", "read_deck", "write_mpc",
            "write_rbe3", "replace_bconect", "replace_tie", "BulkModel", "ConversionResult", "backend",
            "kernels", "paper"]
-__version__ = "0.6.4"
+__version__ = "0.7.0"

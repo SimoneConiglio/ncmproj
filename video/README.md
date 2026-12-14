@@ -18,3 +18,13 @@ manim -qh explainer.py Explainer
 - `explainer.py` times each animation to the length of its audio clip, so re-running
   `tts.py` and then manim keeps picture and sound in sync.
 - The bar chart uses the configuration (1) bending-traction medians in `results/`.
+
+## From a contact card to auditable equations
+
+`deck_to_mpc.mp4` (29 s, 1080p60, no narration) shows how a `BCONECT` or `TIE` card becomes
+the operator Π, one row of Π one `MPC*` equation, and how each equation is re-checked for
+resultant and moment. It is embedded in `presentation/ncmproj_nastran_optistruct.pptx`.
+
+```bash
+manim -qh deck_to_mpc.py DeckToMPC
+```
