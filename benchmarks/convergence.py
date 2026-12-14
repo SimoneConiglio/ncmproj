@@ -77,28 +77,44 @@ def main():
             print(f"{geo:8} {label:16} " + " ".join(f"{x['e_C']:9.2e}" for x in r)
                   + f"  {slope(rows, geo, label, 'e_C'):6.2f}  {slope(rows, geo, label, 'e_U'):6.2f}")
     if len(sys.argv) > 1:
-        import csv
-        import os
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        out = sys.argv[1]
-        os.makedirs(out, exist_ok=True)
-        with open(os.path.join(out, "convergence.csv"), "w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
-        fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
-        for ax, geo in zip(axes, GEOMETRIES):
-            for label, _, level in CASES:
-                r = [x for x in rows if x["geometry"] == geo and x["case"] == label]
-                ax.loglog([x["h"] for x in r], [max(x["e_C"], 1e-16) for x in r], "o-" if level else "s--",
-                          label=f"{label} ({slope(rows, geo, label, 'e_C'):.1f})")
-            h = np.array([10.0 / (4 * k) for k in LEVELS])
-            ax.loglog(h, 1e-2 * (h / h[0]), "k:", lw=1, label="slope 1")
-            ax.loglog(h, 1e-3 * (h / h[0]) ** 2, "k-.", lw=1, label="slope 2")
-            ax.set_title(f"{geo} interface"); ax.set_xlabel("h (mm)"); ax.grid(True, which="both", alpha=.3)
-        axes[0].set_ylabel("compliance coupling error"); axes[1].legend(fontsize=7)
-        fig.tight_layout(); fig.savefig(os.path.join(out, "convergence.png"), dpi=150)
+        write(rows, sys.argv[1])
 
+
+STYLE = {"WACA": ("s", "--", 9), "WACA + rigid": ("s", "-", 11), "RL-RBF": ("^", "--", 9),
+         "RL-RBF + rigid": ("^", "-", 8), "Internodes": ("D", "--", 7), "Mortar": ("o", "--", 6),
+         "Mortar + rigid": ("x", "-", 9)}
+
+
+def write(rows, out):
+    """convergence.csv and convergence.png in ``out``. Curves that coincide are told apart by
+    hollow markers of different shapes and a small horizontal shift of each operator."""
+    import csv
+    import os
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "convergence.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharey=True)
+    colors = plt.get_cmap("tab10").colors
+    for ax, geo in zip(axes, GEOMETRIES):
+        for i, (label, _, _) in enumerate(CASES):
+            r = [x for x in rows if x["geometry"] == geo and x["case"] == label]
+            mk, ls, ms = STYLE[label]
+            dodge = 1 + 0.03 * (i - 3)          # small horizontal shift: equal curves stay visible
+            ax.loglog([x["h"] * dodge for x in r], [max(x["e_C"], 1e-16) for x in r], ls=ls, marker=mk, ms=ms,
+                      mfc="none", mew=1.6, color=colors[i], lw=1.4,
+                      label=f"{label} ({slope(rows, geo, label, 'e_C'):.1f})")
+        h = np.array([10.0 / (4 * k) for k in LEVELS])
+        ax.loglog(h, 1e-2 * (h / h[0]), "k:", lw=1, label="slope 1")
+        ax.loglog(h, 1e-3 * (h / h[0]) ** 2, "k-.", lw=1, label="slope 2")
+        ax.set_title(f"{geo} interface"); ax.set_xlabel("h (mm)"); ax.grid(True, which="both", alpha=.3)
+    axes[0].set_ylabel("compliance coupling error")
+    handles, labels = axes[1].get_legend_handles_labels()
+    labels = [l.split(" (")[0] for l in labels]
+    fig.legend(handles, labels, loc="lower center", ncol=5, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.12, 1, 1)); fig.savefig(os.path.join(out, "convergence.png"), dpi=150)
 
 if __name__ == "__main__":
     main()
