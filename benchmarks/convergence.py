@@ -7,7 +7,12 @@ The coupling error is measured against the conforming tie of the *same* level
 subdomains cancels and only the consistency error of the interface remains:
 
     e_C(h) = |C_tie(h) - C_conf(h)| / C_conf(h),   C = f . u (compliance),
-    e_U(h) = max |u_tie - u_conf| / max |u_conf| on the loaded face.
+    e_U(h) = max |u_tie - u_conf| / max |u_conf| on the loaded face,
+    e_S(h) = max |vm_tie - vm_conf| / load over the Gauss points of the upper block.
+
+The upper mesh is the same in both, so e_S is a pointwise comparison. The compliance is a
+global energy: its error is dominated by the coarse master trace, common to every consistent
+operator, and it hides the local defects that e_S shows.
 
 Trilinear hexahedra converge like h^2 in compliance; a tie whose consistency error is
 O(h) shows a slope of 1. Prints a table and the fitted slopes; with a folder argument
@@ -29,6 +34,7 @@ CASES = [("WACA", "WACA", None), ("WACA + rigid", "WACA", "rigid"),
          ("Internodes", "Internodes", None),
          ("Mortar", "WRM/Mortar", None), ("Mortar + rigid", "WRM/Mortar", "rigid")]
 GEOMETRIES = {"flat": float("inf"), "curved": 25.0}
+LOAD = 30.25          # MPa, traction magnitude: unit of the stress error
 
 
 def solve(cfg, n_lower, method, level, master):
@@ -45,7 +51,8 @@ def solve(cfg, n_lower, method, level, master):
     u_m, u_s = solve_tied(Mm, Ms, Pi, Q)
     u_up = u_m if master == "1" else u_s
     top = (3 * m_up.face_nodes("zmax")[:, None] + np.arange(3)).ravel()
-    return float(f_up @ u_up), u_up[top]
+    vm = fem.von_mises(fem.gauss_stresses(m_up, u_up, cfg.E, cfg.nu))
+    return float(f_up @ u_up), u_up[top], vm
 
 
 def study():
@@ -53,12 +60,13 @@ def study():
     for geo, radius in GEOMETRIES.items():
         for k in LEVELS:
             cfg = replace(B.CONFIG1, radius=radius, n_upper=4 * k, nz_upper=4 * k, nz_lower=8 * k, n_ref=4 * k)
-            c_ref, u_ref = solve(cfg, 4 * k, "ESF", None, "1")
+            c_ref, u_ref, vm_ref = solve(cfg, 4 * k, "ESF", None, "1")
             for label, method, level in CASES:
-                c, u = solve(cfg, 3 * k, method, level, "2")
+                c, u, vm = solve(cfg, 3 * k, method, level, "2")
                 rows.append(dict(geometry=geo, k=k, h=10.0 / (4 * k), case=label,
                                  e_C=abs(c - c_ref) / abs(c_ref),
-                                 e_U=np.abs(u - u_ref).max() / np.abs(u_ref).max()))
+                                 e_U=np.abs(u - u_ref).max() / np.abs(u_ref).max(),
+                                 e_S=np.abs(vm - vm_ref).max() / LOAD))
     return rows
 
 
@@ -70,12 +78,13 @@ def slope(rows, geo, case, key):
 
 def main():
     rows = study()
-    print(f"{'geometry':8} {'case':16} " + " ".join(f"e_C(k={k})" for k in LEVELS) + "  slope_C slope_U")
+    print(f"{'geometry':8} {'case':16} " + " ".join(f"e_C(k={k})" for k in LEVELS) + "  slope_C slope_S " + " ".join(f"e_S(k={k})" for k in LEVELS))
     for geo in GEOMETRIES:
         for label, _, _ in CASES:
             r = [x for x in rows if x["geometry"] == geo and x["case"] == label]
             print(f"{geo:8} {label:16} " + " ".join(f"{x['e_C']:9.2e}" for x in r)
-                  + f"  {slope(rows, geo, label, 'e_C'):6.2f}  {slope(rows, geo, label, 'e_U'):6.2f}")
+                  + f"  {slope(rows, geo, label, 'e_C'):6.2f}  {slope(rows, geo, label, 'e_S'):6.2f} "
+                  + " ".join(f"{x['e_S']:9.3f}" for x in r))
     if len(sys.argv) > 1:
         write(rows, sys.argv[1])
 
@@ -96,25 +105,28 @@ def write(rows, out):
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "convergence.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharey=True)
+    fig, grid = plt.subplots(2, 2, figsize=(11, 8), sharey="row")
     colors = plt.get_cmap("tab10").colors
-    for ax, geo in zip(axes, GEOMETRIES):
-        for i, (label, _, _) in enumerate(CASES):
-            r = [x for x in rows if x["geometry"] == geo and x["case"] == label]
-            mk, ls, ms = STYLE[label]
-            dodge = 1 + 0.03 * (i - 3)          # small horizontal shift: equal curves stay visible
-            ax.loglog([x["h"] * dodge for x in r], [max(x["e_C"], 1e-16) for x in r], ls=ls, marker=mk, ms=ms,
-                      mfc="none", mew=1.6, color=colors[i], lw=1.4,
-                      label=f"{label} ({slope(rows, geo, label, 'e_C'):.1f})")
-        h = np.array([10.0 / (4 * k) for k in LEVELS])
-        ax.loglog(h, 1e-2 * (h / h[0]), "k:", lw=1, label="slope 1")
-        ax.loglog(h, 1e-3 * (h / h[0]) ** 2, "k-.", lw=1, label="slope 2")
-        ax.set_title(f"{geo} interface"); ax.set_xlabel("h (mm)"); ax.grid(True, which="both", alpha=.3)
-    axes[0].set_ylabel("compliance coupling error")
-    handles, labels = axes[1].get_legend_handles_labels()
-    labels = [l.split(" (")[0] for l in labels]
+    h = np.array([10.0 / (4 * k) for k in LEVELS])
+    for axes, key, ylabel, ref in ((grid[0], "e_C", "compliance coupling error", 1e-3),
+                                   (grid[1], "e_S", "max von Mises error / load", 1e-2)):
+        for ax, geo in zip(axes, GEOMETRIES):
+            for i, (label, _, _) in enumerate(CASES):
+                r = [x for x in rows if x["geometry"] == geo and x["case"] == label]
+                mk, ls, ms = STYLE[label]
+                dodge = 1 + 0.03 * (i - 3)          # small horizontal shift: equal curves stay visible
+                ax.loglog([x["h"] * dodge for x in r], [max(x[key], 1e-16) for x in r], ls=ls, marker=mk,
+                          ms=ms, mfc="none", mew=1.6, color=colors[i], lw=1.4, label=label)
+            ax.loglog(h, 10 * ref * (h / h[0]), "k:", lw=1, label="slope 1")
+            ax.loglog(h, ref * (h / h[0]) ** 2, "k-.", lw=1, label="slope 2")
+            ax.set_title(f"{geo} interface"); ax.grid(True, which="both", alpha=.3)
+        axes[0].set_ylabel(ylabel)
+    for ax in grid[1]:
+        ax.set_xlabel("h (mm)")
+    handles, labels = grid[0][1].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=5, fontsize=8, frameon=False)
-    fig.tight_layout(rect=(0, 0.12, 1, 1)); fig.savefig(os.path.join(out, "convergence.png"), dpi=150)
+    fig.tight_layout(rect=(0, 0.07, 1, 1)); fig.savefig(os.path.join(out, "convergence.png"), dpi=150)
+
 
 if __name__ == "__main__":
     main()
