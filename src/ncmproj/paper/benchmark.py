@@ -91,6 +91,10 @@ def node_operator(method, slave, master):
     """Node-level Π (slave x master) of the base interpolation of a method."""
     if method == "RL-RBF" or method == "Internodes":
         return rbf(slave, master)
+    if method == "Internodes-Lagrange":
+        # Lagrange interpolation of the finite element trace (Deparis & Gervasio 2022,
+        # Assumption 2: geometrically conforming interface)
+        return esf(slave, master)
     if method == "WRM/Mortar":
         return wrm(slave, master)
     if method == "WACA":
@@ -172,8 +176,9 @@ def tie(method, S1, S2, a1, a2, master, corrected):
         return Pi, None
     Pi = expand(restrict(node_operator(method, Ss, Sm), As, Am))
     Q = None
-    if method == "Internodes":
-        Q = fix(expand(internodes_q(rbf(Sm, Ss), Sm, Ss)[np.ix_(Am, As)]).T).T
+    if method in ("Internodes", "Internodes-Lagrange"):
+        pi_ms = rbf(Sm, Ss) if method == "Internodes" else esf(Sm, Ss)
+        Q = fix(expand(internodes_q(pi_ms, Sm, Ss)[np.ix_(Am, As)]).T).T
         if level in TWO_SIDED or (level or "").startswith("rigid+bending") or level in LOCAL:   # kinematic rows on Pi as well
             if level in LOCAL:
                 pats = _local_patterns(Sm, Ss, Am, As)
