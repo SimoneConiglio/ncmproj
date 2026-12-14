@@ -124,8 +124,54 @@ $$
 Q_{12} = M_1\, \Pi_{12}\, M_2^{-1}, \qquad f_{\Gamma_1} = -Q_{12}\, f_{\Gamma_2} .
 $$
 
-Since $Q_{12} \neq \Pi_{21}^T$, the system is no longer symmetric, and the interface work
-is not conserved exactly.
+Read from right to left: $M_2^{-1}$ turns the slave nodal forces into a traction density,
+$\Pi_{12}$ interpolates that density at the master nodes, and $M_1$ integrates it back into
+nodal forces. A traction field is transferred, not nodal forces, which is why Internodes,
+like the mortar method, converges for the local stresses at the interface, while the
+transpose $\Pi^T$ of a nodal operator (projection, RBF, WACA) does not (see
+*Convergence* below).
+
+Since $Q_{12} \neq \Pi_{21}^T$, the system is no longer symmetric, and force, moment and
+work are balanced only up to the discretisation error, $O(h^p)$ (Deparis & Gervasio 2022).
+The moment correction, applied to the columns of $Q_{12}$ (the rows of $Q_{12}^T$, which map
+master to slave like $\Pi$), restores the exact balance without changing the convergence.
+
+Two interpolations are available (Deparis et al. 2016):
+
+- **Lagrange** (default): the finite element trace of the other side, i.e. the node
+  projection in both directions; the setting of the analysis, for interfaces whose
+  geometries match;
+- **RL-RBF**: the rescaled localised RBF, for slightly non-matching geometries. In
+  three-dimensional elasticity it is one to two orders of magnitude less accurate than
+  the Lagrange form on the benchmark of the paper.
+
+Each side is most accurate when it carries the finer mesh; with equal element orders the
+fine side as master is the better choice.
+
+```{important}
+A solver always transfers the forces of an MPC or RBE3 constraint by its transpose, so
+Internodes **cannot be written into a deck**. `write_mpc`, `replace_bconect` and
+`replace_tie` refuse it; use it from Python with `ncmproj.solve_tied`.
+```
+
+### Convergence
+
+On the block benchmark refined in both subdomains (`benchmarks/convergence.py`), compared
+with the conforming tie of the same level, at the finest level:
+
+| Operator | energy-norm error, flat / curved | slope | max stress error, flat / curved |
+|---|---|---|---|
+| mortar | 0.078 / 0.076 % | 1.5--1.9 | 1.2 / 1.3 % |
+| Internodes, Lagrange, fine master | 0.13 / 0.33 % | 1.6 | 1.8 / 5.0 % |
+| WACA + rigid | 1.2 / 1.0 % | 1.0 | 20 / 24 % |
+| RL-RBF + rigid | 1.5 / 1.3 % | 0.9 | 24 / 26 % |
+| Internodes, RL-RBF, fine master | 3.6 / 3.7 % | 1.2 | 67 / 67 % |
+
+All corrected operators converge in energy; only the mortar method and Internodes-Lagrange
+converge for the local stress, whose error the nodal operators keep in a layer of elements
+at the interface whatever the correction. The moment correction secures resultants,
+moments and stiffness; for local stresses use the mortar method (exportable) or
+Internodes-Lagrange (Python only).
 
 ### Weighted Average Continuity Approach (WACA)
 
@@ -417,6 +463,11 @@ The benchmark values are on the [paper page](paper.md).
   decomposition: the mortar element method*, 1994.
 - S. Deparis, D. Forti, P. Gervasio, A. Quarteroni, *INTERNODES: an accurate interpolation-
   based method for coupling the Galerkin solutions of PDEs on subdomains featuring
-  non-conforming interfaces*, Computers & Fluids, 2016.
+  non-conforming interfaces*, Computers & Fluids 141, 2016.
+- S. Deparis, P. Gervasio, *Conservation of forces and total work at the interface using
+  the Internodes method*, Vietnam Journal of Mathematics 50, 2022.
+  [doi:10.1007/s10013-022-00560-9](https://doi.org/10.1007/s10013-022-00560-9).
+- S. Deparis, D. Forti, A. Quarteroni, *A rescaled localized radial basis function
+  interpolation on non-Cartesian and nonconforming grids*, SIAM J. Sci. Comput. 36, 2014.
 - M. J. Gander, C. Japhet, *Algorithm 932: PANG: software for nonmatching grid
   projections in 2D and 3D with linear complexity*, ACM TOMS, 2013.

@@ -31,6 +31,10 @@ exact.
 - **Pluggable strategies, composable corrections.** Corrections can be rigid (moment),
   affine, rigid + traction columns, or rigid + bending, and can be localised for a sparse
   operator at linear cost.
+- **INTERNODES** (`ncm.internodes`), with Lagrange or RL-RBF interpolation and an optional
+  moment correction of its force operator. It converges for the local interface stresses
+  like the mortar method, but its forces do not travel by the transpose of its motion
+  operator, so it is for the Python API only and cannot be written to a deck.
 - **Solver decks.** An independent Nastran / OptiStruct reader and writer (no external
   dependency) writes MPC / RBE3 cards. It converts MSC `BCONECT` glued contacts and
   OptiStruct `TIE` cards (with `SURF`, `SET`, solid faces, pyramids) to MPCs.

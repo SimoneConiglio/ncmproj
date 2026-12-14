@@ -58,7 +58,9 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
         their union, each slave node to the master nearest to it (a junction
         at an angle is split by the feature edges).
     method : strategy name (``"waca"``, ``"mortar"``, ``"rbf"``, ``"projection"``,
-        ``"lumped-mortar"``), a dict ``{"name": ..., **options}`` or an
+        ``"lumped-mortar"``, or ``"internodes"``, which returns an
+        :class:`~ncmproj.internodes.InternodesOperator` that cannot be written into
+        a deck, see :func:`ncmproj.internodes.internodes`), a dict ``{"name": ..., **options}`` or an
         :class:`~ncmproj.strategies.InterpolationStrategy`. Default depends on
         the interface type (see :data:`DEFAULTS`).
     correction : ``None``, ``"rigid"`` (a priori moment correction, default),
@@ -101,6 +103,9 @@ def connect(master: InterfaceMesh, slave: InterfaceMesh, method=None, correction
         raise ValueError(f"unsupported connection: {slave.dim}D slave on {master.dim}D master "
                          f"(supported: {sorted(DEFAULTS)})")
     name = method or DEFAULTS[key]
+    if isinstance(name, str) and name.lower() == "internodes":
+        from .internodes import internodes
+        return internodes(master, slave, correction=correction, **strategy_options)
     if feature_angle != 30.0 and isinstance(name, str) and name.lower() in ("rbf", "rl-rbf"):
         strategy_options.setdefault("feature_angle", feature_angle)
     strategy = make_strategy(name, **strategy_options)

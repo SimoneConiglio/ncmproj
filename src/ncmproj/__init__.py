@@ -17,6 +17,7 @@ from .strategies import make_strategy, available as available_strategies
 from .corrections import make_correction, KinematicCorrection, StaticCorrection, Pipeline
 from .interface_operator import InterfaceOperator, MPCEquation
 from .api import connect, surface, line, nodes, volume
+from .internodes import InternodesOperator, internodes
 from .io import read_deck, write_mpc, write_rbe3, replace_bconect, replace_tie, BulkModel, ConversionResult
 from . import backend, diagnostics, kernels, paper
 from .diagnostics import Diagnostic, inspect
@@ -31,7 +32,7 @@ __all__ = ["Diagnostic", "inspect", "diagnostics", "Surface", "expand", "rbf", "
            "Subdomain", "solve_tied", "interface_residual", "fem", "metrics",
            "InterfaceMesh", "ElementBlock", "element_type", "make_strategy", "available_strategies",
            "make_correction", "KinematicCorrection", "StaticCorrection", "Pipeline", "InterfaceOperator",
-           "MPCEquation", "connect", "surface", "line", "nodes", "volume", "read_deck", "write_mpc",
+           "MPCEquation", "InternodesOperator", "internodes", "connect", "surface", "line", "nodes", "volume", "read_deck", "write_mpc",
            "write_rbe3", "replace_bconect", "replace_tie", "BulkModel", "ConversionResult", "backend",
            "kernels", "paper"]
 __version__ = "0.6.4"

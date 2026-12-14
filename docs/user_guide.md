@@ -63,9 +63,38 @@ balance hold to round-off. Any other strategy is one argument away (`method="wac
 | `"mortar"` / `"wrm"` | $M_2^{-1} M_{21}$ | 1D/2D slaves (0D falls back to projection); `nsub=` |
 | `"lumped-mortar"` | $S_2^{-1} M_{21}$ | local |
 | `"waca"` | $M_2^{-1} S_2\, \Pi_{\text{base}}\, S_1^{-1} M_1$ | `base=` any strategy (default `"rbf"`) |
+| `"internodes"` | motion $\Pi_{21}$, forces $Q = M_1 \Pi_{12} M_2^{-1}$ | 2D-2D, Python only (see below) |
 
 New strategies subclass `ncmproj.strategies.InterpolationStrategy` and register
 themselves with `@register("name")`.
+
+### Internodes
+
+Internodes moves the displacements with one interpolation and the forces with another,
+$Q = M_1\,\Pi_{12}\,M_2^{-1}$, so it converges for the local stresses at the interface like
+the mortar method, where WACA, RBF and projection do not ([theory](theory.md)). Its force
+operator is not the transpose of its motion operator, so it **cannot be written as MPC
+or RBE3 cards**: use it from Python.
+
+```python
+op = ncm.internodes(master, slave, interpolation="lagrange", correction="rigid")
+op.matrix          # u_slave = Π21 u_master      (3 n_s x 3 n_m)
+op.force_matrix    # f_master = Q f_slave         (3 n_m x 3 n_s)
+op.check()         # also transfer_force_error / transfer_moment_error of Q
+u_m, u_s = ncm.solve_tied(ncm.Subdomain(K_m, f_m, iface_m, fixed_m),
+                          ncm.Subdomain(K_s, f_s, iface_s, fixed_s),
+                          op.matrix, op.force_matrix)
+```
+
+- `interpolation="lagrange"` (default) interpolates the finite element trace; `"rbf"`
+  uses the RL-RBF, for slightly non-matching geometries, much less accurate in 3D
+  elasticity.
+- `correction="rigid"` corrects the rows of $\Pi_{21}$ and the columns of $Q$: resultant
+  and moment are then transferred exactly (`transfer_moment_error` at round-off); only
+  kinematic corrections are accepted.
+- Put the finer mesh on the master side.
+- `ncm.connect(master, slave, method="internodes")` returns the same operator;
+  `write_mpc`, `replace_bconect` and `replace_tie` raise `NotImplementedError`.
 
 ### Corrections (`correction=`)
 
