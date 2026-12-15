@@ -1,0 +1,1250 @@
+"""Full narrated video (about 20 minutes) on ncmproj: one scene per chapter.
+
+Render (after ``python tts_full.py MODEL_DIR``), then join the chapters with ``build.sh``:
+    manim -qh --fps 30 full.py C01_Intro C02_Tie ...
+"""
+import csv
+import json
+import logging
+import pathlib
+
+import numpy as np
+from manim import *
+
+import ncmproj as ncm
+
+logging.getLogger("ncmproj").setLevel(logging.ERROR)
+HERE = pathlib.Path(__file__).parent
+AUDIO = HERE / "audio"
+IMG = HERE / "img"
+DUR = json.load(open(AUDIO / "durations.json"))
+PAUSE = 0.6
+
+BG = "#14213D"
+INK = "#F7F6F2"
+MUTED = "#9AA3B5"
+MASTER = "#6FA8DC"
+SLAVE = "#F2C14E"
+ACC = "#E07A2E"
+GOOD = "#7BC47F"
+BAD = "#E0605A"
+PANEL = "#1F2E52"
+config.background_color = BG
+
+CHAPTER_TITLES = ["The problem", "The tie operator", "Strategies", "The lost moment", "The correction",
+                  "A family of corrections", "The 3D test case", "Measuring the error", "Convergence",
+                  "Nastran and OptiStruct"]
+
+
+def T(s, size=30, color=INK, **kw):
+    return Text(s, font_size=size, color=color, **kw)
+
+
+def M(s, size=40, color=INK):
+    return MathTex(s, font_size=size, color=color)
+
+
+class Narrated:
+    """Mixin: ``say`` starts a narration clip, ``hold`` waits until it has ended."""
+    CH = ""
+
+    def say(self, key):
+        name = f"{self.CH}_{key}"
+        self.add_sound(str(AUDIO / f"{name}.wav"))
+        self._end = self.renderer.time + DUR[name] + PAUSE
+
+    def hold(self):
+        rem = self._end - self.renderer.time
+        if rem > 0.01:
+            self.wait(rem)
+
+    def chapter_card(self, num):
+        n = T(f"Chapter {num}", 28, MUTED)
+        t = T(CHAPTER_TITLES[num - 1], 54, INK, weight=BOLD)
+        g = VGroup(n, t).arrange(DOWN, buff=0.3)
+        self.play(FadeIn(g, shift=UP * 0.2), run_time=0.8)
+        self.wait(1.4)
+        self.play(FadeOut(g), run_time=0.6)
+
+    def clear(self, rt=0.7):
+        if self.mobjects:
+            self.play(*[FadeOut(m) for m in self.mobjects], run_time=rt)
+
+    def header(self, s):
+        h = T(s, 34, INK, weight=BOLD).to_edge(UP, buff=0.4)
+        self.play(FadeIn(h), run_time=0.5)
+        return h
+
+
+class Chapter(Narrated, Scene):
+    pass
+
+
+# --------------------------------------------------------------------------- helpers
+def cap(x, k=0.06):
+    return -k * x ** 2
+
+
+def layered_block(x0, x1, y0, h, nx, ny, color):
+    g = VGroup()
+    for j in range(ny + 1):
+        y = y0 + h * j / ny
+        g.add(FunctionGraph(lambda x, y=y: y + cap(x), x_range=[x0, x1], color=color, stroke_width=2))
+    for i in range(nx + 1):
+        x = x0 + (x1 - x0) * i / nx
+        g.add(Line([x, y0 + cap(x), 0], [x, y0 + h + cap(x), 0], color=color, stroke_width=2))
+    return g
+
+
+def iface_dots(x0, x1, n, y0, color, r=0.08):
+    return VGroup(*[Dot([x, y0 + cap(x), 0], radius=r, color=color) for x in np.linspace(x0, x1, n)])
+
+
+def matrix_grid(nr=6, nc=9, c=0.5):
+    return VGroup(*[Square(c, stroke_color=INK, stroke_width=1.5, fill_color=PANEL, fill_opacity=1)
+                    .move_to([(j - nc / 2 + 0.5) * c, -(i - nr / 2 + 0.5) * c, 0])
+                    for i in range(nr) for j in range(nc)])
+
+
+R_ARC = 6.0
+
+
+def arc(n, off=0.0, a=1.0):
+    t = np.linspace(-a, a, n)
+    return np.c_[(R_ARC + off) * np.sin(t), np.zeros(n), (R_ARC + off) * np.cos(t) - R_ARC]
+
+
+def transfer_case():
+    """A real WACA operator on an arc, without and with the rigid correction (computed by ncmproj)."""
+    m, s = ncm.line(arc(5)), ncm.line(arc(13, 0.15, 0.95))
+    w = np.linspace(0, 1, s.n) ** 2
+    fs = np.zeros((s.n, 3)); fs[:, 2] = -w; fs[:, 0] = 0.6 * w
+    out = {}
+    for corr in (None, "rigid"):
+        op = ncm.connect(m, s, method="waca", correction=corr, diagnose=False)
+        fm = op.transfer(fs)
+        ms, mm = np.cross(s.x, fs).sum(0)[1], np.cross(m.x, fm).sum(0)[1]
+        out[corr] = (fm, abs(mm - ms) / abs(ms) * 100, fm.sum(0), fs.sum(0))
+    return m.x, s.x, fs, out
+
+
+class ArcPicture:
+    def __init__(self, shift=ORIGIN):
+        self.xm, self.xs, self.fs, self.out = transfer_case()
+        self.to2 = lambda p: np.array([p[0], p[2] * 2.2 + 0.6, 0]) + shift
+        to2 = self.to2
+        self.master = VMobject(color=MASTER, stroke_width=5).set_points_as_corners([to2(p) for p in self.xm])
+        self.slave = VMobject(color=SLAVE, stroke_width=3).set_points_as_corners([to2(p) for p in self.xs])
+        self.mdots = VGroup(*[Dot(to2(p), color=MASTER, radius=0.09) for p in self.xm])
+        self.sdots = VGroup(*[Dot(to2(p), color=SLAVE, radius=0.06) for p in self.xs])
+        self.geom = VGroup(self.master, self.slave, self.mdots, self.sdots)
+        k = 1.3
+        self.sarrows = VGroup(*[Arrow(to2(p), to2(p) + k * np.array([f[0], f[2], 0]), buff=0, color=SLAVE,
+                                      stroke_width=4, max_tip_length_to_length_ratio=0.25)
+                                for p, f in zip(self.xs, self.fs) if np.linalg.norm(f) > 1e-3])
+
+    def marrows(self, corr, col):
+        fm = self.out[corr][0]
+        return VGroup(*[Arrow(self.to2(p), self.to2(p) + 1.3 * np.array([f[0], f[2], 0]), buff=0, color=col,
+                              stroke_width=7, max_tip_length_to_length_ratio=0.2) for p, f in zip(self.xm, fm)])
+
+
+# =========================================================================== 1
+class C01_Intro(Chapter):
+    CH = "C01_Intro"
+
+    def construct(self):
+        title = T("Gluing meshes that do not match", 52, weight=BOLD)
+        sub = T("Operators, moment correction, error and convergence, solver interface", 26, MUTED)
+        VGroup(title, sub).arrange(DOWN, buff=0.35)
+        lib = T("ncmproj", 30, ACC).next_to(sub, DOWN, buff=0.5)
+        self.play(Write(title), run_time=1.6)
+        self.play(FadeIn(sub), FadeIn(lib))
+        self.wait(2)
+        self.play(FadeOut(VGroup(title, sub, lib)))
+
+        self.say("a")
+        parts = VGroup(*[RoundedRectangle(corner_radius=0.15, width=w, height=h, color=c, fill_opacity=0.25)
+                         for w, h, c in [(5.5, 1.2, MASTER), (1.6, 3.2, SLAVE), (1.4, 1.4, GOOD)]])
+        parts[0].move_to([0, 0.3, 0]); parts[1].move_to([1.0, -1.2, 0]); parts[2].move_to([-3.4, 1.7, 0])
+        labs = VGroup(T("fuselage", 24, MASTER).move_to(parts[0]), T("wing", 24, SLAVE).move_to(parts[1]),
+                      T("gear", 22, GOOD).move_to(parts[2]))
+        self.play(LaggedStart(*[FadeIn(p, shift=0.3 * UP) for p in parts], lag_ratio=0.3), FadeIn(labs), run_time=2.5)
+        teams = VGroup(T("team A, 2019", 20, MUTED).next_to(parts[0], UP, buff=0.15).shift(RIGHT * 1.5),
+                       T("team B, 2023", 20, MUTED).next_to(parts[1], RIGHT),
+                       T("supplier", 20, MUTED).next_to(parts[2], UP, buff=0.15))
+        self.play(FadeIn(teams))
+        self.hold()
+        self.clear()
+
+        self.say("b")
+        top = layered_block(-3, 3, 0.25, 2.0, 4, 3, MASTER).shift(UP * 0.4)
+        bot = layered_block(-3, 3, -2.0, 2.25, 7, 3, SLAVE).shift(DOWN * 0.4)
+        self.play(Create(top), Create(bot), run_time=2)
+        dm = iface_dots(-3, 3, 5, 0.25, MASTER).shift(UP * 0.4)
+        ds = iface_dots(-3, 3, 8, 0.25, SLAVE, 0.06).shift(DOWN * 0.4)
+        self.play(FadeIn(dm), FadeIn(ds))
+        self.play(top.animate.shift(DOWN * 0.4), dm.animate.shift(DOWN * 0.4),
+                  bot.animate.shift(UP * 0.4), ds.animate.shift(UP * 0.4), run_time=1.5)
+        q = VGroup(*[T("?", 30, ACC).next_to(d, DOWN, buff=0.1) for d in ds[1:-1]])
+        self.play(FadeIn(q, lag_ratio=0.1))
+        self.hold()
+
+        self.say("c")
+        self.play(FadeOut(q))
+        cont = M(r"u_{\text{slave}} = u_{\text{master}}\ \text{on}\ \Gamma", 38).to_edge(UP, buff=0.4)
+        bal = M(r"\textstyle\sum f_{\text{slave}} + \sum f_{\text{master}} = 0", 38).to_edge(DOWN, buff=0.4)
+        self.play(Write(cont))
+        self.play(Write(bal))
+        self.hold()
+        self.clear()
+
+        self.say("d")
+        items = VGroup(T("1. how ncmproj glues non-matching meshes", 30),
+                       T("2. why common methods lose the moment", 30, ACC),
+                       T("3. a small correction that restores it exactly", 30, GOOD)).arrange(DOWN, aligned_edge=LEFT,
+                                                                                            buff=0.4)
+        self.play(LaggedStart(*[FadeIn(i, shift=RIGHT * 0.3) for i in items], lag_ratio=0.6), run_time=4)
+        self.hold()
+
+        self.say("e")
+        more = VGroup(T("4. measured on a 3D test case", 30, MASTER),
+                      T("5. followed under mesh refinement", 30, MASTER),
+                      T("6. written as MPC cards for Nastran / OptiStruct", 30, SLAVE)).arrange(
+            DOWN, aligned_edge=LEFT, buff=0.4)
+        self.play(items.animate.shift(UP * 1.6).set_opacity(0.6))
+        more.next_to(items, DOWN, buff=0.4, aligned_edge=LEFT)
+        self.play(LaggedStart(*[FadeIn(i, shift=RIGHT * 0.3) for i in more], lag_ratio=0.6), run_time=4)
+        self.hold()
+        self.clear()
+
+        self.say("f")
+        chap = VGroup(*[T(f"{i + 1:2d}  {t}", 28, INK if i % 2 == 0 else MUTED) for i, t in enumerate(CHAPTER_TITLES)])
+        chap.arrange_in_grid(rows=5, cols=2, col_alignments="ll", buff=(1.2, 0.45), flow_order="dr")
+        self.play(LaggedStart(*[FadeIn(c) for c in chap], lag_ratio=0.25), run_time=6)
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 2
+class C02_Tie(Chapter):
+    CH = "C02_Tie"
+
+    def construct(self):
+        self.chapter_card(2)
+        self.say("a")
+        h = self.header("Master, slave, and one linear map")
+        top = layered_block(-3, 3, 0.0, 1.6, 4, 2, MASTER).shift(DOWN * 2.2)
+        bot = layered_block(-3, 3, 0.0, 1.6, 7, 2, SLAVE).shift(DOWN * 0.6)
+        dm = iface_dots(-3, 3, 5, 0.0, MASTER).shift(DOWN * 0.6)
+        ds = iface_dots(-3, 3, 8, 0.0, SLAVE, 0.06).shift(DOWN * 0.6)
+        lm = T("master", 24, MASTER).next_to(top, LEFT); ls = T("slave", 24, SLAVE).next_to(bot, LEFT)
+        self.play(Create(top), Create(bot), FadeIn(dm), FadeIn(ds), FadeIn(lm), FadeIn(ls), run_time=2)
+        j = 3
+        lines = VGroup(*[DashedLine(ds[j].get_center(), dm[i].get_center(), color=INK, stroke_width=2)
+                         for i in (1, 2)])
+        comb = M(r"u_{s,j} = \textstyle\sum_i \Pi_{ji}\, u_{m,i}", 40).to_edge(RIGHT, buff=0.6).shift(UP * 1.6)
+        self.play(ds[j].animate.scale(1.8).set_color(ACC), Create(lines), Write(comb))
+        self.hold()
+
+        self.say("b")
+        eq = M(r"u_s = \Pi\, u_m", 64).move_to([0, 1.8, 0])
+        self.play(FadeOut(VGroup(top, bot, dm, ds, lm, ls, lines)), ReplacementTransform(comb, eq))
+        grid = matrix_grid().shift(DOWN * 1.1 + LEFT * 2)
+        row = VGroup(*[grid[2 * 9 + k] for k in range(9)])
+        mpc = T("MPC*  1002 1  1.0  |  12 1 -0.80  |  13 1 -0.20", 22, INK, font="Courier New")
+        mpc.next_to(grid, RIGHT, buff=0.5).shift(UP * 0.5)
+        self.play(FadeIn(grid))
+        self.play(row.animate.set_fill(SLAVE, 0.8))
+        arr = Arrow(row.get_right(), mpc.get_left(), color=SLAVE, buff=0.15)
+        self.play(GrowArrow(arr), FadeIn(mpc))
+        self.hold()
+        self.clear()
+
+        self.say("c")
+        h = self.header("Forces: the interface does no work")
+        w = M(r"f_s \cdot u_s \;=\; f_m \cdot u_m", 56)
+        self.play(Write(w))
+        self.hold()
+
+        self.say("d")
+        w2 = M(r"f_s \cdot \Pi u_m = (\Pi^T f_s)\cdot u_m \quad \forall u_m", 46).shift(DOWN * 1.0)
+        res = M(r"f_m = \Pi^T f_s", 64, GOOD).shift(DOWN * 2.5)
+        self.play(w.animate.shift(UP * 0.8))
+        self.play(Write(w2))
+        self.play(Write(res))
+        self.hold()
+        self.clear()
+
+        self.say("e")
+        grid = matrix_grid(6, 9, 0.55).shift(LEFT * 2)
+        pi = M(r"\Pi", 72).next_to(grid, LEFT, buff=0.4)
+        tm = T("master DOFs →", 22, MASTER).next_to(grid, UP, buff=0.2)
+        ts = T("slave DOFs ↓", 22, SLAVE).next_to(grid, DOWN, buff=0.2).align_to(grid, LEFT)
+        self.play(FadeIn(grid), Write(pi), FadeIn(tm), FadeIn(ts))
+        row = VGroup(*[grid[2 * 9 + k] for k in range(9)])
+        rt = VGroup(T("a row: kinematics", 32, SLAVE, weight=BOLD),
+                    T("how one slave DOF follows the master", 24)).arrange(DOWN, aligned_edge=LEFT)
+        rt.next_to(grid, RIGHT, buff=0.6).shift(UP * 1.0)
+        self.play(row.animate.set_fill(SLAVE, 0.85), FadeIn(rt, shift=LEFT * 0.3))
+        self.wait(2.5)
+        col = VGroup(*[grid[i * 9 + 5] for i in range(6)])
+        ct = VGroup(T("a column: statics", 32, ACC, weight=BOLD),
+                    T("where slave forces land on one master DOF", 24)).arrange(DOWN, aligned_edge=LEFT)
+        ct.next_to(grid, RIGHT, buff=0.6).shift(DOWN * 1.0)
+        self.play(row.animate.set_fill(SLAVE, 0.35), col.animate.set_fill(ACC, 0.85), FadeIn(ct, shift=LEFT * 0.3))
+        self.hold()
+
+        self.say("f")
+        opts = VGroup(T("fix rows → motions pass exactly", 26, SLAVE),
+                      T("fix columns → stress states pass exactly", 26, ACC),
+                      T("or both", 26, GOOD)).arrange(DOWN, aligned_edge=LEFT, buff=0.3).to_edge(DOWN, buff=0.35)
+        self.play(VGroup(grid, pi, tm, ts, rt, ct).animate.shift(UP * 0.7).scale(0.85))
+        self.play(LaggedStart(*[FadeIn(o) for o in opts], lag_ratio=0.7), run_time=3)
+        self.hold()
+        self.clear()
+
+        self.say("g")
+        h = self.header("First requirement: rigid translations")
+        e1 = M(r"u_m = t\ \ \Rightarrow\ \ u_s = t \quad\Longleftrightarrow\quad \textstyle\sum_i \Pi_{ji} = 1", 46)
+        e2 = M(r"\textstyle\sum f_m = \sum \Pi^T f_s = \sum f_s", 46, GOOD).shift(DOWN * 1.4)
+        self.play(Write(e1))
+        top = VGroup(*[Dot([x, 2.0 - 0.0, 0], color=MASTER) for x in np.linspace(-3, 3, 5)]).shift(DOWN * 0.3)
+        self.wait(1)
+        self.play(Write(e2))
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 3
+def master_curve(shift):
+    xs = np.linspace(-3, 3, 5)
+    pts = [np.array([x, 0.35 * cap(x, 0.12) * 3, 0]) + shift for x in xs]
+    return VMobject(color=MASTER, stroke_width=4).set_points_as_corners(pts), VGroup(
+        *[Dot(p, color=MASTER, radius=0.08) for p in pts]), pts
+
+
+class C03_Strategies(Chapter):
+    CH = "C03_Strategies"
+
+    def panel(self, name, color=INK):
+        h = T(name, 36, color, weight=BOLD).to_edge(UP, buff=0.4)
+        return h
+
+    def construct(self):
+        self.chapter_card(3)
+        sh = UP * 0.6
+        mline, mdots, mpts = master_curve(sh)
+        sx = np.linspace(-2.7, 2.7, 8)
+        sdots = VGroup(*[Dot([x, 0.35 * cap(x, 0.12) * 3 + 0.25, 0] + sh, color=SLAVE, radius=0.07) for x in sx])
+
+        self.say("a")
+        h = self.panel("Projection (element shape functions)")
+        self.play(FadeIn(h), Create(mline), FadeIn(mdots), FadeIn(sdots))
+        feet = []
+        for d in sdots:
+            p = d.get_center()
+            # foot on the piecewise linear master
+            best = None
+            for a, b in zip(mpts[:-1], mpts[1:]):
+                t = np.clip(np.dot(p - a, b - a) / np.dot(b - a, b - a), 0, 1)
+                q = a + t * (b - a)
+                if best is None or np.linalg.norm(p - q) < np.linalg.norm(p - best):
+                    best = q
+            feet.append(best)
+        drops = VGroup(*[DashedLine(d.get_center(), f, color=SLAVE, stroke_width=2) for d, f in zip(sdots, feet)])
+        fdots = VGroup(*[Dot(f, color=ACC, radius=0.06) for f in feet])
+        self.play(Create(drops), FadeIn(fdots), run_time=2)
+        f = M(r"\Pi_{ji} = N_i^{(1)}\big(p(y_j)\big)", 44).shift(DOWN * 1.7)
+        self.play(Write(f))
+        self.hold()
+
+        self.say("b")
+        tags = VGroup(T("MSC Nastran: BCONECT glued contact", 26, MUTED),
+                      T("OptiStruct: TIE", 26, MUTED)).arrange(DOWN).shift(DOWN * 2.8)
+        self.play(FadeIn(tags))
+        self.wait(2)
+        gap = VGroup(*[Line(fdots[k].get_center(), fdots[k + 1].get_center(), color=BAD, stroke_width=6)
+                       for k in range(len(fdots) - 1)])
+        nt = T("continuity only at the slave nodes", 26, BAD).next_to(f, UP, buff=0.3)
+        self.play(Create(gap), FadeIn(nt))
+        self.hold()
+        self.play(FadeOut(VGroup(h, drops, fdots, f, tags, gap, nt)))
+
+        self.say("c")
+        h = self.panel("Radial basis functions (RL-RBF)")
+        smooth = FunctionGraph(lambda x: 0.35 * cap(x, 0.12) * 3 + 0.6, x_range=[-3, 3], color=GOOD, stroke_width=4)
+        bumps = VGroup(*[FunctionGraph(lambda x, c=p[0]: 0.6 + 0.9 * max(0, 1 - abs(x - c) / 1.6) ** 4 *
+                                       (4 * abs(x - c) / 1.6 + 1), x_range=[p[0] - 1.6, p[0] + 1.6],
+                                       color=MASTER, stroke_width=2, stroke_opacity=0.6) for p in mpts])
+        self.play(FadeIn(h), Create(bumps), run_time=2)
+        self.play(Create(smooth))
+        f = M(r"\Pi_{ji} = \frac{\phi_i(y_j) + \text{linear}}{\sum_k \cdots},\qquad \textstyle\sum_i \Pi_{ji} = 1",
+              40).shift(DOWN * 1.9)
+        self.play(Write(f))
+        self.hold()
+        self.play(FadeOut(VGroup(h, smooth, bumps, f)))
+
+        self.say("d")
+        h = self.panel("Mortar")
+        segs = VGroup(*[Polygon(mpts[k], mpts[k + 1], mpts[k + 1] + UP * 0.25, mpts[k] + UP * 0.25,
+                                stroke_width=0, fill_color=ACC, fill_opacity=0.3 + 0.1 * (k % 2))
+                        for k in range(4)])
+        self.play(FadeIn(h), FadeIn(segs))
+        f1 = M(r"\int_{\Gamma}(u_s - u_m)\,\psi_j\,d\Gamma = 0\quad\forall j", 42).shift(DOWN * 1.4)
+        f2 = M(r"\Pi = M_2^{-1} M_{21}", 50, GOOD).shift(DOWN * 2.6)
+        self.play(Write(f1))
+        self.play(Write(f2))
+        cut = T("needs the intersection of both meshes", 24, MUTED).to_edge(DOWN, buff=0.15)
+        self.play(FadeIn(cut))
+        self.hold()
+        self.play(FadeOut(VGroup(h, segs, f1, f2, cut)))
+
+        self.say("e")
+        h = self.panel("WACA: weighted average continuity")
+        hats = VGroup(*[Polygon(mpts[max(k - 1, 0)], mpts[k] + UP * 0.9, mpts[min(k + 1, 4)], stroke_color=MASTER,
+                                fill_color=MASTER, fill_opacity=0.2) for k in range(5)])
+        self.play(FadeIn(h), FadeIn(hats, lag_ratio=0.2))
+        f1 = M(r"\bar u_i = \frac{\int N_i\,u\,d\Gamma}{\int N_i\,d\Gamma}"
+               r"\quad\Rightarrow\quad \Pi^* = M_2^{-1} S_2\, \Pi_{\text{base}}\, S_1^{-1} M_1", 40).shift(DOWN * 1.6)
+        self.play(Write(f1))
+        f2 = T("lumped masses: Π* = Π_base (Deparis and Gervasio, 2022)", 24, MUTED).shift(DOWN * 2.8)
+        self.play(FadeIn(f2))
+        self.hold()
+        self.play(FadeOut(VGroup(h, hats, f1, f2)))
+
+        self.say("f")
+        h = self.panel("INTERNODES (Deparis, Forti, Quarteroni)")
+        a1 = CurvedArrow(mdots[1].get_center() + UP * 0.1, sdots[2].get_center() + UP * 0.3, color=MASTER,
+                         angle=-1.2)
+        a2 = CurvedArrow(sdots[5].get_center() + UP * 0.3, mdots[3].get_center() + UP * 0.1, color=ACC,
+                         angle=-1.2)
+        l1 = T("motion: Π₂₁", 24, MASTER).next_to(a1, UP, buff=0.1)
+        l2 = T("forces: Q", 24, ACC).next_to(a2, UP, buff=0.1)
+        self.play(FadeIn(h), Create(a1), FadeIn(l1))
+        self.play(Create(a2), FadeIn(l2))
+        f1 = M(r"u_2 = \Pi_{21}u_1,\qquad f_1 = M_1\,\Pi_{12}\,M_2^{-1} f_2", 42).shift(DOWN * 1.6)
+        sub = T("force → traction density → interpolate → integrate", 24, MUTED).shift(DOWN * 2.6)
+        self.play(Write(f1), FadeIn(sub))
+        self.hold()
+
+        self.say("g")
+        neq = M(r"M_1\,\Pi_{12}\,M_2^{-1} \;\neq\; \Pi_{21}^T", 50, BAD).shift(DOWN * 1.6)
+        self.play(FadeOut(sub), Transform(f1, neq))
+        pts = VGroup(T("not symmetric", 26), T("balances hold up to O(hᵖ)", 26),
+                     T("not expressible as MPC: an MPC always sends forces by Πᵀ", 26, ACC)
+                     ).arrange(DOWN, buff=0.2).to_edge(DOWN, buff=0.25)
+        self.play(LaggedStart(*[FadeIn(p) for p in pts], lag_ratio=0.8), run_time=3)
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 4
+class C04_Moment(Chapter):
+    CH = "C04_Moment"
+
+    def construct(self):
+        self.chapter_card(4)
+        self.say("a")
+        bar = Line(LEFT * 3, RIGHT * 3, color=INK, stroke_width=6)
+        f1 = Arrow(LEFT * 2.5, LEFT * 2.5 + UP * 1.5, buff=0, color=SLAVE, stroke_width=6)
+        f2 = Arrow(RIGHT * 2.5, RIGHT * 2.5 + DOWN * 1.5, buff=0, color=SLAVE, stroke_width=6)
+        self.play(Create(bar), GrowArrow(f1), GrowArrow(f2))
+        s = M(r"\textstyle\sum F = 0", 44, GOOD).shift(UP * 2.4 + LEFT * 2.5)
+        m = M(r"\textstyle\sum M = 5\,F \neq 0", 44, BAD).shift(UP * 2.4 + RIGHT * 2.5)
+        self.play(Write(s))
+        self.play(Write(m), Rotate(VGroup(bar, f1, f2), angle=-0.25), run_time=2)
+        self.hold()
+        self.clear()
+
+        self.say("b")
+        A = ArcPicture()
+        h = T("Slave forces → master forces, by Πᵀ (WACA, computed by ncmproj)", 28).to_edge(UP, buff=0.35)
+        lab = VGroup(T("master", 24, MASTER), T("slave", 24, SLAVE)).arrange(RIGHT, buff=0.5).to_corner(UL).shift(
+            DOWN * 0.9)
+        self.play(FadeIn(h), Create(A.geom), FadeIn(lab), run_time=2)
+        self.play(LaggedStart(*[GrowArrow(a) for a in A.sarrows], lag_ratio=0.08), run_time=2)
+        a0 = A.marrows(None, ACC)
+        self.play(A.sarrows.animate.set_opacity(0.35), LaggedStart(*[GrowArrow(a) for a in a0], lag_ratio=0.1))
+        self.hold()
+
+        self.say("c")
+        fm, e0, Fm, Fs = A.out[None]
+        t = VGroup(T(f"resultant error {np.linalg.norm(Fm - Fs) / np.linalg.norm(Fs) * 100:.0e} %", 28, GOOD),
+                   T(f"moment error {e0:.1f} %", 40, ACC, weight=BOLD)).arrange(DOWN, aligned_edge=RIGHT)
+        t.to_corner(UR).shift(DOWN * 0.9)
+        self.play(FadeIn(t[0]))
+        self.wait(1.5)
+        self.play(FadeIn(t[1], scale=1.2))
+        self.hold()
+
+        self.say("d")
+        self.play(FadeOut(VGroup(a0, A.sarrows, t)))
+        g2 = A.geom.copy()
+        self.play(Rotate(g2[0], 0.12, about_point=A.to2(np.zeros(3))), g2[2].animate.set_opacity(0.3), run_time=1.5)
+        nt = VGroup(T("a rigid rotation of the master", 26, MASTER),
+                    T("is not reproduced on the slave:", 26),
+                    T("rows sum to one → constants only, no lever arms", 26, ACC)).arrange(DOWN).to_edge(DOWN, 0.3)
+        self.play(FadeIn(nt, lag_ratio=0.3), run_time=2)
+        self.hold()
+        self.clear()
+
+        self.say("e")
+        mem = VGroup(T("membrane", 30, GOOD, weight=BOLD), T("error hardly visible", 24)).arrange(DOWN)
+        ben = VGroup(T("bending", 30, BAD, weight=BOLD), T("the moment is the load:", 24),
+                     T("error in the stresses at the joint", 24, BAD)).arrange(DOWN)
+        VGroup(mem, ben).arrange(RIGHT, buff=2.0).shift(UP * 0.6)
+        self.play(FadeIn(mem))
+        self.play(FadeIn(ben))
+        sz = T("…the stresses used to size the structure", 30, SLAVE).shift(DOWN * 2)
+        self.play(FadeIn(sz))
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 5
+class C05_Correction(Chapter):
+    CH = "C05_Correction"
+
+    def construct(self):
+        self.chapter_card(5)
+        self.say("a")
+        h = self.header("Six conditions per slave node")
+        node = Dot(ORIGIN, color=SLAVE, radius=0.14)
+        ms = [np.array([np.cos(a), np.sin(a), 0]) * 2.2 for a in np.linspace(0.3, 2 * np.pi, 6, endpoint=False)]
+        md = VGroup(*[Dot(p, color=MASTER, radius=0.1) for p in ms])
+        lev = VGroup(*[DashedLine(ORIGIN, p, color=MUTED) for p in ms])
+        self.play(FadeIn(node), FadeIn(md), Create(lev))
+        c1 = M(r"\textstyle\sum_i w_i = e_d \qquad (3)", 38, GOOD).to_edge(DOWN, buff=1.2)
+        c2 = M(r"\textstyle\sum_i (x_i - y_j)\times w_i = 0 \qquad (3)", 38, ACC).to_edge(DOWN, buff=0.4)
+        self.play(Write(c1))
+        self.play(Write(c2))
+        self.hold()
+        self.clear()
+
+        self.say("b")
+        f = ImageMobject(str(IMG / "eq_rigidA.png")) if (IMG / "eq_rigidA.png").exists() else None
+        eq = M(r"A_j = \begin{bmatrix} \mathbf 1^T_{\Gamma_1} \\ L^{-1} R_j^T \end{bmatrix}\in\mathbb R^{6\times 3n_m},"
+               r"\qquad A_j\,\pi_{(j,d)} = b_d = \begin{bmatrix} e_d \\ 0\end{bmatrix}", 42)
+        self.play(Write(eq), run_time=3)
+        hint = VGroup(T("identity blocks → resultant", 24, GOOD), T("lever arms / L → moment", 24, ACC)).arrange(
+            DOWN).next_to(eq, DOWN, buff=0.6)
+        self.play(FadeIn(hint))
+        self.hold()
+        self.clear()
+
+        self.say("c")
+        h = self.header("Closest row: an orthogonal projection")
+        plane = Line([-5, -2.2, 0], [4, 1.4, 0], color=GOOD, stroke_width=5)
+        pl = M(r"\{\pi : A_j\pi = b\}", 36, GOOD).next_to(plane.get_end(), UP)
+        p0 = np.array([-1.0, 1.8, 0])
+        d = plane.get_unit_vector()
+        a = plane.get_start()
+        foot = a + np.dot(p0 - a, d) * d
+        dp0 = Dot(p0, color=SLAVE, radius=0.12)
+        l0 = M(r"\pi^0", 40, SLAVE).next_to(dp0, UP)
+        self.play(Create(plane), FadeIn(pl), FadeIn(dp0), FadeIn(l0))
+        perp = DashedLine(p0, foot, color=INK)
+        dpc = Dot(foot, color=GOOD, radius=0.12)
+        lc = M(r"\pi^c", 40, GOOD).next_to(dpc, DOWN + RIGHT, buff=0.1)
+        ra = RightAngle(Line(foot, p0), Line(foot, foot + d), length=0.25, color=INK)
+        self.play(Create(perp), FadeIn(dpc), FadeIn(lc), Create(ra), run_time=2)
+        self.hold()
+
+        self.say("d")
+        self.play(VGroup(plane, pl, dp0, l0, perp, dpc, lc, ra).animate.scale(0.6).to_edge(UP, buff=1.2))
+        eq = M(r"\pi^c = \pi^0 + A_j^T\,(A_jA_j^T)^{+}\,(b - A_j\pi^0)", 50, GOOD).shift(DOWN * 1.2)
+        self.play(Write(eq), run_time=2.5)
+        cost = T("one 6×6 solve per slave node — cost linear in the number of nodes", 26).shift(DOWN * 2.6)
+        self.play(FadeIn(cost))
+        self.hold()
+        self.clear()
+
+        self.say("e")
+        h = self.header("A theorem, not an approximation")
+        th = M(r"\Pi B_1 = B_2 \;\Rightarrow\; B_1^T f_m = (\Pi B_1)^T f_s = B_2^T f_s", 46)
+        sub = T("rigid modes reproduced  ⇒  resultant and moment exact, for every load", 28, GOOD).shift(DOWN * 1.3)
+        self.play(Write(th), run_time=2.5)
+        self.play(FadeIn(sub))
+        self.hold()
+        self.clear()
+
+        self.say("f")
+        base = VGroup(*[T(s, 26, c) for s, c in [("projection", MASTER), ("RBF", MASTER), ("WACA", MASTER),
+                                                   ("mortar", MASTER)]]).arrange(RIGHT, buff=0.8).to_edge(UP, 0.4)
+        plus = T("+ rigid correction", 26, GOOD).next_to(base, DOWN, buff=0.2)
+        self.play(FadeIn(base, lag_ratio=0.2), FadeIn(plus))
+        A = ArcPicture(shift=DOWN * 0.5)
+        self.play(Create(A.geom), FadeIn(A.sarrows))
+        a0 = A.marrows(None, ACC)
+        e0, e1 = A.out[None][1], A.out["rigid"][1]
+        t0 = T(f"moment error {e0:.1f} %", 36, ACC, weight=BOLD).to_corner(DR)
+        self.play(FadeIn(a0), FadeIn(t0))
+        self.wait(1.5)
+        a1 = A.marrows("rigid", GOOD)
+        t1 = T(f"moment error {e1:.0e} %", 36, GOOD, weight=BOLD).to_corner(DR)
+        self.play(Transform(a0, a1), Transform(t0, t1), run_time=2)
+        self.hold()
+        self.clear()
+
+        self.say("g")
+        h = self.header("When the conditions conflict")
+        line = Line(LEFT * 4, RIGHT * 4, color=MASTER, stroke_width=6)
+        ax = DashedLine(LEFT * 5, RIGHT * 5, color=MUTED)
+        rot = Arc(radius=0.5, start_angle=0, angle=TAU * 0.8, color=BAD).rotate(PI / 2, axis=RIGHT).shift(RIGHT * 4.6)
+        self.play(Create(ax), Create(line), Create(rot))
+        s = VGroup(M(r"\text{1. forces: } \pi' = \pi + A_f^T(A_fA_f^T)^+(b_f - A_f\pi)", 36),
+                   M(r"\text{2. moments in the null space of } A_f", 36)).arrange(DOWN, aligned_edge=LEFT).shift(DOWN * 2)
+        self.play(Write(s), run_time=2.5)
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 6
+class C06_Family(Chapter):
+    CH = "C06_Family"
+
+    def construct(self):
+        self.chapter_card(6)
+        self.say("a")
+        rows = [("rigid rows", "rigid motions pass", "exact force and moment", GOOD),
+                ("affine rows", "constant strains pass", "kinematic patch test", MASTER),
+                ("rigid + static columns", "6 constant stresses", "right force distribution", ACC),
+                ("affine + static", "both patch tests", "constant stress exact", SLAVE),
+                ("rigid + bending columns", "21 linear states", "bending and torsion", BAD)]
+        tbl = VGroup(*[VGroup(T(a, 26, c, weight=BOLD), T(b, 24), T(d, 24, MUTED)).arrange(RIGHT, buff=0.5)
+                       for a, b, d, c in rows])
+        for r in tbl:
+            r[0].set_width(min(r[0].width, 4.2)); r[1].move_to([0.8, 0, 0], aligned_edge=LEFT)
+            r[0].move_to([-6.2, 0, 0], aligned_edge=LEFT); r[2].move_to([3.6, 0, 0], aligned_edge=LEFT)
+        tbl.arrange(DOWN, buff=0.5, aligned_edge=LEFT).move_to(ORIGIN)
+        self.play(FadeIn(tbl[0]))
+        self.hold()
+
+        self.say("b")
+        self.play(FadeIn(tbl[1]))
+        self.hold()
+        self.say("c")
+        self.play(FadeIn(tbl[2]))
+        self.wait(1.5)
+        self.play(FadeIn(tbl[4]))
+        self.hold()
+        self.say("d")
+        self.play(FadeIn(tbl[3]), tbl.animate.scale(0.75).to_edge(UP, buff=0.3))
+        eq = VGroup(M(r"\min_\Pi \tfrac12\|\Pi-\Pi_0\|_F^2\quad\text{s.t.}\quad A_j\pi_{(j,d)} = b_d,\quad \Pi^TF_2 = F_1",
+                      36),
+                    T("column multipliers eliminated → Schur complement on the row multipliers", 24, MUTED)
+                    ).arrange(DOWN, buff=0.35).to_edge(DOWN, buff=0.6)
+        self.play(Write(eq[0]), run_time=2.5)
+        self.play(FadeIn(eq[1]))
+        self.hold()
+        self.clear()
+
+        self.say("e")
+        h = self.header("Flat face: constant-stress patch test")
+        img = ImageMobject(str(IMG / "const_flat.png")).scale_to_fit_width(12).shift(DOWN * 0.3)
+        self.play(FadeIn(img))
+        box = SurroundingRectangle(img, buff=0).stretch(1 / 3.2, 0).align_to(img, RIGHT).shift(LEFT * 0.75)
+        box.set_color(GOOD)
+        lab = T("affine + static: 2e-10 %", 30, GOOD).to_edge(DOWN, buff=0.3)
+        self.play(Create(box), FadeIn(lab))
+        self.hold()
+        self.clear()
+
+        self.say("f")
+        h = self.header("Curved face: two facetings, one volume")
+        r = 5.0
+        c = np.array([0, -4.0, 0])
+        pt = lambda t: c + r * np.array([np.sin(t), np.cos(t), 0])
+        exact = ParametricFunction(pt, t_range=[-0.9, 0.9], color=GREY_B, stroke_width=2)
+        t1, t2 = np.linspace(-0.9, 0.9, 4), np.linspace(-0.9, 0.9, 9)
+        f1 = VMobject(color=MASTER, stroke_width=5).set_points_as_corners([pt(t) for t in t1])
+        f2 = VMobject(color=SLAVE, stroke_width=4).set_points_as_corners([pt(t) for t in t2])
+        self.play(Create(exact))
+        self.play(Create(f1), Create(f2))
+        region = Polygon(*[pt(t) for t in t2], *[pt(t) for t in t1[::-1]], stroke_width=0,
+                         fill_color=ACC, fill_opacity=0.55)
+        self.play(FadeIn(region))
+        eq = M(r"W_1 - W_2 = \sigma : G\;\mathrm{vol}(\Gamma_1^h,\Gamma_2^h)", 44).to_edge(DOWN, buff=1.3)
+        self.play(Write(eq))
+        ok = T("rotation: σ : G = 0", 26, GOOD); ko = T("constant strain: σ : G ≠ 0", 26, ACC)
+        VGroup(ok, ko).arrange(RIGHT, buff=1.5).to_edge(DOWN, buff=0.4)
+        self.play(FadeIn(ok))
+        self.play(FadeIn(ko))
+        self.hold()
+
+        self.say("g")
+        self.play(FadeOut(VGroup(exact, f1, f2, region, eq, ok, ko)))
+        img = ImageMobject(str(IMG / "const_curved.png")).scale_to_fit_width(12).shift(DOWN * 0.3)
+        self.play(FadeIn(img))
+        lab = VGroup(T("rigid rows: always hold", 26, GOOD),
+                     T("affine + static (own): 29 %   →   on the common refinement: 0.38 %", 26, ACC)
+                     ).arrange(DOWN).to_edge(DOWN, buff=0.2)
+        self.play(FadeIn(lab, lag_ratio=0.5))
+        self.hold()
+        self.clear()
+
+        self.say("h")
+        h = self.header("Local patterns keep the MPC set sparse")
+        hh = 0.5
+        nodes = ([np.array([-1.0, 2.4 - k * hh, 0]) for k in range(9)] +
+                 [np.array([-1.0 + k * hh, -1.6, 0]) for k in range(1, 5)] +
+                 [np.array([1.0, -1.6 + k * hh, 0]) for k in range(1, 9)])
+        prof = VMobject(color=MASTER, stroke_width=5).set_points_as_corners(nodes)
+        dots = VGroup(*[Dot(p, color=MASTER, radius=0.07) for p in nodes])
+        y = np.array([-0.78, 0.9, 0])
+        sd = Dot(y, color=SLAVE, radius=0.12)
+        self.play(Create(prof), FadeIn(dots), FadeIn(sd))
+        circ = Circle(1.85, color=INK, stroke_width=2).move_to(y)
+        inside = [i for i, p in enumerate(nodes) if np.linalg.norm(p - y) <= 1.85]
+        self.play(Create(circ), *[dots[i].animate.set_color(SLAVE) for i in inside])
+        bad = [i for i in inside if nodes[i][0] > 0.5]
+        cr = VGroup(*[Cross(dots[i], stroke_color=ACC, stroke_width=5, scale_factor=2.2) for i in bad])
+        lab = T("detour test: along the surface > 1.5 × straight distance → dropped", 24, ACC).to_edge(DOWN, 0.35)
+        self.play(FadeIn(cr), FadeIn(lab))
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 7 (3D)
+S3 = 0.2           # scene units per mm
+R_CAP = 25.0       # interface radius [mm]
+EXAG = 2.5         # vertical exaggeration of the cap, for display
+
+
+def z_iface(x, y):
+    """Spherical cap of the benchmark (R = 25 mm), in scene units, exaggerated."""
+    xm, ym = x / S3, y / S3
+    return -EXAG * S3 * (R_CAP - np.sqrt(R_CAP ** 2 - xm ** 2 - ym ** 2))
+
+
+def stress_color(x):
+    """Bending stress σzz ∝ x: blue (compression) → white → red (tension)."""
+    t = (x + 1) / 2
+    return interpolate_color(ManimColor("#3B6FD8"), WHITE, 2 * t) if t < 0.5 else \
+        interpolate_color(WHITE, ManimColor("#D8443B"), 2 * t - 2 * 0.5)
+
+
+def block_faces(n, nz, z0, z1, color, opacity=0.85):
+    """Outer faces of a block of hexahedra whose layers follow the cap (as in the paper meshes)."""
+    xs = np.linspace(-1, 1, n + 1)
+    zs = np.linspace(0, 1, nz + 1)
+
+    def P(x, y, t):
+        zb = z0 + z_iface(x, y) if z0 > -0.5 else z0
+        zt = z1 + z_iface(x, y) if z1 > -0.5 else z1
+        # the slave layers follow the cap, the master ones too (z0/z1 = None-like handled by caller)
+        return np.array([x, y, zb + t * (zt - zb)])
+
+    faces = VGroup()
+    for side in range(4):
+        for i in range(n):
+            for k in range(nz):
+                a, b = xs[i], xs[i + 1]
+                if side == 0:
+                    q = [P(a, -1, zs[k]), P(b, -1, zs[k]), P(b, -1, zs[k + 1]), P(a, -1, zs[k + 1])]
+                elif side == 1:
+                    q = [P(1, a, zs[k]), P(1, b, zs[k]), P(1, b, zs[k + 1]), P(1, a, zs[k + 1])]
+                elif side == 2:
+                    q = [P(a, 1, zs[k]), P(b, 1, zs[k]), P(b, 1, zs[k + 1]), P(a, 1, zs[k + 1])]
+                else:
+                    q = [P(-1, a, zs[k]), P(-1, b, zs[k]), P(-1, b, zs[k + 1]), P(-1, a, zs[k + 1])]
+                faces.add(Polygon(*q, stroke_color=INK, stroke_width=0.6, fill_color=color, fill_opacity=opacity))
+    for tz in (0.0, 1.0):
+        for i in range(n):
+            for j in range(n):
+                q = [P(xs[i], xs[j], tz), P(xs[i + 1], xs[j], tz), P(xs[i + 1], xs[j + 1], tz),
+                     P(xs[i], xs[j + 1], tz)]
+                faces.add(Polygon(*q, stroke_color=INK, stroke_width=0.6, fill_color=color, fill_opacity=opacity))
+    return faces
+
+
+def iface_grid(n, color, width):
+    xs = np.linspace(-1, 1, n + 1)
+    g = VGroup()
+    for x in xs:
+        g.add(VMobject(color=color, stroke_width=width).set_points_as_corners([[x, y, z_iface(x, y)] for y in xs]))
+        g.add(VMobject(color=color, stroke_width=width).set_points_as_corners([[y, x, z_iface(y, x)] for y in xs]))
+    return g
+
+
+class C07_UseCase(Narrated, ThreeDScene):
+    CH = "C07_UseCase"
+
+    def flat(self, *mobs):
+        self.add_fixed_in_frame_mobjects(*mobs)
+        return mobs
+
+    def construct(self):
+        card = VGroup(T("Chapter 7", 28, MUTED), T(CHAPTER_TITLES[6], 54, INK, weight=BOLD)).arrange(DOWN, buff=0.3)
+        self.add_fixed_in_frame_mobjects(card)
+        self.play(FadeIn(card), run_time=0.8); self.wait(1.4); self.play(FadeOut(card), run_time=0.6)
+        self.remove(card)
+
+        self.set_camera_orientation(phi=68 * DEGREES, theta=-50 * DEGREES, zoom=0.75, frame_center=[0, 0, -0.6])
+        slave = block_faces(10, 10, 0.0, 2.0, SLAVE, 0.75)       # 10 x 10 x 10, 10 mm high
+        master = block_faces(5, 20, -4.0, 0.0, MASTER, 0.75)     # 5 x 5 x 20, 20 mm high
+        # master: bottom flat at z = -4, top on the cap
+        for f in master:
+            pts = f.get_vertices()
+        self.say("a")
+        h = T("Benchmark of the 2018 paper: two hex8 blocks glued on one face", 28)
+        self.flat(h); h.to_edge(UP, buff=0.3)
+        self.play(FadeIn(h), Create(master), run_time=3)
+        self.play(Create(slave), run_time=3)
+        self.begin_ambient_camera_rotation(rate=0.08)
+        self.hold()
+
+        self.say("b")
+        info = VGroup(T("slave (upper): 10 × 10 × 10", 26, SLAVE), T("master (lower): 5 × 5 × 20", 26, MASTER),
+                      T("section 10 × 10 mm, steel, E = 210 GPa, ν = 0.3", 24, INK)).arrange(DOWN, aligned_edge=LEFT)
+        info.to_corner(DL, buff=0.4)
+        self.flat(info)
+        self.play(FadeIn(info, lag_ratio=0.4), run_time=2)
+        self.hold()
+
+        self.say("c")
+        self.stop_ambient_camera_rotation()
+        self.play(FadeOut(info))
+        self.play(slave.animate.shift(OUT * 1.6), master.animate.shift(IN * 0.4), run_time=2)
+        gs = iface_grid(10, SLAVE, 3).shift(OUT * 0.2)
+        gm = iface_grid(5, MASTER, 5).shift(IN * 0.0)
+        self.move_camera(phi=50 * DEGREES, theta=-35 * DEGREES, zoom=1.6, frame_center=[0, 0, 0.3], run_time=2,
+                         added_anims=[slave.animate.set_fill(opacity=0.08).set_stroke(opacity=0.15),
+                                      master.animate.set_fill(opacity=0.08).set_stroke(opacity=0.15)])
+        self.play(Create(gm), Create(gs), run_time=2)
+        lab = VGroup(T("spherical cap, R = 25 or 100 mm (shown ×2.5)", 26),
+                     T("two facetings of one surface: gaps and overlaps", 26, ACC)).arrange(DOWN).to_edge(DOWN, 0.35)
+        self.flat(lab)
+        self.play(FadeIn(lab))
+        self.play(gs.animate.shift(IN * 0.2), run_time=2)
+        self.hold()
+
+        self.say("d")
+        self.play(FadeOut(lab), FadeOut(gs), FadeOut(gm))
+        self.move_camera(phi=72 * DEGREES, theta=-60 * DEGREES, zoom=0.75, frame_center=[0, 0, -0.6], run_time=2,
+                         added_anims=[slave.animate.shift(IN * 1.6).set_fill(opacity=0.85).set_stroke(opacity=1),
+                                      master.animate.shift(OUT * 0.4).set_fill(opacity=0.85).set_stroke(opacity=1)])
+        # 3-2-1 supports at the bottom corners
+        sup = VGroup(*[Cone(base_radius=0.12, height=0.3, direction=OUT, fill_color=GOOD, fill_opacity=1,
+                            stroke_width=0).move_to(p) for p in ([-1, -1, -4.2], [1, -1, -4.2], [-1, 1, -4.2])])
+        self.play(FadeIn(sup))
+        # loads: arrows on the top face, linear in x (bending)
+        arrows = VGroup(*[Arrow3D([x, 0, 2.15], [x, 0, 2.15 + 0.6 * x], color=stress_color(x), thickness=0.012)
+                          for x in np.linspace(-1, 1, 6) if abs(x) > 0.05])
+        lab = T("3-2-1 supports · pure bending σzz = κx / a · complete 2×2×2 integration", 24)
+        self.flat(lab); lab.to_edge(DOWN, buff=0.35)
+        self.play(FadeIn(arrows), FadeIn(lab))
+        self.hold()
+
+        self.say("e")
+        self.play(FadeOut(arrows))
+        for blk in (slave, master):
+            for f in blk:
+                f.set_fill(stress_color(np.clip(f.get_center()[0], -1, 1)), opacity=0.95)
+        self.play(FadeIn(Text("")), slave.animate.set_stroke(opacity=0.6), run_time=0.5)
+        kappa = 0.10
+
+        def bend(p):
+            z = p[2] + 1.0
+            return np.array([p[0] - kappa * z ** 2 / 2, p[1], p[2] + kappa * p[0] * z])
+
+        exact = T("exact solution known: constant or linear stress → any error comes from the tie", 26, GOOD)
+        self.flat(exact); exact.to_edge(UP, buff=0.3)
+        self.play(FadeOut(h), FadeIn(exact))
+        self.play(ApplyPointwiseFunction(bend, VGroup(slave, master)), run_time=3)
+        self.begin_ambient_camera_rotation(rate=0.12)
+        self.hold()
+        self.stop_ambient_camera_rotation()
+
+
+class C07b_UseCaseFields(Chapter):
+    CH = "C07_UseCase"
+
+    def show(self, file, key, notes):
+        self.say(key)
+        img = ImageMobject(str(IMG / file)).scale_to_fit_height(6.6).to_edge(LEFT, buff=0.3).shift(DOWN * 0.2)
+        self.play(FadeIn(img))
+        return img
+
+    def construct(self):
+        self.say("f")
+        h = T("Von Mises stress · R = 25 mm · bending · coarse master · deformation ×20", 26).to_edge(UP, 0.2)
+        img = ImageMobject(str(IMG / "stress_3d.png")).scale_to_fit_width(12.6).shift(DOWN * 0.35)
+        self.play(FadeIn(h), FadeIn(img))
+        W, Hh = img.width, img.height
+        top = Rectangle(width=W * 0.98, height=Hh * 0.46, color=BAD).move_to(img.get_top() + DOWN * Hh * 0.25)
+        bot = Rectangle(width=W * 0.75, height=Hh * 0.46, color=GOOD).move_to(
+            img.get_bottom() + UP * Hh * 0.25 + RIGHT * W * 0.12)
+        self.play(Create(top))
+        self.wait(2)
+        self.play(ReplacementTransform(top, bot))
+        self.hold()
+
+        self.say("g")
+        self.play(FadeOut(bot))
+        self.play(img.animate.scale(1.9).shift(DOWN * 1.9 + LEFT * 1.0), run_time=2.5)
+        self.wait(3)
+        self.play(img.animate.shift(UP * 4.4), run_time=2.5)
+        self.hold()
+        self.clear()
+
+        self.say("h")
+        h = T("|σvm − σvm,ref| [MPa], upper block seen from the interface", 26).to_edge(UP, 0.2)
+        img = ImageMobject(str(IMG / "stress_error_3d.png")).scale_to_fit_width(12.6).shift(DOWN * 0.35)
+        self.play(FadeIn(h), FadeIn(img))
+        n = VGroup(T("uncorrected: up to 70 MPa", 28, BAD), T("corrected: below 10 MPa", 28, GOOD),
+                   T("(peak stress ≈ 450 MPa)", 24, MUTED)).arrange(RIGHT, buff=0.6).to_edge(DOWN, 0.15)
+        self.play(FadeIn(n, lag_ratio=0.5), run_time=2)
+        self.hold()
+        self.clear()
+
+        self.say("i")
+        h = T("Displacement magnitude, same case", 26).to_edge(UP, 0.2)
+        img = ImageMobject(str(IMG / "displacement_3d.png")).scale_to_fit_width(12.6).shift(DOWN * 0.35)
+        self.play(FadeIn(h), FadeIn(img))
+        n = T("max displacement error: WACA 4.7 → 0.35 %, RL-RBF 0.57 → 0.35 %, mortar 0.62 → 0.35 %", 24
+              ).to_edge(DOWN, 0.15)
+        self.play(FadeIn(n))
+        self.wait(3)
+        m = T("displacements hide the tie error — stresses at the joint reveal it", 30, SLAVE).move_to(n)
+        self.play(ReplacementTransform(n, m))
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 8
+def bars(data, unit_w=0.06, maxv=100):
+    """Horizontal bars: list of (label, value, color); returns a VGroup."""
+    g = VGroup()
+    for lab, v, c in data:
+        w = max(min(v, maxv) * unit_w, 0.04)
+        r = Rectangle(width=w, height=0.38, fill_color=c, fill_opacity=0.9, stroke_width=0)
+        l = T(lab, 22).next_to(r, LEFT, buff=0.25)
+        val = T(f"{v:g} %", 22, c).next_to(r, RIGHT, buff=0.15)
+        g.add(VGroup(l, r, val))
+    for row in g:
+        row[1].align_to(np.array([-2.0, 0, 0]), LEFT)
+        row[0].next_to(row[1], LEFT, buff=0.25)
+        row[2].next_to(row[1], RIGHT, buff=0.15)
+    g.arrange(DOWN, buff=0.18)
+    for row in g:
+        row[1].align_to(np.array([-2.0, 0, 0]), LEFT); row[0].next_to(row[1], LEFT, buff=0.25)
+        row[2].next_to(row[1], RIGHT, buff=0.15)
+    return g
+
+
+class C08_Errors(Chapter):
+    CH = "C08_Errors"
+
+    def construct(self):
+        self.chapter_card(8)
+        self.say("a")
+        h = self.header("Three error measures, against a conforming mesh")
+        ref = T("reference: the same mesh size, conforming interface (tie exact)", 26, MUTED)
+        self.play(FadeIn(ref))
+        self.hold()
+        self.play(FadeOut(ref))
+
+        self.say("b")
+        e1 = VGroup(T("compliance", 30, MASTER, weight=BOLD),
+                    M(r"e_C = \frac{|f\cdot u - f\cdot u_{\text{ref}}|}{f\cdot u_{\text{ref}}}", 44),
+                    T("global stiffness, one number", 24, MUTED)).arrange(DOWN, buff=0.25)
+        e1.shift(LEFT * 4.3)
+        self.play(FadeIn(e1, lag_ratio=0.3), run_time=2)
+        self.hold()
+
+        self.say("c")
+        e2 = VGroup(T("energy norm", 30, GOOD, weight=BOLD),
+                    M(r"e_E = \sqrt{\frac{(u-u_{\text{ref}})^T K (u-u_{\text{ref}})}{u_{\text{ref}}^T K\, u_{\text{ref}}}}",
+                      40),
+                    T("natural norm of elasticity (≈ H¹)", 24, MUTED)).arrange(DOWN, buff=0.25)
+        self.play(FadeIn(e2, lag_ratio=0.3), run_time=2)
+        self.hold()
+
+        self.say("d")
+        e3 = VGroup(T("local stress", 30, ACC, weight=BOLD),
+                    M(r"e_S = \frac{\max |\sigma_{vm} - \sigma_{vm,\text{ref}}|}{\max \sigma_{vm,\text{ref}}}", 40),
+                    T("first element layer above Γ", 24, MUTED)).arrange(DOWN, buff=0.25)
+        e3.shift(RIGHT * 4.3)
+        self.play(FadeIn(e3, lag_ratio=0.3), run_time=2)
+        self.hold()
+        self.clear()
+
+        self.say("e")
+        ax = Axes(x_range=[0, 4, 1], y_range=[0, 1.2, 0.5], x_length=9, y_length=4.2,
+                  axis_config={"color": MUTED, "include_ticks": False}).shift(DOWN * 0.5)
+        xl = T("distance from the interface", 22, MUTED).next_to(ax, DOWN, buff=0.15)
+        yl = T("stress error", 22, MUTED).next_to(ax, LEFT, buff=0.1).rotate(PI / 2)
+        self.play(Create(ax), FadeIn(xl), FadeIn(yl))
+        hval = ValueTracker(1.0)
+        spike = always_redraw(lambda: ax.plot(lambda x: 1.0 * np.exp(-x / (0.35 * hval.get_value())),
+                                              x_range=[0, 4], color=ACC, stroke_width=5))
+        area = always_redraw(lambda: ax.get_area(ax.plot(lambda x: np.exp(-x / (0.35 * hval.get_value())),
+                                                         x_range=[0, 4]), x_range=[0, 4], color=GOOD, opacity=0.35))
+        lab = always_redraw(lambda: VGroup(T(f"h = {hval.get_value():.2f}", 26),
+                                           T("max: unchanged", 26, ACC),
+                                           T(f"energy ∝ {0.35 * hval.get_value():.2f}", 26, GOOD)
+                                           ).arrange(DOWN, aligned_edge=LEFT).to_corner(UR, buff=0.5))
+        self.play(Create(spike), FadeIn(area), FadeIn(lab))
+        self.play(hval.animate.set_value(0.5), run_time=3)
+        self.play(hval.animate.set_value(0.25), run_time=3)
+        self.hold()
+        self.clear()
+
+        self.say("f")
+        h = self.header("Patch test, constant stress, flat face (n = 5): max σ error")
+        b = bars([("WACA, none", 8.97, BAD), ("WACA, affine + static", 2e-10, GOOD),
+                  ("RL-RBF, none", 15.3, BAD), ("RL-RBF, affine + static", 2e-10, GOOD),
+                  ("Mortar, none", 2e-10, GOOD)], unit_w=0.35, maxv=20).shift(DOWN * 0.3)
+        self.play(LaggedStart(*[FadeIn(r, shift=RIGHT * 0.3) for r in b], lag_ratio=0.5), run_time=4)
+        self.hold()
+        self.clear()
+
+        self.say("g")
+        h = self.header("Patch test, bending, flat face (n = 5): max von Mises error")
+        b = bars([("WACA, none", 20.1, BAD), ("WACA, rigid", 6.21, SLAVE),
+                  ("RL-RBF, none", 22.8, BAD), ("RL-RBF, rigid", 7.83, SLAVE), ("RL-RBF, rigid + bending", 3.76, GOOD),
+                  ("Mortar", 1.08, GOOD)], unit_w=0.3, maxv=25).shift(DOWN * 0.3)
+        self.play(LaggedStart(*[FadeIn(r, shift=RIGHT * 0.3) for r in b], lag_ratio=0.5), run_time=4)
+        img = ImageMobject(str(IMG / "bend.png")).scale_to_fit_width(5).to_corner(DR, buff=0.2)
+        self.hold()
+        self.clear()
+
+        self.say("h")
+        h = self.header("Medians over mesh sizes and master choice (configuration 1)")
+        st = [("95 → 8.6 %", "WACA, rigid", ACC), ("79 → 4.9 %", "RL-RBF, rigid + bending", MASTER),
+              ("1.6 → 1.4 %", "Mortar", GOOD)]
+        cards = VGroup(*[VGroup(T(v, 52, c, weight=BOLD), T(l, 26)).arrange(DOWN, buff=0.3) for v, l, c in st]
+                       ).arrange(RIGHT, buff=1.0)
+        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.3) for c in cards], lag_ratio=0.6), run_time=4)
+        mom = T("moment error: 1e-12 % in every case", 32, GOOD).shift(DOWN * 2.2)
+        self.play(FadeIn(mom))
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 9
+def conv_data():
+    rows = list(csv.DictReader(open(HERE / "convergence.csv")))
+    out = {}
+    for r in rows:
+        if r["geometry"] != "flat":
+            continue
+        out.setdefault(r["case"], []).append((float(r["h"]), float(r["e_E"]), float(r["e_S"])))
+    return out
+
+
+class C09_Convergence(Chapter):
+    CH = "C09_Convergence"
+
+    def loglog(self, ylo, yhi, ylab):
+        ax = Axes(x_range=[np.log10(0.55), np.log10(2.8), 0.2], y_range=[ylo, yhi, 1], x_length=7.5, y_length=5,
+                  axis_config={"color": MUTED, "include_ticks": False}).shift(LEFT * 2.2 + DOWN * 0.4)
+        xt = VGroup(*[T(f"{h:g}", 20, MUTED).next_to(ax.c2p(np.log10(h), ylo), DOWN, buff=0.15)
+                      for h in (0.625, 0.833, 1.25, 2.5)])
+        yt = VGroup(*[T(f"{100 * 10 ** k:g} %", 20, MUTED).next_to(ax.c2p(np.log10(0.55), k), LEFT, buff=0.15)
+                      for k in range(ylo, yhi + 1)])
+        xl = T("element size h [mm]", 22, MUTED).next_to(xt, DOWN, buff=0.15)
+        yl = T(ylab, 24, MUTED).next_to(ax, UP, buff=0.1).align_to(ax, LEFT)
+        return ax, VGroup(xt, yt, xl, yl)
+
+    def curve(self, ax, pts, idx, color, name, dashed=False):
+        p = [ax.c2p(np.log10(h), np.log10(v[idx - 1])) for h, *v in pts]
+        line = VMobject(color=color, stroke_width=5).set_points_as_corners(p)
+        if dashed:
+            line = DashedVMobject(line, num_dashes=25)
+        dots = VGroup(*[Dot(q, color=color, radius=0.07) for q in p])
+        lab = T(name, 22, color)
+        return VGroup(line, dots), lab
+
+    def construct(self):
+        self.chapter_card(9)
+        D = conv_data()
+        self.say("a")
+        h = self.header("Both meshes refined together: four levels")
+        lv = VGroup(*[VGroup(Square(1.0 / k * 2.2, color=SLAVE).set_fill(opacity=0),
+                             T(f"k = {k}: upper {4 * k}×{4 * k}, lower {3 * k}×{3 * k}", 22)).arrange(DOWN)
+                      for k in (1, 2, 3, 4)]).arrange(RIGHT, buff=0.6)
+        for g, k in zip(lv, (1, 2, 3, 4)):
+            sq = g[0]
+            n = 4 * k
+            lines = VGroup(*[Line(sq.get_corner(DL) + RIGHT * sq.width * i / n, sq.get_corner(UL) + RIGHT * sq.width * i / n,
+                                  stroke_width=1, color=SLAVE) for i in range(1, n)],
+                           *[Line(sq.get_corner(DL) + UP * sq.width * i / n, sq.get_corner(DR) + UP * sq.width * i / n,
+                                  stroke_width=1, color=SLAVE) for i in range(1, n)])
+            g.add(lines)
+        self.play(LaggedStart(*[FadeIn(g) for g in lv], lag_ratio=0.5), run_time=4)
+        self.hold()
+        self.clear()
+
+        cases = [("Mortar", GOOD, "Mortar"), ("INTERNODES Lagrange, fine master", MASTER, "INTERNODES Lagrange"),
+                 ("WACA + rigid", SLAVE, "WACA + rigid"), ("RL-RBF + rigid", ACC, "RL-RBF + rigid"),
+                 ("WACA", BAD, "WACA, no correction")]
+        self.say("b")
+        h = self.header("Energy norm (flat interface)")
+        ax, deco = self.loglog(-4, 0, "e_E")
+        self.play(Create(ax), FadeIn(deco))
+        legend = VGroup()
+        for key, col, name in [cases[0], cases[2], cases[3], cases[4]]:
+            c, lab = self.curve(ax, D[key], 1, col, name)
+            legend.add(lab)
+            legend.arrange(DOWN, aligned_edge=LEFT, buff=0.25).to_edge(RIGHT, buff=0.4)
+            self.play(Create(c), FadeIn(lab), run_time=1.6)
+        self.hold()
+        self.clear()
+
+        self.say("c")
+        h = self.header("Max von Mises stress, first layer (flat interface)")
+        ax, deco = self.loglog(-2, 1, "e_S")
+        self.play(Create(ax), FadeIn(deco))
+        legend = VGroup()
+        curves = {}
+        for key, col, name in cases[:2]:
+            c, lab = self.curve(ax, D[key], 2, col, name)
+            legend.add(lab); legend.arrange(DOWN, aligned_edge=LEFT, buff=0.25).to_edge(RIGHT, buff=0.4)
+            self.play(Create(c), FadeIn(lab), run_time=1.8)
+        self.hold()
+
+        self.say("d")
+        for key, col, name in cases[2:4]:
+            c, lab = self.curve(ax, D[key], 2, col, name)
+            legend.add(lab); legend.arrange(DOWN, aligned_edge=LEFT, buff=0.25).to_edge(RIGHT, buff=0.4)
+            self.play(Create(c), FadeIn(lab), run_time=1.8)
+        plateau = DashedLine(ax.c2p(np.log10(0.55), np.log10(0.2)), ax.c2p(np.log10(2.8), np.log10(0.2)),
+                             color=BAD)
+        pl = T("plateau 20–26 %", 24, BAD).next_to(legend, DOWN, buff=0.5)
+        self.play(Create(plateau), FadeIn(pl))
+        self.hold()
+        self.clear()
+
+        self.say("e")
+        h = self.header("Why: the columns scatter nodal forces")
+        left = VGroup(T("nodal operator (WACA, RBF)", 26, ACC))
+        base = Line(LEFT * 2.5, RIGHT * 2.5, color=MASTER, stroke_width=5)
+        mdots = VGroup(*[Dot([x, 0, 0], color=MASTER) for x in np.linspace(-2.5, 2.5, 4)])
+        f = Arrow([0.4, 1.6, 0], [0.4, 0.1, 0], buff=0, color=SLAVE)
+        sc = VGroup(*[Arrow([0.4, 0.1, 0], mdots[i].get_center() + DOWN * 0.05, buff=0, color=ACC,
+                            stroke_width=4) for i in (1, 2)])
+        g1 = VGroup(left, VGroup(base, mdots, f, sc)).arrange(DOWN, buff=0.4).shift(LEFT * 3.5)
+        right = T("mortar, INTERNODES: M⁻¹ integrates the traction", 26, GOOD)
+        base2 = Line(LEFT * 2.5, RIGHT * 2.5, color=MASTER, stroke_width=5)
+        dens = VGroup(*[Arrow([x, 0.9 + 0.2 * np.cos(x), 0], [x, 0.05, 0], buff=0, color=GOOD, stroke_width=3,
+                              max_tip_length_to_length_ratio=0.2) for x in np.linspace(-2.4, 2.4, 13)])
+        g2 = VGroup(right, VGroup(base2, dens)).arrange(DOWN, buff=0.4).shift(RIGHT * 3.3)
+        right.set_width(min(right.width, 6))
+        self.play(FadeIn(g1))
+        self.play(FadeIn(g2))
+        self.hold()
+        self.clear()
+
+        self.say("f")
+        h = self.header("The honest conclusion")
+        pts = VGroup(T("rigid correction: resultant and moment exact, for every operator", 28, GOOD),
+                     T("cheap operators: ~10× better at a fixed mesh", 28, SLAVE),
+                     T("stresses at the joint: use mortar", 28, MASTER),
+                     T("+ rigid correction on curved faces", 28, MASTER)).arrange(DOWN, aligned_edge=LEFT, buff=0.45)
+        self.play(LaggedStart(*[FadeIn(p, shift=RIGHT * 0.3) for p in pts], lag_ratio=0.8), run_time=6)
+        self.hold()
+        self.clear()
+
+
+# =========================================================================== 10
+class C10_Nastran(Chapter):
+    CH = "C10_Nastran"
+
+    def construct(self):
+        self.chapter_card(10)
+        self.say("a")
+        h = self.header("Into the solvers, with the cards they already know")
+        logos = VGroup(T("MSC Nastran", 40, MASTER, weight=BOLD), T("OptiStruct", 40, ACC, weight=BOLD)
+                       ).arrange(RIGHT, buff=2)
+        self.play(FadeIn(logos, lag_ratio=0.5))
+        self.hold()
+        self.clear()
+
+        self.say("b")
+        deck = VGroup(*[T(s, 24, INK, font="Courier New") for s in
+                        ["BCTABLE   1", "BCONECT   1   1   2", "BSURF     1   101 102 ...", "TIE       1   32  31",
+                         "SURF      32  ...  SET 23 GRID ..."]]).arrange(DOWN, aligned_edge=LEFT, buff=0.15)
+        box = SurroundingRectangle(deck, color=ACC, buff=0.3)
+        VGroup(deck, box).shift(LEFT * 3)
+        arr = Arrow(box.get_right(), box.get_right() + RIGHT * 1.6, color=INK)
+        out = VGroup(T("grids of each side", 26, MASTER), T("faces of each side", 26, SLAVE)).arrange(
+            DOWN, aligned_edge=LEFT).next_to(arr, RIGHT)
+        self.play(FadeIn(deck), Create(box))
+        self.play(GrowArrow(arr), FadeIn(out))
+        self.hold()
+        self.clear()
+
+        self.say("c")
+        steps = VGroup(*[VGroup(RoundedRectangle(corner_radius=0.15, width=2.6, height=1.1, color=c, fill_opacity=0.15),
+                                T(t, 22)).arrange(ORIGIN) for t, c in
+                         [("build Π\n(strategy)", MASTER), ("correct\n(rigid)", GOOD), ("write MPC*\nrows", SLAVE),
+                          ("MPC = SID\ncontact commented", ACC)]]).arrange(RIGHT, buff=0.5).shift(UP * 1.6)
+        for s in steps:
+            s[1].move_to(s[0])
+        arrows = VGroup(*[Arrow(steps[i].get_right(), steps[i + 1].get_left(), buff=0.05, color=INK)
+                          for i in range(3)])
+        self.play(LaggedStart(*[FadeIn(s) for s in steps], lag_ratio=0.5), Create(arrows), run_time=3)
+        card = VGroup(*[T(s, 22, INK, font="Courier New") for s in
+                        ["$ ncmproj: strategy = mortar, correction = rigid",
+                         "MPC*    1001    1002    1    1.0",
+                         "*       12      1       -0.80",
+                         "*       13      1       -0.20",
+                         "$BCONECT   1   1   2"]]).arrange(DOWN, aligned_edge=LEFT, buff=0.12).shift(DOWN * 1.4)
+        card[0].set_color(MUTED); card[4].set_color(MUTED)
+        self.play(FadeIn(card, lag_ratio=0.3), run_time=2.5)
+        self.hold()
+        self.clear()
+
+        self.say("d")
+        h = self.header("Audit from the deck alone: examples/audit_mpc.py")
+        chk = VGroup(M(r"\textstyle\sum_k w_k = 1", 44), M(r"\textstyle\sum_k w_k\,(x_k-y)\times e = 0", 44)
+                     ).arrange(DOWN, buff=0.4).shift(UP * 0.5)
+        self.play(Write(chk), run_time=2)
+        res = VGroup(T("WACA, no correction: moment 5.2e-1", 28, BAD),
+                     T("WACA + rigid: moment 5.2e-10", 28, GOOD)).arrange(DOWN, aligned_edge=LEFT).shift(DOWN * 1.8)
+        self.play(FadeIn(res, lag_ratio=0.6), run_time=2)
+        self.hold()
+        self.clear()
+
+        self.say("e")
+        h = self.header("Solved with nastran_sv (open, reads Nastran bulk data)")
+        hdr = VGroup(T("mesh", 26, MUTED), T("native glued contact", 26, MUTED), T("ncmproj projection MPC", 26, MUTED))
+        rows = [("2×2×2 / 3×3×2", "−4.52 %", "−4.52 %"), ("4×4×4 / 6×6×4", "−1.15 %", "−1.15 %"),
+                ("6×6×6 / 9×9×6", "−0.56 %", "−0.56 %")]
+        tab = VGroup(hdr, *[VGroup(T(a, 26), T(b, 26, MASTER), T(c, 26, GOOD)) for a, b, c in rows])
+        for r in tab:
+            for i, x in enumerate(r):
+                x.move_to([-4.2 + 4.0 * i, 0, 0])
+        tab.arrange(DOWN, buff=0.4).shift(UP * 0.4)
+        for r in tab:
+            for i, x in enumerate(r):
+                x.set_x(-4.2 + 4.0 * i)
+        cap_ = T("tip displacement error vs a conforming mesh", 22, MUTED).next_to(tab, UP, buff=0.3)
+        self.play(FadeIn(cap_), FadeIn(tab[0]))
+        self.play(LaggedStart(*[FadeIn(r) for r in tab[1:]], lag_ratio=0.6), run_time=3)
+        nxt = T("next step: the same decks in MSC Nastran and OptiStruct", 28, SLAVE).to_edge(DOWN, buff=0.5)
+        self.wait(3)
+        self.play(FadeIn(nxt))
+        self.hold()
+        self.clear()
+
+        self.say("f")
+        pts = VGroup(T("one operator Π, read by rows and by columns", 30),
+                     T("closed-form correction: exact resultant and moment", 30, GOOD),
+                     T("mortar for local stresses", 30, MASTER),
+                     T("explicit, auditable MPC equations in your solver", 30, SLAVE)
+                     ).arrange(DOWN, aligned_edge=LEFT, buff=0.45)
+        self.play(LaggedStart(*[FadeIn(p, shift=RIGHT * 0.3) for p in pts], lag_ratio=0.8), run_time=6)
+        self.hold()
+        self.clear()
+
+        self.say("g")
+        end = VGroup(T("pip install ncmproj", 44, INK, font="Courier New"),
+                     T("github.com/SimoneConiglio/ncmproj · BSD-3-Clause", 28, MUTED),
+                     T("Thank you", 40, ACC, weight=BOLD)).arrange(DOWN, buff=0.5)
+        self.play(FadeIn(end, lag_ratio=0.4), run_time=2)
+        self.hold()
+        self.wait(1.5)
