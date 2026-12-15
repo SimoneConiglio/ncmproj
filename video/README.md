@@ -28,3 +28,19 @@ resultant and moment. It is embedded in `presentation/ncmproj_nastran_optistruct
 ```bash
 manim -qh deck_to_mpc.py DeckToMPC
 ```
+
+## Full narrated video (18.5 minutes)
+
+`full/ncmproj_full.mp4` (1080p30, narrated with Kokoro, voice `am_michael`) explains the whole
+work in ten chapters: the problem, the tie operator Π (rows and columns), the strategies
+(projection, RL-RBF, mortar, WACA, INTERNODES), the lost moment, the rigid correction, the
+family of corrections and the obstruction on curved faces, the 3D test case of the 2018 paper
+(manim 3D scene and the rendered stress, error and displacement fields), the three error
+measures and the patch tests, the convergence study, and the MPC route to MSC Nastran and
+OptiStruct (with the nastran_sv check).
+
+```bash
+cd full
+python tts_full.py /path/to/model_dir   # narration_full.py → audio/*.wav and durations.json
+./build.sh                              # renders the 11 scenes of full.py and joins them
+```
