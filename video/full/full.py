@@ -40,6 +40,13 @@ def T(s, size=30, color=INK, **kw):
     return Text(s, font_size=size, color=color, **kw)
 
 
+def fit(m, w=12.8):
+    """Shrink a mobject to fit the frame width."""
+    if m.width > w:
+        m.set_width(w)
+    return m
+
+
 def M(s, size=40, color=INK):
     return MathTex(s, font_size=size, color=color)
 
@@ -71,7 +78,8 @@ class Narrated:
             self.play(*[FadeOut(m) for m in self.mobjects], run_time=rt)
 
     def header(self, s):
-        h = T(s, 34, INK, weight=BOLD).to_edge(UP, buff=0.4)
+        h = T(s, 34, INK, weight=BOLD)
+        h.set_width(min(h.width, 12.6)).to_edge(UP, buff=0.4)
         self.play(FadeIn(h), run_time=0.5)
         return h
 
@@ -131,7 +139,7 @@ def transfer_case():
 class ArcPicture:
     def __init__(self, shift=ORIGIN):
         self.xm, self.xs, self.fs, self.out = transfer_case()
-        self.to2 = lambda p: np.array([p[0], p[2] * 2.2 + 0.6, 0]) + shift
+        self.to2 = lambda p: np.array([p[0] * 0.9, p[2] * 1.25 + 1.6, 0]) + shift
         to2 = self.to2
         self.master = VMobject(color=MASTER, stroke_width=5).set_points_as_corners([to2(p) for p in self.xm])
         self.slave = VMobject(color=SLAVE, stroke_width=3).set_points_as_corners([to2(p) for p in self.xs])
@@ -250,9 +258,9 @@ class C02_Tie(Chapter):
         self.say("b")
         eq = M(r"u_s = \Pi\, u_m", 64).move_to([0, 1.8, 0])
         self.play(FadeOut(VGroup(top, bot, dm, ds, lm, ls, lines)), ReplacementTransform(comb, eq))
-        grid = matrix_grid().shift(DOWN * 1.1 + LEFT * 2)
+        grid = matrix_grid().shift(DOWN * 1.1 + LEFT * 3.6)
         row = VGroup(*[grid[2 * 9 + k] for k in range(9)])
-        mpc = T("MPC*  1002 1  1.0  |  12 1 -0.80  |  13 1 -0.20", 22, INK, font="Courier New")
+        mpc = fit(T("MPC*  1002 1  1.0  |  12 1 -0.80  |  13 1 -0.20", 22, INK, font="Courier New"), 6.0)
         mpc.next_to(grid, RIGHT, buff=0.5).shift(UP * 0.5)
         self.play(FadeIn(grid))
         self.play(row.animate.set_fill(SLAVE, 0.8))
@@ -277,7 +285,7 @@ class C02_Tie(Chapter):
         self.clear()
 
         self.say("e")
-        grid = matrix_grid(6, 9, 0.55).shift(LEFT * 2)
+        grid = matrix_grid(6, 9, 0.5).shift(LEFT * 3.4)
         pi = M(r"\Pi", 72).next_to(grid, LEFT, buff=0.4)
         tm = T("master DOFs →", 22, MASTER).next_to(grid, UP, buff=0.2)
         ts = T("slave DOFs ↓", 22, SLAVE).next_to(grid, DOWN, buff=0.2).align_to(grid, LEFT)
@@ -574,7 +582,7 @@ class C05_Correction(Chapter):
                                                    ("mortar", MASTER)]]).arrange(RIGHT, buff=0.8).to_edge(UP, 0.4)
         plus = T("+ rigid correction", 26, GOOD).next_to(base, DOWN, buff=0.2)
         self.play(FadeIn(base, lag_ratio=0.2), FadeIn(plus))
-        A = ArcPicture(shift=DOWN * 0.5)
+        A = ArcPicture(shift=DOWN * 0.9)
         self.play(Create(A.geom), FadeIn(A.sarrows))
         a0 = A.marrows(None, ACC)
         e0, e1 = A.out[None][1], A.out["rigid"][1]
@@ -582,7 +590,7 @@ class C05_Correction(Chapter):
         self.play(FadeIn(a0), FadeIn(t0))
         self.wait(1.5)
         a1 = A.marrows("rigid", GOOD)
-        t1 = T(f"moment error {e1:.0e} %", 36, GOOD, weight=BOLD).to_corner(DR)
+        t1 = T(f"moment error {e1:.1e} %", 36, GOOD, weight=BOLD).to_corner(DR)
         self.play(Transform(a0, a1), Transform(t0, t1), run_time=2)
         self.hold()
         self.clear()
@@ -614,10 +622,11 @@ class C06_Family(Chapter):
                 ("rigid + bending columns", "21 linear states", "bending and torsion", BAD)]
         tbl = VGroup(*[VGroup(T(a, 26, c, weight=BOLD), T(b, 24), T(d, 24, MUTED)).arrange(RIGHT, buff=0.5)
                        for a, b, d, c in rows])
-        for r in tbl:
-            r[0].set_width(min(r[0].width, 4.2)); r[1].move_to([0.8, 0, 0], aligned_edge=LEFT)
-            r[0].move_to([-6.2, 0, 0], aligned_edge=LEFT); r[2].move_to([3.6, 0, 0], aligned_edge=LEFT)
-        tbl.arrange(DOWN, buff=0.5, aligned_edge=LEFT).move_to(ORIGIN)
+        for i, r in enumerate(tbl):
+            y = 2.0 - i * 0.9
+            r[0].move_to([-6.4, y, 0], aligned_edge=LEFT)
+            r[1].move_to([-1.6, y, 0], aligned_edge=LEFT)
+            r[2].move_to([2.6, y, 0], aligned_edge=LEFT)
         self.play(FadeIn(tbl[0]))
         self.hold()
 
@@ -630,7 +639,7 @@ class C06_Family(Chapter):
         self.play(FadeIn(tbl[4]))
         self.hold()
         self.say("d")
-        self.play(FadeIn(tbl[3]), tbl.animate.scale(0.75).to_edge(UP, buff=0.3))
+        self.play(FadeIn(tbl[3]), tbl.animate.scale(0.8).to_edge(UP, buff=0.3))
         eq = VGroup(M(r"\min_\Pi \tfrac12\|\Pi-\Pi_0\|_F^2\quad\text{s.t.}\quad A_j\pi_{(j,d)} = b_d,\quad \Pi^TF_2 = F_1",
                       36),
                     T("column multipliers eliminated → Schur complement on the row multipliers", 24, MUTED)
@@ -869,7 +878,7 @@ class C07b_UseCaseFields(Chapter):
 
     def construct(self):
         self.say("f")
-        h = T("Von Mises stress · R = 25 mm · bending · coarse master · deformation ×20", 26).to_edge(UP, 0.2)
+        h = fit(T("Von Mises stress · R = 25 mm · bending · coarse master · deformation ×20", 26)).to_edge(UP, 0.2)
         img = ImageMobject(str(IMG / "stress_3d.png")).scale_to_fit_width(12.6).shift(DOWN * 0.35)
         self.play(FadeIn(h), FadeIn(img))
         W, Hh = img.width, img.height
@@ -894,7 +903,8 @@ class C07b_UseCaseFields(Chapter):
         img = ImageMobject(str(IMG / "stress_error_3d.png")).scale_to_fit_width(12.6).shift(DOWN * 0.35)
         self.play(FadeIn(h), FadeIn(img))
         n = VGroup(T("uncorrected: up to 70 MPa", 28, BAD), T("corrected: below 10 MPa", 28, GOOD),
-                   T("(peak stress ≈ 450 MPa)", 24, MUTED)).arrange(RIGHT, buff=0.6).to_edge(DOWN, 0.15)
+                   T("(peak stress ≈ 450 MPa)", 24, MUTED)).arrange(RIGHT, buff=0.6)
+        fit(n).to_edge(DOWN, 0.15)
         self.play(FadeIn(n, lag_ratio=0.5), run_time=2)
         self.hold()
         self.clear()
@@ -903,11 +913,11 @@ class C07b_UseCaseFields(Chapter):
         h = T("Displacement magnitude, same case", 26).to_edge(UP, 0.2)
         img = ImageMobject(str(IMG / "displacement_3d.png")).scale_to_fit_width(12.6).shift(DOWN * 0.35)
         self.play(FadeIn(h), FadeIn(img))
-        n = T("max displacement error: WACA 4.7 → 0.35 %, RL-RBF 0.57 → 0.35 %, mortar 0.62 → 0.35 %", 24
-              ).to_edge(DOWN, 0.15)
+        n = fit(T("max displacement error: WACA 4.7 → 0.35 %, RL-RBF 0.57 → 0.35 %, mortar 0.62 → 0.35 %", 24)
+                ).to_edge(DOWN, 0.15)
         self.play(FadeIn(n))
         self.wait(3)
-        m = T("displacements hide the tie error — stresses at the joint reveal it", 30, SLAVE).move_to(n)
+        m = fit(T("displacements hide the tie error — stresses at the joint reveal it", 30, SLAVE)).move_to(n)
         self.play(ReplacementTransform(n, m))
         self.hold()
         self.clear()
@@ -950,7 +960,7 @@ class C08_Errors(Chapter):
         e1 = VGroup(T("compliance", 30, MASTER, weight=BOLD),
                     M(r"e_C = \frac{|f\cdot u - f\cdot u_{\text{ref}}|}{f\cdot u_{\text{ref}}}", 44),
                     T("global stiffness, one number", 24, MUTED)).arrange(DOWN, buff=0.25)
-        e1.shift(LEFT * 4.3)
+        fit(e1, 4.1).move_to([-4.5, 0, 0])
         self.play(FadeIn(e1, lag_ratio=0.3), run_time=2)
         self.hold()
 
@@ -959,6 +969,7 @@ class C08_Errors(Chapter):
                     M(r"e_E = \sqrt{\frac{(u-u_{\text{ref}})^T K (u-u_{\text{ref}})}{u_{\text{ref}}^T K\, u_{\text{ref}}}}",
                       40),
                     T("natural norm of elasticity (≈ H¹)", 24, MUTED)).arrange(DOWN, buff=0.25)
+        fit(e2, 4.1).move_to([0, 0, 0])
         self.play(FadeIn(e2, lag_ratio=0.3), run_time=2)
         self.hold()
 
@@ -966,7 +977,7 @@ class C08_Errors(Chapter):
         e3 = VGroup(T("local stress", 30, ACC, weight=BOLD),
                     M(r"e_S = \frac{\max |\sigma_{vm} - \sigma_{vm,\text{ref}}|}{\max \sigma_{vm,\text{ref}}}", 40),
                     T("first element layer above Γ", 24, MUTED)).arrange(DOWN, buff=0.25)
-        e3.shift(RIGHT * 4.3)
+        fit(e3, 4.1).move_to([4.5, 0, 0])
         self.play(FadeIn(e3, lag_ratio=0.3), run_time=2)
         self.hold()
         self.clear()
@@ -1016,7 +1027,8 @@ class C08_Errors(Chapter):
         st = [("95 → 8.6 %", "WACA, rigid", ACC), ("79 → 4.9 %", "RL-RBF, rigid + bending", MASTER),
               ("1.6 → 1.4 %", "Mortar", GOOD)]
         cards = VGroup(*[VGroup(T(v, 52, c, weight=BOLD), T(l, 26)).arrange(DOWN, buff=0.3) for v, l, c in st]
-                       ).arrange(RIGHT, buff=1.0)
+                       ).arrange(RIGHT, buff=0.7)
+        fit(cards, 12.4)
         self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.3) for c in cards], lag_ratio=0.6), run_time=4)
         mom = T("moment error: 1e-12 % in every case", 32, GOOD).shift(DOWN * 2.2)
         self.play(FadeIn(mom))
@@ -1039,18 +1051,20 @@ class C09_Convergence(Chapter):
     CH = "C09_Convergence"
 
     def loglog(self, ylo, yhi, ylab):
-        ax = Axes(x_range=[np.log10(0.55), np.log10(2.8), 0.2], y_range=[ylo, yhi, 1], x_length=7.5, y_length=5,
+        x0 = np.log10(0.55)
+        ax = Axes(x_range=[0, np.log10(2.8) - x0, 0.2], y_range=[0, yhi - ylo, 1], x_length=7.5, y_length=5,
                   axis_config={"color": MUTED, "include_ticks": False}).shift(LEFT * 2.2 + DOWN * 0.4)
-        xt = VGroup(*[T(f"{h:g}", 20, MUTED).next_to(ax.c2p(np.log10(h), ylo), DOWN, buff=0.15)
+        self.map = lambda h, v: ax.c2p(np.log10(h) - x0, np.log10(v) - ylo)
+        xt = VGroup(*[T(f"{h:g}", 20, MUTED).next_to(self.map(h, 10.0 ** ylo), DOWN, buff=0.15)
                       for h in (0.625, 0.833, 1.25, 2.5)])
-        yt = VGroup(*[T(f"{100 * 10 ** k:g} %", 20, MUTED).next_to(ax.c2p(np.log10(0.55), k), LEFT, buff=0.15)
+        yt = VGroup(*[T(f"{100 * 10 ** k:g} %", 20, MUTED).next_to(self.map(0.55, 10.0 ** k), LEFT, buff=0.15)
                       for k in range(ylo, yhi + 1)])
         xl = T("element size h [mm]", 22, MUTED).next_to(xt, DOWN, buff=0.15)
         yl = T(ylab, 24, MUTED).next_to(ax, UP, buff=0.1).align_to(ax, LEFT)
         return ax, VGroup(xt, yt, xl, yl)
 
     def curve(self, ax, pts, idx, color, name, dashed=False):
-        p = [ax.c2p(np.log10(h), np.log10(v[idx - 1])) for h, *v in pts]
+        p = [self.map(h, v[idx - 1]) for h, *v in pts]
         line = VMobject(color=color, stroke_width=5).set_points_as_corners(p)
         if dashed:
             line = DashedVMobject(line, num_dashes=25)
@@ -1064,7 +1078,7 @@ class C09_Convergence(Chapter):
         self.say("a")
         h = self.header("Both meshes refined together: four levels")
         lv = VGroup(*[VGroup(Square(1.0 / k * 2.2, color=SLAVE).set_fill(opacity=0),
-                             T(f"k = {k}: upper {4 * k}×{4 * k}, lower {3 * k}×{3 * k}", 22)).arrange(DOWN)
+                             T(f"k = {k}\nupper {4 * k}×{4 * k}\nlower {3 * k}×{3 * k}", 22)).arrange(DOWN)
                       for k in (1, 2, 3, 4)]).arrange(RIGHT, buff=0.6)
         for g, k in zip(lv, (1, 2, 3, 4)):
             sq = g[0]
@@ -1111,7 +1125,7 @@ class C09_Convergence(Chapter):
             c, lab = self.curve(ax, D[key], 2, col, name)
             legend.add(lab); legend.arrange(DOWN, aligned_edge=LEFT, buff=0.25).to_edge(RIGHT, buff=0.4)
             self.play(Create(c), FadeIn(lab), run_time=1.8)
-        plateau = DashedLine(ax.c2p(np.log10(0.55), np.log10(0.2)), ax.c2p(np.log10(2.8), np.log10(0.2)),
+        plateau = DashedLine(self.map(0.55, 0.2), self.map(2.8, 0.2),
                              color=BAD)
         pl = T("plateau 20–26 %", 24, BAD).next_to(legend, DOWN, buff=0.5)
         self.play(Create(plateau), FadeIn(pl))
@@ -1181,7 +1195,8 @@ class C10_Nastran(Chapter):
         steps = VGroup(*[VGroup(RoundedRectangle(corner_radius=0.15, width=2.6, height=1.1, color=c, fill_opacity=0.15),
                                 T(t, 22)).arrange(ORIGIN) for t, c in
                          [("build Π\n(strategy)", MASTER), ("correct\n(rigid)", GOOD), ("write MPC*\nrows", SLAVE),
-                          ("MPC = SID\ncontact commented", ACC)]]).arrange(RIGHT, buff=0.5).shift(UP * 1.6)
+                          ("MPC = SID\ncontact commented", ACC)]]).arrange(RIGHT, buff=0.5).move_to(UP * 1.6)
+        fit(steps, 12.4)
         for s in steps:
             s[1].move_to(s[0])
         arrows = VGroup(*[Arrow(steps[i].get_right(), steps[i + 1].get_left(), buff=0.05, color=INK)
@@ -1211,17 +1226,13 @@ class C10_Nastran(Chapter):
 
         self.say("e")
         h = self.header("Solved with nastran_sv (open, reads Nastran bulk data)")
-        hdr = VGroup(T("mesh", 26, MUTED), T("native glued contact", 26, MUTED), T("ncmproj projection MPC", 26, MUTED))
+        hdr = VGroup(T("mesh", 24, MUTED), T("native glued contact", 24, MUTED), T("ncmproj projection MPC", 24, MUTED))
         rows = [("2×2×2 / 3×3×2", "−4.52 %", "−4.52 %"), ("4×4×4 / 6×6×4", "−1.15 %", "−1.15 %"),
                 ("6×6×6 / 9×9×6", "−0.56 %", "−0.56 %")]
         tab = VGroup(hdr, *[VGroup(T(a, 26), T(b, 26, MASTER), T(c, 26, GOOD)) for a, b, c in rows])
         for r in tab:
             for i, x in enumerate(r):
-                x.move_to([-4.2 + 4.0 * i, 0, 0])
-        tab.arrange(DOWN, buff=0.4).shift(UP * 0.4)
-        for r in tab:
-            for i, x in enumerate(r):
-                x.set_x(-4.2 + 4.0 * i)
+                x.move_to([-4.4 + 4.4 * i, 0.9 - 0.7 * tab.submobjects.index(r), 0])
         cap_ = T("tip displacement error vs a conforming mesh", 22, MUTED).next_to(tab, UP, buff=0.3)
         self.play(FadeIn(cap_), FadeIn(tab[0]))
         self.play(LaggedStart(*[FadeIn(r) for r in tab[1:]], lag_ratio=0.6), run_time=3)
