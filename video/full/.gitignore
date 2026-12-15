@@ -2,3 +2,5 @@ audio/
 logs/
 __pycache__/
 media/
+media/
+list.txt

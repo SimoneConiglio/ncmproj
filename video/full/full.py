@@ -801,7 +801,7 @@ class C07_UseCase(Narrated, ThreeDScene):
         self.flat(h); h.to_edge(UP, buff=0.3)
         self.play(FadeIn(h), Create(master), run_time=3)
         self.play(Create(slave), run_time=3)
-        self.begin_ambient_camera_rotation(rate=0.08)
+        self.begin_ambient_camera_rotation(rate=0.04)
         self.hold()
 
         self.say("b")
@@ -858,11 +858,11 @@ class C07_UseCase(Narrated, ThreeDScene):
             z = p[2] + 1.0
             return np.array([p[0] - kappa * z ** 2 / 2, p[1], p[2] + kappa * p[0] * z])
 
-        exact = T("exact solution known: constant or linear stress → any error comes from the tie", 26, GOOD)
+        exact = fit(T("exact solution known: constant or linear stress → any error comes from the tie", 26, GOOD), 12.4)
         self.flat(exact); exact.to_edge(UP, buff=0.3)
         self.play(FadeOut(h), FadeIn(exact))
         self.play(ApplyPointwiseFunction(bend, VGroup(slave, master)), run_time=3)
-        self.begin_ambient_camera_rotation(rate=0.12)
+        self.begin_ambient_camera_rotation(rate=0.06)
         self.hold()
         self.stop_ambient_camera_rotation()
 
