@@ -439,8 +439,8 @@ class C03_Strategies(Chapter):
 
         self.say("p4")
         tags = VGroup(T("MSC Nastran: BCONECT glued contact", 24, MUTED), T("OptiStruct: TIE", 24, MUTED)
-                      ).arrange(DOWN, aligned_edge=LEFT).move_to([3.9, -0.8, 0])
-        self.play(FadeIn(tags))
+                      ).arrange(DOWN, aligned_edge=LEFT).move_to([0, -2.4, 0])
+        self.play(FadeOut(self.mobjects[-1]), FadeIn(tags))
         sline = VMobject(color=SLAVE, stroke_width=3).set_points_as_corners(spts)
         gap = VGroup(*[Polygon(spts[j], spts[j + 1], feet[j + 1], feet[j], stroke_width=0, fill_color=BAD,
                                fill_opacity=0.45) for j in range(7)])
@@ -509,7 +509,7 @@ class C03_Strategies(Chapter):
         um = 0.9 + 0.3 * np.sin(xm); us = 1.1 + 0.3 * np.sin(xs + 0.4)
         ml = VMobject(color=MASTER, stroke_width=4).set_points_as_corners([to(x, y) for x, y in zip(xm, um)])
         sl = VMobject(color=SLAVE, stroke_width=4).set_points_as_corners([to(x, y) for x, y in zip(xs, us)])
-        lm = T("u_m", 26, MASTER).next_to(ml, RIGHT); ls = T("u_s", 26, SLAVE).next_to(sl, RIGHT)
+        lm = T("u_m", 26, MASTER).next_to(ml, RIGHT).shift(DOWN * 0.2); ls = T("u_s", 26, SLAVE).next_to(sl, RIGHT).shift(UP * 0.2)
         self.play(Create(ax), Create(ml), Create(sl), FadeIn(lm, ls))
         xx = np.linspace(-5, 5, 200)
         gap = VGroup(*[Line(to(x, np.interp(x, xm, um)), to(x, np.interp(x, xs, us)), color=BAD, stroke_width=2,
@@ -626,9 +626,9 @@ class C03_Strategies(Chapter):
         self.say("i1")
         self.title("5 · INTERNODES (Deparis, Forti, Quarteroni)", BAD)
         ym, ys = -1.6, 1.2
-        xm = np.linspace(-5, 5, 5); xs = np.linspace(-5, 5, 8)
-        lm = Line([-5.5, ym, 0], [5.5, ym, 0], color=MASTER, stroke_width=4)
-        ls = Line([-5.5, ys, 0], [5.5, ys, 0], color=SLAVE, stroke_width=4)
+        xm = np.linspace(-5.0, 2.6, 5); xs = np.linspace(-5.0, 2.6, 8)
+        lm = Line([-5.6, ym, 0], [3.2, ym, 0], color=MASTER, stroke_width=4)
+        ls = Line([-5.6, ys, 0], [3.2, ys, 0], color=SLAVE, stroke_width=4)
         dm = VGroup(*[Dot([x, ym, 0], color=MASTER, radius=0.1) for x in xm])
         ds = VGroup(*[Dot([x, ys, 0], color=SLAVE, radius=0.08) for x in xs])
         tm = T("master", 24, MASTER).next_to(lm, LEFT); ts = T("slave", 24, SLAVE).next_to(ls, LEFT)
@@ -645,9 +645,9 @@ class C03_Strategies(Chapter):
         fs = 0.4 + 0.5 * np.sin(xs / 2 + 1) ** 2
         fa = VGroup(*[Arrow([x, ys + 0.1 + f * 1.2, 0], [x, ys + 0.1, 0], buff=0, color=SLAVE, stroke_width=4,
                             max_tip_length_to_length_ratio=0.25) for x, f in zip(xs, fs)])
-        s1 = T("1. nodal forces f₂", 24, SLAVE).to_corner(UR).shift(DOWN * 1.0)
+        s1 = T("1. nodal forces f₂", 24, SLAVE).move_to([5.4, 1.6, 0])
         self.play(LaggedStart(*[GrowArrow(a) for a in fa], lag_ratio=0.1), FadeIn(s1))
-        xx = np.linspace(-5, 5, 80)
+        xx = np.linspace(-5.0, 2.6, 80)
         dens = np.interp(xx, xs, fs)
         dpoly = Polygon(*[[x, ys, 0] for x in xx], *[[x, ys + 0.9 * d, 0] for x, d in zip(xx[::-1], dens[::-1])],
                         stroke_width=0, fill_color=SLAVE, fill_opacity=0.45)
@@ -970,7 +970,7 @@ class C06_Family(Chapter):
 S3 = 0.2           # scene units per mm
 R_CAP = 25.0       # interface radius [mm]
 EXAG = 2.5         # vertical exaggeration of the cap, for display
-GAP = 0.14         # spacing between layers in the exploded view
+GAP = 0.08         # spacing between layers in the exploded view
 
 
 def z_iface(x, y):
@@ -995,7 +995,9 @@ def node_surface_fill(n, z0, color, op):
     xs = np.linspace(-1, 1, 4 * n + 1)
     per = ([[x, -1] for x in xs] + [[1, y] for y in xs[1:]] + [[x, 1] for x in xs[::-1][1:]] +
            [[-1, y] for y in xs[::-1][1:-1]])
-    return Polygon(*[[x, y, z0 + z_iface(x, y)] for x, y in per], stroke_width=0, fill_color=color, fill_opacity=op)
+    poly = Polygon(*[[x, y, z0 + z_iface(x, y)] for x, y in per], stroke_width=0, fill_color=color, fill_opacity=op)
+    poly.base_op = op
+    return poly
 
 
 def brick_layer(n, zb, h, color, op=0.55):
@@ -1009,7 +1011,9 @@ def brick_layer(n, zb, h, color, op=0.55):
             bot = [[1, y, zb + z_iface(1, y)] for y in xs]
         bot = np.array(bot, dtype=float)
         top = bot + np.array([0, 0, h])
-        g.add(Polygon(*bot, *top[::-1][:], stroke_width=0, fill_color=color, fill_opacity=min(1, op + 0.3)))
+        side_poly = Polygon(*bot, *top[::-1], stroke_width=0, fill_color=color, fill_opacity=min(1, op + 0.3))
+        side_poly.base_op = min(1, op + 0.3)
+        g.add(side_poly)
         v = VMobject(color=INK, stroke_width=0.8)
         for p, q in zip(bot, top):
             v.start_new_path(p); v.add_line_to(q)
@@ -1023,6 +1027,18 @@ def hex_edges(x0, x1, y0, y1, zb, h, color):
     e = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7)]
     return VGroup(*[Line(c[a], c[b], color=color, stroke_width=5) for a, b in e]), \
         VGroup(*[Dot3D(p, radius=0.03, color=color) for p in c])
+
+
+def ghost(blk, f, shift=ORIGIN):
+    """Animate a block of brick layers to a fraction f of its normal opacity."""
+    blk.generate_target()
+    for m in blk.target.family_members_with_points():
+        if isinstance(m, Polygon):
+            m.set_fill(opacity=getattr(m, "base_op", 0.55) * f)
+        else:
+            m.set_stroke(opacity=f)
+    blk.target.shift(shift)
+    return MoveToTarget(blk)
 
 
 def iface_grid(n, color, width):
@@ -1042,7 +1058,7 @@ class C07_UseCase(Narrated, ThreeDScene):
         self.play(FadeIn(card), run_time=0.8); self.wait(1.4); self.play(FadeOut(card), run_time=0.6)
         self.remove(card)
 
-        self.set_camera_orientation(phi=70 * DEGREES, theta=-55 * DEGREES, zoom=0.55, frame_center=[0, 0, 0.2])
+        self.set_camera_orientation(phi=70 * DEGREES, theta=-55 * DEGREES, zoom=0.62, frame_center=[0, 0, 0.0])
         hm, hs = 0.2, 0.2                                   # 1 mm layers: master 20 mm, slave 10 mm
         master = [brick_layer(5, -4.0 + k * hm, hm, MASTER) for k in range(20)]
         slave = [brick_layer(10, k * hs, hs, SLAVE) for k in range(10)]
@@ -1069,6 +1085,10 @@ class C07_UseCase(Narrated, ThreeDScene):
         bl = T("one hex8 brick: 8 nodes", 26, ACC)
         self.flat(bl); bl.to_corner(DR, buff=0.5)
         self.play(Create(edges), FadeIn(nodes), FadeIn(bl))
+        c = np.array([0.8, -0.8, -4.0 + k * hm + GAP * k])
+        self.move_camera(zoom=2.2, frame_center=c, run_time=2)
+        self.wait(1.5)
+        self.move_camera(zoom=0.62, frame_center=[0, 0, 0.0], run_time=2)
         self.hold()
 
         self.say("b")
@@ -1095,7 +1115,7 @@ class C07_UseCase(Narrated, ThreeDScene):
         gs = iface_grid(10, SLAVE, 3).shift(OUT * 0.25)
         gm = iface_grid(5, MASTER, 5)
         self.move_camera(phi=50 * DEGREES, theta=-35 * DEGREES, zoom=1.6, frame_center=[0, 0, 0.3], run_time=2,
-                         added_anims=[sblk.animate.set_opacity(0.06), mblk.animate.set_opacity(0.06)])
+                         added_anims=[ghost(sblk, 0.06), ghost(mblk, 0.06)])
         self.play(Create(gm), Create(gs), run_time=2)
         lab = VGroup(T("spherical cap, R = 25 or 100 mm, or flat (curvature shown ×2.5)", 26),
                      T("two facetings of one surface: gaps and overlaps", 26, ACC)).arrange(DOWN)
@@ -1107,9 +1127,7 @@ class C07_UseCase(Narrated, ThreeDScene):
         self.say("d")
         self.play(FadeOut(lab), FadeOut(gs), FadeOut(gm))
         self.move_camera(phi=72 * DEGREES, theta=-60 * DEGREES, zoom=0.75, frame_center=[0, 0, -0.9], run_time=2.5,
-                         added_anims=[sblk.animate.shift(IN * 1.6).set_opacity(1), mblk.animate.set_opacity(1)])
-        for L in list(master) + list(slave) + [top_s]:
-            L[0].set_fill(opacity=0.55)
+                         added_anims=[ghost(sblk, 1.0, IN * 1.6), ghost(mblk, 1.0)])
         zb = -4.0 + z_iface(1, 1) - 0.05
         plate = Polygon([-1.5, -1.5, zb], [1.5, -1.5, zb], [1.5, 1.5, zb], [-1.5, 1.5, zb], stroke_color=GOOD,
                         stroke_width=3, fill_color=GOOD, fill_opacity=0.35)
@@ -1124,7 +1142,7 @@ class C07_UseCase(Narrated, ThreeDScene):
         bend = VGroup(*[Arrow3D(p, np.array(p) + (OUT + RIGHT) * 0.5, color=ACC, thickness=0.012) for p in pts])
         tl = T("top face: uniform traction 30.25 MPa along z (pure traction)", 26, ACC)
         tl2 = T("…or along z and x (bending-traction)", 26, ACC)
-        self.flat(tl, tl2); VGroup(tl, tl2).arrange(DOWN, aligned_edge=RIGHT).to_corner(DR, buff=0.4)
+        self.flat(tl, tl2); VGroup(tl, tl2).arrange(DOWN, aligned_edge=RIGHT).to_corner(UR, buff=0.4).shift(DOWN * 0.6)
         self.play(FadeIn(axial), FadeIn(tl))
         self.wait(2)
         self.play(ReplacementTransform(axial, bend), FadeIn(tl2))
