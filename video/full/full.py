@@ -592,7 +592,7 @@ class C03_Strategies(Chapter):
         area = Polygon(*[to(x, 0) for x in xs], *[to(x, Ni(x) * u(x) * 0.8) for x in xs[::-1]], stroke_width=0,
                        fill_color=ACC, fill_opacity=0.4)
         self.play(FadeIn(area))
-        avg = np.trapz(Ni(xs) * u(xs), xs) / np.trapz(Ni(xs), xs)
+        avg = np.trapezoid(Ni(xs) * u(xs), xs) / np.trapezoid(Ni(xs), xs)
         bar = Line(to(nodes[i - 1], avg), to(nodes[i + 1], avg), color=GOOD, stroke_width=5)
         f = M(r"\bar u_i = \frac{\int N_i\,u\,d\Gamma}{\int N_i\,d\Gamma} = \frac{(M u)_i}{(S\mathbf 1)_i}", 42,
               ).to_edge(UP, 1.3)
@@ -984,10 +984,10 @@ def node_surface_lines(n, z0, color, width=1.2):
     xs = np.linspace(-1, 1, n + 1)
     v = VMobject(color=color, stroke_width=width)
     for a in xs:
-        v.start_new_path([a, -1, z0 + z_iface(a, -1)])
-        v.add_points_as_corners([[a, b, z0 + z_iface(a, b)] for b in xs[1:]])
-        v.start_new_path([-1, a, z0 + z_iface(-1, a)])
-        v.add_points_as_corners([[b, a, z0 + z_iface(b, a)] for b in xs[1:]])
+        v.start_new_path(np.array([a, -1, z0 + z_iface(a, -1)]))
+        v.add_points_as_corners(np.array([[a, b, z0 + z_iface(a, b)] for b in xs[1:]]))
+        v.start_new_path(np.array([-1, a, z0 + z_iface(-1, a)]))
+        v.add_points_as_corners(np.array([[b, a, z0 + z_iface(b, a)] for b in xs[1:]]))
     return v
 
 
@@ -1007,8 +1007,9 @@ def brick_layer(n, zb, h, color, op=0.55):
             bot = [[x, -1, zb + z_iface(x, -1)] for x in xs]
         else:
             bot = [[1, y, zb + z_iface(1, y)] for y in xs]
-        top = [[p[0], p[1], p[2] + h] for p in bot]
-        g.add(Polygon(*bot, *top[::-1], stroke_width=0, fill_color=color, fill_opacity=min(1, op + 0.3)))
+        bot = np.array(bot, dtype=float)
+        top = bot + np.array([0, 0, h])
+        g.add(Polygon(*bot, *top[::-1][:], stroke_width=0, fill_color=color, fill_opacity=min(1, op + 0.3)))
         v = VMobject(color=INK, stroke_width=0.8)
         for p, q in zip(bot, top):
             v.start_new_path(p); v.add_line_to(q)
