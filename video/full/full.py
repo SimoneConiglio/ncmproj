@@ -433,14 +433,14 @@ class C03_Strategies(Chapter):
                          .move_to([3.4 + j * c, 1.6 - i * c, 0]) for i in range(8) for j in range(5)])
         pl = M(r"\Pi", 48).next_to(cells, LEFT, buff=0.3)
         self.play(FadeIn(cells), FadeIn(pl))
-        self.bullets([("at most 2 non-zeros per row (4 on a quad face): very sparse", INK),
+        self._b = self.bullets([("at most 2 non-zeros per row (4 on a quad face): very sparse", INK),
                       ("shape functions sum to one → rows sum to one", GOOD)], y=-2.4)
         self.hold()
 
         self.say("p4")
         tags = VGroup(T("MSC Nastran: BCONECT glued contact", 24, MUTED), T("OptiStruct: TIE", 24, MUTED)
                       ).arrange(DOWN, aligned_edge=LEFT).move_to([0, -2.4, 0])
-        self.play(FadeOut(self.mobjects[-1]), FadeIn(tags))
+        self.play(FadeOut(self._b), FadeIn(tags))
         sline = VMobject(color=SLAVE, stroke_width=3).set_points_as_corners(spts)
         gap = VGroup(*[Polygon(spts[j], spts[j + 1], feet[j + 1], feet[j], stroke_width=0, fill_color=BAD,
                                fill_opacity=0.45) for j in range(7)])
