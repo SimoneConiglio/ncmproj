@@ -325,126 +325,377 @@ class C02_Tie(Chapter):
 
 
 # =========================================================================== 3
-def master_curve(shift):
-    xs = np.linspace(-3, 3, 5)
-    pts = [np.array([x, 0.35 * cap(x, 0.12) * 3, 0]) + shift for x in xs]
-    return VMobject(color=MASTER, stroke_width=4).set_points_as_corners(pts), VGroup(
-        *[Dot(p, color=MASTER, radius=0.08) for p in pts]), pts
+def wendland(r):
+    r = np.clip(r, 0, 1)
+    return (1 - r) ** 4 * (4 * r + 1)
+
+
+def rbf_weights(xm, xq, support=3.0):
+    """1D RBF interpolation with a linear polynomial: rows of the cardinal matrix at xq."""
+    n = len(xm)
+    A = np.zeros((n + 2, n + 2))
+    A[:n, :n] = wendland(np.abs(xm[:, None] - xm[None, :]) / support)
+    P = np.c_[np.ones(n), xm]
+    A[:n, n:] = P; A[n:, :n] = P.T
+    B = np.c_[wendland(np.abs(np.asarray(xq)[:, None] - xm[None, :]) / support), np.ones(len(xq)), xq]
+    return B @ np.linalg.inv(A)[:, :n]
 
 
 class C03_Strategies(Chapter):
     CH = "C03_Strategies"
 
-    def panel(self, name, color=INK):
-        h = T(name, 36, color, weight=BOLD).to_edge(UP, buff=0.4)
+    def title(self, s, color=INK):
+        h = fit(T(s, 36, color, weight=BOLD)).to_edge(UP, buff=0.4)
+        self.play(FadeIn(h), run_time=0.6)
         return h
+
+    def bullets(self, items, y=-2.2, size=26):
+        g = VGroup(*[T(t, size, c) for t, c in items]).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
+        fit(g).move_to([0, y, 0])
+        self.play(LaggedStart(*[FadeIn(x, shift=RIGHT * 0.2) for x in g], lag_ratio=0.7), run_time=0.9 * len(g))
+        return g
 
     def construct(self):
         self.chapter_card(3)
-        sh = UP * 0.6
-        mline, mdots, mpts = master_curve(sh)
-        sx = np.linspace(-2.7, 2.7, 8)
-        sdots = VGroup(*[Dot([x, 0.35 * cap(x, 0.12) * 3 + 0.25, 0] + sh, color=SLAVE, radius=0.07) for x in sx])
+        self.projection()
+        self.rbf()
+        self.mortar()
+        self.waca()
+        self.internodes()
+        self.summary()
 
-        self.say("a")
-        h = self.panel("Projection (element shape functions)")
-        self.play(FadeIn(h), Create(mline), FadeIn(mdots), FadeIn(sdots))
-        feet = []
-        for d in sdots:
-            p = d.get_center()
-            # foot on the piecewise linear master
-            best = None
-            for a, b in zip(mpts[:-1], mpts[1:]):
-                t = np.clip(np.dot(p - a, b - a) / np.dot(b - a, b - a), 0, 1)
-                q = a + t * (b - a)
-                if best is None or np.linalg.norm(p - q) < np.linalg.norm(p - best):
-                    best = q
-            feet.append(best)
-        drops = VGroup(*[DashedLine(d.get_center(), f, color=SLAVE, stroke_width=2) for d, f in zip(sdots, feet)])
-        fdots = VGroup(*[Dot(f, color=ACC, radius=0.06) for f in feet])
-        self.play(Create(drops), FadeIn(fdots), run_time=2)
-        f = M(r"\Pi_{ji} = N_i^{(1)}\big(p(y_j)\big)", 44).shift(DOWN * 1.7)
-        self.play(Write(f))
+    # ------------------------------------------------------------------ projection
+    def projection(self):
+        self.say("p1")
+        self.title("1 · Projection (element shape functions)", MASTER)
+        A, B = np.array([-4.0, -0.2, 0]), np.array([4.0, 0.4, 0])
+        seg = Line(A, B, color=MASTER, stroke_width=6)
+        dA, dB = Dot(A, color=MASTER, radius=0.13), Dot(B, color=MASTER, radius=0.13)
+        lA = M("x_1", 34, MASTER).next_to(dA, DOWN); lB = M("x_2", 34, MASTER).next_to(dB, DOWN)
+        t = 0.25
+        foot = A + t * (B - A)
+        d = (B - A) / np.linalg.norm(B - A)
+        nrm = np.array([-d[1], d[0], 0])
+        y = foot + 1.9 * nrm
+        dy = Dot(y, color=SLAVE, radius=0.13); ly = M("y_j", 34, SLAVE).next_to(dy, UP)
+        self.play(Create(seg), FadeIn(dA, dB, lA, lB))
+        self.play(FadeIn(dy, ly))
+        drop = DashedLine(y, foot, color=INK)
+        fd = Dot(foot, color=ACC, radius=0.11)
+        lf = M("p(y_j)", 32, ACC).next_to(fd, DOWN + RIGHT, buff=0.1)
+        ra = RightAngle(Line(foot, y), Line(foot, B), length=0.25, color=INK)
+        self.play(Create(drop), FadeIn(fd, lf), Create(ra), run_time=1.5)
         self.hold()
 
-        self.say("b")
-        tags = VGroup(T("MSC Nastran: BCONECT glued contact", 26, MUTED),
-                      T("OptiStruct: TIE", 26, MUTED)).arrange(DOWN).shift(DOWN * 2.8)
-        self.play(FadeIn(tags))
-        self.wait(2)
-        gap = VGroup(*[Line(fdots[k].get_center(), fdots[k + 1].get_center(), color=BAD, stroke_width=6)
-                       for k in range(len(fdots) - 1)])
-        nt = T("continuity only at the slave nodes", 26, BAD).next_to(f, UP, buff=0.3)
-        self.play(Create(gap), FadeIn(nt))
-        self.hold()
-        self.play(FadeOut(VGroup(h, drops, fdots, f, tags, gap, nt)))
-
-        self.say("c")
-        h = self.panel("Radial basis functions (RL-RBF)")
-        smooth = FunctionGraph(lambda x: 0.35 * cap(x, 0.12) * 3 + 0.6, x_range=[-3, 3], color=GOOD, stroke_width=4)
-        bumps = VGroup(*[FunctionGraph(lambda x, c=p[0]: 0.6 + 0.9 * max(0, 1 - abs(x - c) / 1.6) ** 4 *
-                                       (4 * abs(x - c) / 1.6 + 1), x_range=[p[0] - 1.6, p[0] + 1.6],
-                                       color=MASTER, stroke_width=2, stroke_opacity=0.6) for p in mpts])
-        self.play(FadeIn(h), Create(bumps), run_time=2)
-        self.play(Create(smooth))
-        f = M(r"\Pi_{ji} = \frac{\phi_i(y_j) + \text{linear}}{\sum_k \cdots},\qquad \textstyle\sum_i \Pi_{ji} = 1",
-              40).shift(DOWN * 1.9)
-        self.play(Write(f))
-        self.hold()
-        self.play(FadeOut(VGroup(h, smooth, bumps, f)))
-
-        self.say("d")
-        h = self.panel("Mortar")
-        segs = VGroup(*[Polygon(mpts[k], mpts[k + 1], mpts[k + 1] + UP * 0.25, mpts[k] + UP * 0.25,
-                                stroke_width=0, fill_color=ACC, fill_opacity=0.3 + 0.1 * (k % 2))
-                        for k in range(4)])
-        self.play(FadeIn(h), FadeIn(segs))
-        f1 = M(r"\int_{\Gamma}(u_s - u_m)\,\psi_j\,d\Gamma = 0\quad\forall j", 42).shift(DOWN * 1.4)
-        f2 = M(r"\Pi = M_2^{-1} M_{21}", 50, GOOD).shift(DOWN * 2.6)
-        self.play(Write(f1))
-        self.play(Write(f2))
-        cut = T("needs the intersection of both meshes", 24, MUTED).to_edge(DOWN, buff=0.15)
-        self.play(FadeIn(cut))
-        self.hold()
-        self.play(FadeOut(VGroup(h, segs, f1, f2, cut)))
-
-        self.say("e")
-        h = self.panel("WACA: weighted average continuity")
-        hats = VGroup(*[Polygon(mpts[max(k - 1, 0)], mpts[k] + UP * 0.9, mpts[min(k + 1, 4)], stroke_color=MASTER,
-                                fill_color=MASTER, fill_opacity=0.2) for k in range(5)])
-        self.play(FadeIn(h), FadeIn(hats, lag_ratio=0.2))
-        f1 = M(r"\bar u_i = \frac{\int N_i\,u\,d\Gamma}{\int N_i\,d\Gamma}"
-               r"\quad\Rightarrow\quad \Pi^* = M_2^{-1} S_2\, \Pi_{\text{base}}\, S_1^{-1} M_1", 40).shift(DOWN * 1.6)
-        self.play(Write(f1))
-        f2 = T("lumped masses: Π* = Π_base (Deparis and Gervasio, 2022)", 24, MUTED).shift(DOWN * 2.8)
-        self.play(FadeIn(f2))
-        self.hold()
-        self.play(FadeOut(VGroup(h, hats, f1, f2)))
-
-        self.say("f")
-        h = self.panel("INTERNODES (Deparis, Forti, Quarteroni)")
-        a1 = CurvedArrow(mdots[1].get_center() + UP * 0.1, sdots[2].get_center() + UP * 0.3, color=MASTER,
-                         angle=-1.2)
-        a2 = CurvedArrow(sdots[5].get_center() + UP * 0.3, mdots[3].get_center() + UP * 0.1, color=ACC,
-                         angle=-1.2)
-        l1 = T("motion: Π₂₁", 24, MASTER).next_to(a1, UP, buff=0.1)
-        l2 = T("forces: Q", 24, ACC).next_to(a2, UP, buff=0.1)
-        self.play(FadeIn(h), Create(a1), FadeIn(l1))
-        self.play(Create(a2), FadeIn(l2))
-        f1 = M(r"u_2 = \Pi_{21}u_1,\qquad f_1 = M_1\,\Pi_{12}\,M_2^{-1} f_2", 42).shift(DOWN * 1.6)
-        sub = T("force → traction density → interpolate → integrate", 24, MUTED).shift(DOWN * 2.6)
-        self.play(Write(f1), FadeIn(sub))
-        self.hold()
-
-        self.say("g")
-        neq = M(r"M_1\,\Pi_{12}\,M_2^{-1} \;\neq\; \Pi_{21}^T", 50, BAD).shift(DOWN * 1.6)
-        self.play(FadeOut(sub), Transform(f1, neq))
-        pts = VGroup(T("not symmetric", 26), T("balances hold up to O(hᵖ)", 26),
-                     T("not expressible as MPC: an MPC always sends forces by Πᵀ", 26, ACC)
-                     ).arrange(DOWN, buff=0.2).to_edge(DOWN, buff=0.25)
-        self.play(LaggedStart(*[FadeIn(p) for p in pts], lag_ratio=0.8), run_time=3)
+        self.say("p2")
+        base = Line([-4, -2.9, 0], [4, -2.9, 0], color=MUTED)
+        N1 = Line([-4, -1.4, 0], [4, -2.9, 0], color=MASTER, stroke_width=4)
+        N2 = Line([-4, -2.9, 0], [4, -1.4, 0], color=GOOD, stroke_width=4)
+        l1 = M("N_1", 30, MASTER).next_to(N1.get_start(), LEFT); l2 = M("N_2", 30, GOOD).next_to(N2.get_end(), RIGHT)
+        xf = foot[0]
+        v = DashedLine([xf, foot[1], 0], [xf, -2.9, 0], color=ACC)
+        p1 = Dot([xf, -2.9 + 1.5 * (1 - t), 0], color=MASTER); p2 = Dot([xf, -2.9 + 1.5 * t, 0], color=GOOD)
+        t1 = M("N_1 = 0.75", 30, MASTER).next_to(p1, RIGHT, buff=0.2)
+        t2 = M("N_2 = 0.25", 30, GOOD).next_to(p2, RIGHT, buff=0.2).shift(DOWN * 0.15)
+        self.play(Create(base), Create(N1), Create(N2), FadeIn(l1, l2))
+        self.play(Create(v), FadeIn(p1, p2, t1, t2))
+        row = M(r"\pi_j = [\ \cdots\ 0\ \ \mathbf{0.75}\ \ \mathbf{0.25}\ \ 0\ \cdots\ ]", 40, SLAVE).to_edge(UP, 1.3)
+        self.play(Write(row))
         self.hold()
         self.clear()
+
+        self.say("p3")
+        self.title("1 · Projection: every slave node, one row each", MASTER)
+        sh = UP * 1.0
+        xs_m = np.linspace(-5, 1, 5)
+        mpts = [np.array([x, 0.35 * cap(x + 2, 0.12) * 3, 0]) + sh for x in xs_m]
+        mline = VMobject(color=MASTER, stroke_width=4).set_points_as_corners(mpts)
+        mdots = VGroup(*[Dot(p, color=MASTER, radius=0.08) for p in mpts])
+        sx = np.linspace(-4.7, 0.7, 8)
+        spts = [np.array([x, 0.35 * cap(x + 2, 0.12) * 3 + 0.3, 0]) + sh for x in sx]
+        sdots = VGroup(*[Dot(p, color=SLAVE, radius=0.07) for p in spts])
+        W = np.zeros((8, 5)); feet = []
+        for j, p in enumerate(spts):
+            best = None
+            for k in range(4):
+                a, b = mpts[k], mpts[k + 1]
+                tt = np.clip(np.dot(p - a, b - a) / np.dot(b - a, b - a), 0, 1)
+                q = a + tt * (b - a)
+                if best is None or np.linalg.norm(p - q) < best[0]:
+                    best = (np.linalg.norm(p - q), k, tt, q)
+            _, k, tt, q = best
+            W[j, k] += 1 - tt; W[j, k + 1] += tt; feet.append(q)
+        drops = VGroup(*[DashedLine(p, q, color=SLAVE, stroke_width=2) for p, q in zip(spts, feet)])
+        self.play(Create(mline), FadeIn(mdots), FadeIn(sdots))
+        self.play(Create(drops), run_time=2)
+        c = 0.42
+        cells = VGroup(*[Square(c, stroke_color=INK, stroke_width=1, fill_color=SLAVE, fill_opacity=W[i, j])
+                         .move_to([3.4 + j * c, 1.6 - i * c, 0]) for i in range(8) for j in range(5)])
+        pl = M(r"\Pi", 48).next_to(cells, LEFT, buff=0.3)
+        self.play(FadeIn(cells), FadeIn(pl))
+        self.bullets([("at most 2 non-zeros per row (4 on a quad face): very sparse", INK),
+                      ("shape functions sum to one → rows sum to one", GOOD)], y=-2.4)
+        self.hold()
+
+        self.say("p4")
+        tags = VGroup(T("MSC Nastran: BCONECT glued contact", 24, MUTED), T("OptiStruct: TIE", 24, MUTED)
+                      ).arrange(DOWN, aligned_edge=LEFT).move_to([3.9, -0.8, 0])
+        self.play(FadeIn(tags))
+        sline = VMobject(color=SLAVE, stroke_width=3).set_points_as_corners(spts)
+        gap = VGroup(*[Polygon(spts[j], spts[j + 1], feet[j + 1], feet[j], stroke_width=0, fill_color=BAD,
+                               fill_opacity=0.45) for j in range(7)])
+        self.play(Create(sline), FadeIn(gap))
+        nt = T("between slave nodes: gaps and overlaps", 26, BAD).move_to([-2, -0.9, 0])
+        self.play(FadeIn(nt))
+        self.hold()
+        self.clear()
+
+    # ------------------------------------------------------------------ RBF
+    def rbf(self):
+        self.say("r1")
+        self.title("2 · Radial basis functions (RL-RBF)", GOOD)
+        xm = np.linspace(-4.5, 4.5, 5)
+        ax = NumberLine(x_range=[-5.5, 5.5, 1], length=11, include_ticks=False, color=MUTED).shift(DOWN * 2.2)
+        to = lambda x, y: ax.n2p(x) + UP * y
+        mdots = VGroup(*[Dot(to(x, 0), color=MASTER, radius=0.1) for x in xm])
+        self.play(Create(ax), FadeIn(mdots))
+        sup = 3.0
+        bumps = VGroup(*[ax_plot(lambda x, c=c: 1.3 * wendland(abs(x - c) / sup), c - sup, c + sup, to, MASTER, 0.6)
+                         for c in xm])
+        self.play(LaggedStart(*[Create(b) for b in bumps], lag_ratio=0.3), run_time=2.5)
+        lab = M(r"\phi(r) = (1-r)^4(4r+1)\ \ \text{(Wendland } C^2)\quad +\ a + b\,x", 34).to_edge(UP, 1.3)
+        self.play(Write(lab))
+        self.hold()
+
+        self.say("r2")
+        vals = np.array([0.6, 1.5, 1.0, 1.9, 1.2])
+        stems = VGroup(*[Line(to(x, 0), to(x, v), color=MASTER, stroke_width=4) for x, v in zip(xm, vals)])
+        tips = VGroup(*[Dot(to(x, v), color=MASTER, radius=0.09) for x, v in zip(xm, vals)])
+        self.play(FadeOut(bumps), Create(stems), FadeIn(tips))
+        xx = np.linspace(-5.2, 5.2, 120)
+        fit_y = rbf_weights(xm, xx, sup) @ vals
+        curve = VMobject(color=GOOD, stroke_width=4).set_points_smoothly([to(x, y) for x, y in zip(xx, fit_y)])
+        self.play(Create(curve), run_time=2)
+        xs = np.linspace(-4.0, 4.0, 8)
+        ys = rbf_weights(xm, xs, sup) @ vals
+        vl = VGroup(*[DashedLine(to(x, 0), to(x, y), color=SLAVE, stroke_width=2) for x, y in zip(xs, ys)])
+        sd = VGroup(*[Dot(to(x, y), color=SLAVE, radius=0.08) for x, y in zip(xs, ys)])
+        self.play(Create(vl), FadeIn(sd))
+        self.wait(1.5)
+        card = rbf_weights(xm, xx, sup)[:, 1]
+        cc = VMobject(color=ACC, stroke_width=4).set_points_smoothly([to(x, 1.6 * y) for x, y in zip(xx, card)])
+        cl = T("cardinal function of node 2: 1 at its node, 0 at the others", 24, ACC).to_edge(UP, 1.3)
+        self.play(FadeOut(lab), FadeOut(stems), FadeOut(tips), FadeOut(curve), FadeOut(vl), FadeOut(sd),
+                  Create(cc), FadeIn(cl))
+        self.hold()
+
+        self.say("r3")
+        self.play(FadeOut(cc), FadeOut(cl), FadeOut(ax), FadeOut(mdots))
+        f = M(r"\Pi_{ji} = \frac{\psi_i(y_j)}{\sum_k \psi_k(y_j)}\qquad \textstyle\sum_i \Pi_{ji} = 1", 44).shift(UP * 0.8)
+        self.play(Write(f))
+        self.bullets([("linear part + row normalisation → constants reproduced", GOOD),
+                      ("no element search, smooth result", INK),
+                      ("many master nodes per row · nothing integrated over the surface", ACC)], y=-1.6)
+        self.hold()
+        self.clear()
+
+    # ------------------------------------------------------------------ mortar
+    def mortar(self):
+        self.say("m1")
+        self.title("3 · Mortar", SLAVE)
+        ax = NumberLine(x_range=[-5.5, 5.5, 1], length=11, include_ticks=False, color=MUTED).shift(DOWN * 0.2)
+        to = lambda x, y: ax.n2p(x) + UP * y
+        xm = np.linspace(-5, 5, 5); xs = np.linspace(-5, 5, 8)
+        um = 0.9 + 0.3 * np.sin(xm); us = 1.1 + 0.3 * np.sin(xs + 0.4)
+        ml = VMobject(color=MASTER, stroke_width=4).set_points_as_corners([to(x, y) for x, y in zip(xm, um)])
+        sl = VMobject(color=SLAVE, stroke_width=4).set_points_as_corners([to(x, y) for x, y in zip(xs, us)])
+        lm = T("u_m", 26, MASTER).next_to(ml, RIGHT); ls = T("u_s", 26, SLAVE).next_to(sl, RIGHT)
+        self.play(Create(ax), Create(ml), Create(sl), FadeIn(lm, ls))
+        xx = np.linspace(-5, 5, 200)
+        gap = VGroup(*[Line(to(x, np.interp(x, xm, um)), to(x, np.interp(x, xs, us)), color=BAD, stroke_width=2,
+                            stroke_opacity=0.6) for x in xx[::6]])
+        self.play(FadeIn(gap))
+        j = 3
+        hat = VMobject(color=SLAVE, stroke_width=3).set_points_as_corners(
+            [to(xs[j - 1], -1.8), to(xs[j], -0.6), to(xs[j + 1], -1.8)])
+        hl = M(r"\psi_j", 34, SLAVE).next_to(hat, RIGHT)
+        self.play(Create(hat), FadeIn(hl))
+        f = M(r"\int_\Gamma (u_s - u_m)\,\psi_j\,d\Gamma = 0\qquad \forall j", 44).to_edge(UP, 1.3)
+        self.play(Write(f))
+        self.hold()
+
+        self.say("m2")
+        self.play(FadeOut(gap), FadeOut(hat), FadeOut(hl))
+        f2 = M(r"\underbrace{\int_\Gamma u_s\,\psi_j}_{(M_2\,u_s)_j} \;=\; \underbrace{\int_\Gamma u_m\,\psi_j}_{(M_{21}\,u_m)_j}",
+               44).shift(DOWN * 2.2)
+        self.play(Write(f2), run_time=2.5)
+        self.hold()
+
+        self.say("m3")
+        f3 = M(r"\Pi = M_2^{-1} M_{21}", 54, GOOD).to_edge(UP, 1.3)
+        self.play(ReplacementTransform(f, f3), FadeOut(f2), FadeOut(ml), FadeOut(sl), FadeOut(lm), FadeOut(ls))
+        tm = VGroup(*[Line(to(x, -0.35), to(x, 0.35), color=MASTER, stroke_width=5) for x in xm])
+        ts = VGroup(*[Line(to(x, -0.25), to(x, 0.25), color=SLAVE, stroke_width=4) for x in xs])
+        self.play(FadeIn(tm), FadeIn(ts))
+        cuts = np.unique(np.r_[xm, xs])
+        pieces = VGroup(*[Line(to(a, 0), to(b, 0), color=[ACC, GOOD][k % 2], stroke_width=10)
+                          for k, (a, b) in enumerate(zip(cuts[:-1], cuts[1:]))])
+        self.play(Create(pieces), run_time=2)
+        lab = T("common refinement: each slave element cut by the master elements", 26, ACC).shift(DOWN * 1.4)
+        lab2 = T("in 3D: polygon clipping of every overlapping pair of faces", 24, MUTED).shift(DOWN * 2.0)
+        self.play(FadeIn(lab), FadeIn(lab2))
+        self.hold()
+
+        self.say("m4")
+        self.play(FadeOut(VGroup(tm, ts, pieces, lab, lab2, ax)))
+        self.bullets([("the reference method, optimal in theory", GOOD),
+                      ("Πᵀ integrates the tractions → local stresses converge", GOOD),
+                      ("cost: the intersection of the two meshes", ACC),
+                      ("lumped mortar avoids M₂⁻¹ but loses the accuracy", MUTED)], y=-0.6, size=28)
+        self.hold()
+        self.clear()
+
+    # ------------------------------------------------------------------ WACA
+    def waca(self):
+        self.say("w1")
+        self.title("4 · WACA: weighted average continuity", ACC)
+        b1 = VGroup(RoundedRectangle(corner_radius=0.15, width=4.4, height=1.2, color=MASTER, fill_opacity=0.15),
+                    T("cheap base operator\n(projection, RBF)", 24))
+        b2 = VGroup(RoundedRectangle(corner_radius=0.15, width=4.4, height=1.2, color=ACC, fill_opacity=0.15),
+                    T("continuity of averages,\nnot of point values", 24))
+        for b in (b1, b2):
+            b[1].move_to(b[0])
+        VGroup(b1, b2).arrange(RIGHT, buff=1.5)
+        ar = Arrow(b1.get_right(), b2.get_left(), color=INK)
+        self.play(FadeIn(b1))
+        self.play(GrowArrow(ar), FadeIn(b2))
+        self.hold()
+        self.clear()
+
+        self.say("w2")
+        self.title("4 · WACA: a weighted average around one node", ACC)
+        ax = NumberLine(x_range=[-5.5, 5.5, 1], length=11, include_ticks=False, color=MUTED).shift(DOWN * 1.6)
+        to = lambda x, y: ax.n2p(x) + UP * y
+        u = lambda x: 1.2 + 0.6 * np.sin(0.9 * x) + 0.15 * x
+        xx = np.linspace(-5.3, 5.3, 150)
+        uc = VMobject(color=INK, stroke_width=4).set_points_smoothly([to(x, u(x)) for x in xx])
+        ul = M("u(x)", 32).next_to(uc, RIGHT)
+        nodes = np.linspace(-5, 5, 6); i = 3; h = nodes[1] - nodes[0]
+        hat = VMobject(color=ACC, stroke_width=3).set_points_as_corners(
+            [to(nodes[i - 1], 0), to(nodes[i], 1.0), to(nodes[i + 1], 0)])
+        hl = M("N_i", 32, ACC).next_to(to(nodes[i], 1.0), UP)
+        nd = VGroup(*[Dot(to(x, 0), color=MASTER, radius=0.08) for x in nodes])
+        self.play(Create(ax), FadeIn(nd), Create(uc), FadeIn(ul))
+        self.play(Create(hat), FadeIn(hl))
+        xs = np.linspace(nodes[i - 1], nodes[i + 1], 60)
+        Ni = lambda x: np.maximum(0, 1 - abs(x - nodes[i]) / h)
+        area = Polygon(*[to(x, 0) for x in xs], *[to(x, Ni(x) * u(x) * 0.8) for x in xs[::-1]], stroke_width=0,
+                       fill_color=ACC, fill_opacity=0.4)
+        self.play(FadeIn(area))
+        avg = np.trapz(Ni(xs) * u(xs), xs) / np.trapz(Ni(xs), xs)
+        bar = Line(to(nodes[i - 1], avg), to(nodes[i + 1], avg), color=GOOD, stroke_width=5)
+        f = M(r"\bar u_i = \frac{\int N_i\,u\,d\Gamma}{\int N_i\,d\Gamma} = \frac{(M u)_i}{(S\mathbf 1)_i}", 42,
+              ).to_edge(UP, 1.3)
+        self.play(Write(f), Create(bar), run_time=2)
+        self.hold()
+        self.clear()
+
+        self.say("w3")
+        self.title("4 · WACA: interpolate the averages", ACC)
+        f = M(r"\Pi^* = \underbrace{M_2^{-1} S_2}_{\text{averages}\to\text{values}}\;"
+              r"\underbrace{\Pi_{\text{base}}}_{\text{interpolate averages}}\;"
+              r"\underbrace{S_1^{-1} M_1}_{\text{values}\to\text{averages}}", 46)
+        self.play(Write(f), run_time=3)
+        sub = T("only the mass matrix of each side · no intersection", 28, GOOD).shift(DOWN * 2.0)
+        self.play(FadeIn(sub))
+        self.hold()
+        self.clear()
+
+        self.say("w4")
+        self.title("4 · WACA: the lumped limit", ACC)
+        f = M(r"M_k = S_k\ (\text{lumped})\quad\Rightarrow\quad \Pi^* = S_2^{-1}S_2\,\Pi_{\text{base}}\,S_1^{-1}S_1"
+              r" = \Pi_{\text{base}}", 42).shift(UP * 0.6)
+        self.play(Write(f), run_time=2.5)
+        self.bullets([("pointed out by Deparis and Gervasio (2022)", MUTED),
+                      ("keeps the symmetry and the force balance of its base", GOOD)], y=-1.4)
+        self.hold()
+        self.clear()
+
+    # ------------------------------------------------------------------ INTERNODES
+    def internodes(self):
+        self.say("i1")
+        self.title("5 · INTERNODES (Deparis, Forti, Quarteroni)", BAD)
+        ym, ys = -1.6, 1.2
+        xm = np.linspace(-5, 5, 5); xs = np.linspace(-5, 5, 8)
+        lm = Line([-5.5, ym, 0], [5.5, ym, 0], color=MASTER, stroke_width=4)
+        ls = Line([-5.5, ys, 0], [5.5, ys, 0], color=SLAVE, stroke_width=4)
+        dm = VGroup(*[Dot([x, ym, 0], color=MASTER, radius=0.1) for x in xm])
+        ds = VGroup(*[Dot([x, ys, 0], color=SLAVE, radius=0.08) for x in xs])
+        tm = T("master", 24, MASTER).next_to(lm, LEFT); ts = T("slave", 24, SLAVE).next_to(ls, LEFT)
+        fit(VGroup(lm, ls, tm, ts))
+        self.play(Create(lm), Create(ls), FadeIn(dm, ds, tm, ts))
+        arrows = VGroup(*[Arrow([x, ym + 0.15, 0], [x, ys - 0.15, 0], buff=0, color=MASTER, stroke_width=3,
+                                max_tip_length_to_length_ratio=0.08) for x in xs])
+        lab = M(r"u_2 = \Pi_{21}\,u_1\quad(\text{Lagrange or RBF interpolation})", 36, MASTER).to_edge(UP, 1.3)
+        self.play(LaggedStart(*[GrowArrow(a) for a in arrows], lag_ratio=0.1), Write(lab), run_time=2)
+        self.hold()
+
+        self.say("i2")
+        self.play(FadeOut(arrows), FadeOut(lab))
+        fs = 0.4 + 0.5 * np.sin(xs / 2 + 1) ** 2
+        fa = VGroup(*[Arrow([x, ys + 0.1 + f * 1.2, 0], [x, ys + 0.1, 0], buff=0, color=SLAVE, stroke_width=4,
+                            max_tip_length_to_length_ratio=0.25) for x, f in zip(xs, fs)])
+        s1 = T("1. nodal forces f₂", 24, SLAVE).to_corner(UR).shift(DOWN * 1.0)
+        self.play(LaggedStart(*[GrowArrow(a) for a in fa], lag_ratio=0.1), FadeIn(s1))
+        xx = np.linspace(-5, 5, 80)
+        dens = np.interp(xx, xs, fs)
+        dpoly = Polygon(*[[x, ys, 0] for x in xx], *[[x, ys + 0.9 * d, 0] for x, d in zip(xx[::-1], dens[::-1])],
+                        stroke_width=0, fill_color=SLAVE, fill_opacity=0.45)
+        s2 = M(r"2.\ \lambda_2 = M_2^{-1} f_2", 30, SLAVE).next_to(s1, DOWN, aligned_edge=LEFT)
+        self.play(ReplacementTransform(fa, dpoly), FadeIn(s2))
+        dpm = dpoly.copy().shift(DOWN * (ys - ym)).set_fill(GOOD, 0.45)
+        s3 = M(r"3.\ \lambda_1 = \Pi_{12}\,\lambda_2", 30, GOOD).next_to(s2, DOWN, aligned_edge=LEFT)
+        self.play(TransformFromCopy(dpoly, dpm), FadeIn(s3), run_time=2)
+        fm = VGroup(*[Arrow([x, ym - 0.1 - 1.0, 0], [x, ym - 0.1, 0], buff=0, color=GOOD, stroke_width=6,
+                            max_tip_length_to_length_ratio=0.25) for x in xm])
+        s4 = M(r"4.\ f_1 = M_1\,\lambda_1", 30, GOOD).next_to(s3, DOWN, aligned_edge=LEFT)
+        self.play(ReplacementTransform(dpm, fm), FadeIn(s4))
+        self.hold()
+        self.clear()
+
+        self.say("i3")
+        self.title("5 · INTERNODES: two different paths", BAD)
+        f = M(r"Q = M_1\,\Pi_{12}\,M_2^{-1}\;\neq\;\Pi_{21}^T", 54).shift(UP * 0.6)
+        self.play(Write(f), run_time=2)
+        self.bullets([("not symmetric", INK), ("force and moment balance: up to the interpolation error", ACC)],
+                     y=-1.4)
+        self.hold()
+
+        self.say("i4")
+        mpc = M(r"\text{MPC:}\quad u_s = \Pi u_m\ \Rightarrow\ f_m = \Pi^T f_s\ \text{always}", 40, BAD).shift(DOWN * 2.8)
+        self.play(Write(mpc))
+        self.hold()
+        self.clear()
+
+    # ------------------------------------------------------------------ summary
+    def summary(self):
+        self.say("s1")
+        l = VGroup(T("nodal", 40, ACC, weight=BOLD), T("act on point values", 24, MUTED),
+                   T("projection", 30), T("radial basis functions", 30)).arrange(DOWN, buff=0.35)
+        r = VGroup(T("integral", 40, GOOD, weight=BOLD), T("involve mass matrices", 24, MUTED),
+                   T("mortar", 30), T("WACA", 30), T("INTERNODES", 30)).arrange(DOWN, buff=0.35)
+        VGroup(l, r).arrange(RIGHT, buff=3.0, aligned_edge=UP)
+        self.play(FadeIn(l, lag_ratio=0.3), run_time=2)
+        self.play(FadeIn(r, lag_ratio=0.3), run_time=2)
+        k = T("this will decide which methods converge", 28, SLAVE).to_edge(DOWN, buff=0.6)
+        self.play(FadeIn(k))
+        self.hold()
+        self.clear()
+
+
+def ax_plot(f, x0, x1, to, color, op=1.0):
+    xs = np.linspace(x0, x1, 60)
+    return VMobject(color=color, stroke_width=3, stroke_opacity=op).set_points_smoothly([to(x, f(x)) for x in xs])
 
 
 # =========================================================================== 4
@@ -719,62 +970,62 @@ class C06_Family(Chapter):
 S3 = 0.2           # scene units per mm
 R_CAP = 25.0       # interface radius [mm]
 EXAG = 2.5         # vertical exaggeration of the cap, for display
+GAP = 0.14         # spacing between layers in the exploded view
 
 
 def z_iface(x, y):
-    """Spherical cap of the benchmark (R = 25 mm), in scene units, exaggerated."""
+    """Spherical cap of the benchmark (R = 25 mm), in scene units, exaggerated. Every node layer follows it."""
     xm, ym = x / S3, y / S3
     return -EXAG * S3 * (R_CAP - np.sqrt(R_CAP ** 2 - xm ** 2 - ym ** 2))
 
 
-def stress_color(x):
-    """Bending stress σzz ∝ x: blue (compression) → white → red (tension)."""
-    t = (x + 1) / 2
-    return interpolate_color(ManimColor("#3B6FD8"), WHITE, 2 * t) if t < 0.5 else \
-        interpolate_color(WHITE, ManimColor("#D8443B"), 2 * t - 2 * 0.5)
-
-
-def block_faces(n, nz, z0, z1, color, opacity=0.85):
-    """Outer faces of a block of hexahedra whose layers follow the cap (as in the paper meshes)."""
+def node_surface_lines(n, z0, color, width=1.2):
+    """Element edges of one node layer (the cap translated to z0): one VMobject with 2(n+1) polylines."""
     xs = np.linspace(-1, 1, n + 1)
-    zs = np.linspace(0, 1, nz + 1)
+    v = VMobject(color=color, stroke_width=width)
+    for a in xs:
+        v.start_new_path([a, -1, z0 + z_iface(a, -1)])
+        v.add_points_as_corners([[a, b, z0 + z_iface(a, b)] for b in xs[1:]])
+        v.start_new_path([-1, a, z0 + z_iface(-1, a)])
+        v.add_points_as_corners([[b, a, z0 + z_iface(b, a)] for b in xs[1:]])
+    return v
 
-    def P(x, y, t):
-        zb = z0 + z_iface(x, y) if z0 > -0.5 else z0
-        zt = z1 + z_iface(x, y) if z1 > -0.5 else z1
-        # the slave layers follow the cap, the master ones too (z0/z1 = None-like handled by caller)
-        return np.array([x, y, zb + t * (zt - zb)])
 
-    faces = VGroup()
-    for side in range(4):
-        for i in range(n):
-            for k in range(nz):
-                a, b = xs[i], xs[i + 1]
-                if side == 0:
-                    q = [P(a, -1, zs[k]), P(b, -1, zs[k]), P(b, -1, zs[k + 1]), P(a, -1, zs[k + 1])]
-                elif side == 1:
-                    q = [P(1, a, zs[k]), P(1, b, zs[k]), P(1, b, zs[k + 1]), P(1, a, zs[k + 1])]
-                elif side == 2:
-                    q = [P(a, 1, zs[k]), P(b, 1, zs[k]), P(b, 1, zs[k + 1]), P(a, 1, zs[k + 1])]
-                else:
-                    q = [P(-1, a, zs[k]), P(-1, b, zs[k]), P(-1, b, zs[k + 1]), P(-1, a, zs[k + 1])]
-                faces.add(Polygon(*q, stroke_color=INK, stroke_width=0.6, fill_color=color, fill_opacity=opacity))
-    for tz in (0.0, 1.0):
-        for i in range(n):
-            for j in range(n):
-                q = [P(xs[i], xs[j], tz), P(xs[i + 1], xs[j], tz), P(xs[i + 1], xs[j + 1], tz),
-                     P(xs[i], xs[j + 1], tz)]
-                faces.add(Polygon(*q, stroke_color=INK, stroke_width=0.6, fill_color=color, fill_opacity=opacity))
-    return faces
+def node_surface_fill(n, z0, color, op):
+    xs = np.linspace(-1, 1, 4 * n + 1)
+    per = ([[x, -1] for x in xs] + [[1, y] for y in xs[1:]] + [[x, 1] for x in xs[::-1][1:]] +
+           [[-1, y] for y in xs[::-1][1:-1]])
+    return Polygon(*[[x, y, z0 + z_iface(x, y)] for x, y in per], stroke_width=0, fill_color=color, fill_opacity=op)
+
+
+def brick_layer(n, zb, h, color, op=0.55):
+    """One layer of n x n hexahedra between the node layers zb and zb + h: bottom surface, front and right sides."""
+    xs = np.linspace(-1, 1, n + 1)
+    g = VGroup(node_surface_fill(n, zb, color, op), node_surface_lines(n, zb, INK, 0.8))
+    for side in ("front", "right"):
+        if side == "front":
+            bot = [[x, -1, zb + z_iface(x, -1)] for x in xs]
+        else:
+            bot = [[1, y, zb + z_iface(1, y)] for y in xs]
+        top = [[p[0], p[1], p[2] + h] for p in bot]
+        g.add(Polygon(*bot, *top[::-1], stroke_width=0, fill_color=color, fill_opacity=min(1, op + 0.3)))
+        v = VMobject(color=INK, stroke_width=0.8)
+        for p, q in zip(bot, top):
+            v.start_new_path(p); v.add_line_to(q)
+        v.start_new_path(top[0]); v.add_points_as_corners(top[1:])
+        g.add(v)
+    return g
+
+
+def hex_edges(x0, x1, y0, y1, zb, h, color):
+    c = [[x, y, zb + z_iface(x, y) + dz] for dz in (0, h) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    e = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7)]
+    return VGroup(*[Line(c[a], c[b], color=color, stroke_width=5) for a, b in e]), \
+        VGroup(*[Dot3D(p, radius=0.03, color=color) for p in c])
 
 
 def iface_grid(n, color, width):
-    xs = np.linspace(-1, 1, n + 1)
-    g = VGroup()
-    for x in xs:
-        g.add(VMobject(color=color, stroke_width=width).set_points_as_corners([[x, y, z_iface(x, y)] for y in xs]))
-        g.add(VMobject(color=color, stroke_width=width).set_points_as_corners([[y, x, z_iface(y, x)] for y in xs]))
-    return g
+    return node_surface_lines(n, 0.0, color, width)
 
 
 class C07_UseCase(Narrated, ThreeDScene):
@@ -790,79 +1041,111 @@ class C07_UseCase(Narrated, ThreeDScene):
         self.play(FadeIn(card), run_time=0.8); self.wait(1.4); self.play(FadeOut(card), run_time=0.6)
         self.remove(card)
 
-        self.set_camera_orientation(phi=68 * DEGREES, theta=-50 * DEGREES, zoom=0.75, frame_center=[0, 0, -0.6])
-        slave = block_faces(10, 10, 0.0, 2.0, SLAVE, 0.75)       # 10 x 10 x 10, 10 mm high
-        master = block_faces(5, 20, -4.0, 0.0, MASTER, 0.75)     # 5 x 5 x 20, 20 mm high
-        # master: bottom flat at z = -4, top on the cap
-        for f in master:
-            pts = f.get_vertices()
+        self.set_camera_orientation(phi=70 * DEGREES, theta=-55 * DEGREES, zoom=0.55, frame_center=[0, 0, 0.2])
+        hm, hs = 0.2, 0.2                                   # 1 mm layers: master 20 mm, slave 10 mm
+        master = [brick_layer(5, -4.0 + k * hm, hm, MASTER) for k in range(20)]
+        slave = [brick_layer(10, k * hs, hs, SLAVE) for k in range(10)]
+        top_m = node_surface_lines(5, 0.0, INK, 0.8)
+        top_s = VGroup(node_surface_fill(10, 2.0, SLAVE, 0.55), node_surface_lines(10, 2.0, INK, 0.8))
+        # exploded positions
+        for k, L in enumerate(master):
+            L.shift(OUT * GAP * k)
+        top_m.shift(OUT * GAP * 20)
+        for k, L in enumerate(slave):
+            L.shift(OUT * (GAP * (21 + k) + 0.3))
+        top_s.shift(OUT * (GAP * 31 + 0.3))
         self.say("a")
-        h = T("Benchmark of the 2018 paper: two hex8 blocks glued on one face", 28)
+        h = fit(T("Benchmark of the 2018 paper: two blocks of hex8 bricks glued on one face", 28))
         self.flat(h); h.to_edge(UP, buff=0.3)
-        self.play(FadeIn(h), Create(master), run_time=3)
-        self.play(Create(slave), run_time=3)
-        self.begin_ambient_camera_rotation(rate=0.04)
+        self.play(FadeIn(h))
+        self.play(LaggedStart(*[FadeIn(L, shift=IN * 0.4) for L in master], lag_ratio=0.35), run_time=5)
+        self.add(top_m)
+        self.play(LaggedStart(*[FadeIn(L, shift=IN * 0.4) for L in slave], lag_ratio=0.35), FadeIn(top_s),
+                  run_time=4)
+        k = 10
+        edges, nodes = hex_edges(0.6, 1.0, -1.0, -0.6, -4.0 + k * hm, hm, ACC)
+        VGroup(edges, nodes).shift(OUT * GAP * k)
+        bl = T("one hex8 brick: 8 nodes", 26, ACC)
+        self.flat(bl); bl.to_corner(DR, buff=0.5)
+        self.play(Create(edges), FadeIn(nodes), FadeIn(bl))
         self.hold()
 
         self.say("b")
-        info = VGroup(T("slave (upper): 10 × 10 × 10", 26, SLAVE), T("master (lower): 5 × 5 × 20", 26, MASTER),
+        info = VGroup(T("master (lower): 5 × 5 × 20 bricks", 26, MASTER), T("slave (upper): 10 × 10 × 10 bricks", 26, SLAVE),
                       T("section 10 × 10 mm, steel, E = 210 GPa, ν = 0.3", 24, INK)).arrange(DOWN, aligned_edge=LEFT)
         info.to_corner(DL, buff=0.4)
         self.flat(info)
-        self.play(FadeIn(info, lag_ratio=0.4), run_time=2)
+        self.play(FadeIn(info, lag_ratio=0.4), FadeOut(bl), run_time=2)
+        self.wait(2)
+        anims = [L.animate.shift(IN * GAP * k) for k, L in enumerate(master)]
+        anims += [top_m.animate.shift(IN * GAP * 20), edges.animate.shift(IN * GAP * 10),
+                  nodes.animate.shift(IN * GAP * 10)]
+        anims += [L.animate.shift(IN * (GAP * (21 + k) + 0.3)) for k, L in enumerate(slave)]
+        anims += [top_s.animate.shift(IN * (GAP * 31 + 0.3))]
+        self.play(*anims, run_time=4)
+        self.play(FadeOut(edges), FadeOut(nodes))
+        self.move_camera(zoom=0.75, frame_center=[0, 0, -0.9], run_time=1.5)
         self.hold()
 
         self.say("c")
-        self.stop_ambient_camera_rotation()
         self.play(FadeOut(info))
-        self.play(slave.animate.shift(OUT * 1.6), master.animate.shift(IN * 0.4), run_time=2)
-        gs = iface_grid(10, SLAVE, 3).shift(OUT * 0.2)
-        gm = iface_grid(5, MASTER, 5).shift(IN * 0.0)
+        sblk = VGroup(*slave, top_s); mblk = VGroup(*master, top_m)
+        self.play(sblk.animate.shift(OUT * 1.6), run_time=2)
+        gs = iface_grid(10, SLAVE, 3).shift(OUT * 0.25)
+        gm = iface_grid(5, MASTER, 5)
         self.move_camera(phi=50 * DEGREES, theta=-35 * DEGREES, zoom=1.6, frame_center=[0, 0, 0.3], run_time=2,
-                         added_anims=[slave.animate.set_fill(opacity=0.08).set_stroke(opacity=0.15),
-                                      master.animate.set_fill(opacity=0.08).set_stroke(opacity=0.15)])
+                         added_anims=[sblk.animate.set_opacity(0.06), mblk.animate.set_opacity(0.06)])
         self.play(Create(gm), Create(gs), run_time=2)
-        lab = VGroup(T("spherical cap, R = 25 or 100 mm (shown ×2.5)", 26),
-                     T("two facetings of one surface: gaps and overlaps", 26, ACC)).arrange(DOWN).to_edge(DOWN, 0.35)
-        self.flat(lab)
+        lab = VGroup(T("spherical cap, R = 25 or 100 mm, or flat (curvature shown ×2.5)", 26),
+                     T("two facetings of one surface: gaps and overlaps", 26, ACC)).arrange(DOWN)
+        self.flat(lab); fit(lab).to_edge(DOWN, 0.35)
         self.play(FadeIn(lab))
-        self.play(gs.animate.shift(IN * 0.2), run_time=2)
+        self.play(gs.animate.shift(IN * 0.25), run_time=2)
         self.hold()
 
         self.say("d")
         self.play(FadeOut(lab), FadeOut(gs), FadeOut(gm))
-        self.move_camera(phi=72 * DEGREES, theta=-60 * DEGREES, zoom=0.75, frame_center=[0, 0, -0.6], run_time=2,
-                         added_anims=[slave.animate.shift(IN * 1.6).set_fill(opacity=0.85).set_stroke(opacity=1),
-                                      master.animate.shift(OUT * 0.4).set_fill(opacity=0.85).set_stroke(opacity=1)])
-        # 3-2-1 supports at the bottom corners
-        sup = VGroup(*[Cone(base_radius=0.12, height=0.3, direction=OUT, fill_color=GOOD, fill_opacity=1,
-                            stroke_width=0).move_to(p) for p in ([-1, -1, -4.2], [1, -1, -4.2], [-1, 1, -4.2])])
-        self.play(FadeIn(sup))
-        # loads: arrows on the top face, linear in x (bending)
-        arrows = VGroup(*[Arrow3D([x, 0, 2.15], [x, 0, 2.15 + 0.6 * x], color=stress_color(x), thickness=0.012)
-                          for x in np.linspace(-1, 1, 6) if abs(x) > 0.05])
-        lab = T("3-2-1 supports · pure bending σzz = κx / a · complete 2×2×2 integration", 24)
-        self.flat(lab); lab.to_edge(DOWN, buff=0.35)
-        self.play(FadeIn(arrows), FadeIn(lab))
+        self.move_camera(phi=72 * DEGREES, theta=-60 * DEGREES, zoom=0.75, frame_center=[0, 0, -0.9], run_time=2.5,
+                         added_anims=[sblk.animate.shift(IN * 1.6).set_opacity(1), mblk.animate.set_opacity(1)])
+        for L in list(master) + list(slave) + [top_s]:
+            L[0].set_fill(opacity=0.55)
+        zb = -4.0 + z_iface(1, 1) - 0.05
+        plate = Polygon([-1.5, -1.5, zb], [1.5, -1.5, zb], [1.5, 1.5, zb], [-1.5, 1.5, zb], stroke_color=GOOD,
+                        stroke_width=3, fill_color=GOOD, fill_opacity=0.35)
+        hatch = VGroup(*[Line([a, -1.5, zb], [a - 0.4, -1.5, zb - 0.4], color=GOOD, stroke_width=3)
+                         for a in np.linspace(-1.3, 1.5, 8)])
+        cl = T("bottom face clamped: u = 0", 28, GOOD)
+        self.flat(cl); cl.to_corner(DL, buff=0.5)
+        self.play(FadeIn(plate), Create(hatch), FadeIn(cl))
+        self.wait(1.5)
+        pts = [[x, y, 2.0 + z_iface(x, y) + 0.02] for x in np.linspace(-0.7, 0.7, 3) for y in np.linspace(-0.7, 0.7, 3)]
+        axial = VGroup(*[Arrow3D(p, np.array(p) + OUT * 0.7, color=ACC, thickness=0.012) for p in pts])
+        bend = VGroup(*[Arrow3D(p, np.array(p) + (OUT + RIGHT) * 0.5, color=ACC, thickness=0.012) for p in pts])
+        tl = T("top face: uniform traction 30.25 MPa along z (pure traction)", 26, ACC)
+        tl2 = T("…or along z and x (bending-traction)", 26, ACC)
+        self.flat(tl, tl2); VGroup(tl, tl2).arrange(DOWN, aligned_edge=RIGHT).to_corner(DR, buff=0.4)
+        self.play(FadeIn(axial), FadeIn(tl))
+        self.wait(2)
+        self.play(ReplacementTransform(axial, bend), FadeIn(tl2))
         self.hold()
 
         self.say("e")
-        self.play(FadeOut(arrows))
-        for blk in (slave, master):
-            for f in blk:
-                f.set_fill(stress_color(np.clip(f.get_center()[0], -1, 1)), opacity=0.95)
-        self.play(FadeIn(Text("")), slave.animate.set_stroke(opacity=0.6), run_time=0.5)
-        kappa = 0.10
+        self.play(FadeOut(tl), FadeOut(tl2), FadeOut(cl))
+        bot = -4.25
 
-        def bend(p):
-            z = p[2] + 1.0
-            return np.array([p[0] - kappa * z ** 2 / 2, p[1], p[2] + kappa * p[0] * z])
+        def bendf(p):
+            s = max(p[2] - bot, 0) / 6.25
+            return np.array([p[0] + 0.9 * s * s * (3 - s) / 2, p[1], p[2]])
 
-        exact = fit(T("exact solution known: constant or linear stress → any error comes from the tie", 26, GOOD), 12.4)
-        self.flat(exact); exact.to_edge(UP, buff=0.3)
-        self.play(FadeOut(h), FadeIn(exact))
-        self.play(ApplyPointwiseFunction(bend, VGroup(slave, master)), run_time=3)
-        self.begin_ambient_camera_rotation(rate=0.06)
+        dl = T("deformed shape, illustrative (bending-traction)", 24, MUTED)
+        self.flat(dl); dl.to_corner(DL, buff=0.4)
+        self.play(ApplyPointwiseFunction(bendf, VGroup(sblk, mblk, bend)), FadeIn(dl), run_time=3)
+        ref = VGroup(T("reference: conforming mesh of the same size (tie exact)", 26, GOOD),
+                     T("patch tests: statically determinate supports, exact solution known", 24, MUTED)
+                     ).arrange(DOWN)
+        self.flat(ref); fit(ref).to_edge(DOWN, buff=0.3)
+        self.play(FadeOut(h), FadeOut(dl), FadeIn(ref))
+        self.begin_ambient_camera_rotation(rate=0.05)
         self.hold()
         self.stop_ambient_camera_rotation()
 
@@ -1077,18 +1360,29 @@ class C09_Convergence(Chapter):
         D = conv_data()
         self.say("a")
         h = self.header("Both meshes refined together: four levels")
-        lv = VGroup(*[VGroup(Square(1.0 / k * 2.2, color=SLAVE).set_fill(opacity=0),
-                             T(f"k = {k}\nupper {4 * k}×{4 * k}\nlower {3 * k}×{3 * k}", 22)).arrange(DOWN)
-                      for k in (1, 2, 3, 4)]).arrange(RIGHT, buff=0.6)
-        for g, k in zip(lv, (1, 2, 3, 4)):
-            sq = g[0]
-            n = 4 * k
-            lines = VGroup(*[Line(sq.get_corner(DL) + RIGHT * sq.width * i / n, sq.get_corner(UL) + RIGHT * sq.width * i / n,
-                                  stroke_width=1, color=SLAVE) for i in range(1, n)],
-                           *[Line(sq.get_corner(DL) + UP * sq.width * i / n, sq.get_corner(DR) + UP * sq.width * i / n,
-                                  stroke_width=1, color=SLAVE) for i in range(1, n)])
-            g.add(lines)
-        self.play(LaggedStart(*[FadeIn(g) for g in lv], lag_ratio=0.5), run_time=4)
+        side = 4.6
+
+        def level(k):
+            sq = Square(side, color=INK, stroke_width=2).shift(LEFT * 2.2 + DOWN * 0.4)
+            g = VGroup(sq)
+            for n, col, w in ((3 * k, MASTER, 5), (4 * k, SLAVE, 2)):
+                for i in range(1, n):
+                    o = side * i / n
+                    g.add(Line(sq.get_corner(DL) + RIGHT * o, sq.get_corner(UL) + RIGHT * o, color=col, stroke_width=w))
+                    g.add(Line(sq.get_corner(DL) + UP * o, sq.get_corner(DR) + UP * o, color=col, stroke_width=w))
+            lab = VGroup(T(f"level k = {k}", 36, INK, weight=BOLD), T(f"slave (upper): {4 * k} × {4 * k}", 28, SLAVE),
+                         T(f"master (lower): {3 * k} × {3 * k}", 28, MASTER),
+                         T(f"h = {2.5 / k:.3g} mm", 28, MUTED)).arrange(DOWN, aligned_edge=LEFT, buff=0.3)
+            lab.next_to(sq, RIGHT, buff=0.8)
+            return VGroup(g, lab)
+
+        cur = level(1)
+        self.play(FadeIn(cur))
+        for k in (2, 3, 4):
+            self.wait(1.2)
+            nxt = level(k)
+            self.play(ReplacementTransform(cur, nxt), run_time=1.5)
+            cur = nxt
         self.hold()
         self.clear()
 
