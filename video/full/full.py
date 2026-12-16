@@ -19,6 +19,8 @@ AUDIO = HERE / "audio"
 IMG = HERE / "img"
 DUR = json.load(open(AUDIO / "durations.json"))
 PAUSE = 0.6
+CUES = {}
+(HERE / "cues").mkdir(exist_ok=True)
 
 BG = "#14213D"
 INK = "#F7F6F2"
@@ -47,6 +49,11 @@ def fit(m, w=12.8):
     return m
 
 
+def pct(e):
+    """A relative error in percent; below 1e-12 % it is round-off: shown as such, not as 0.0e+00."""
+    return "< 1e-12 % (round-off)" if e < 1e-12 else f"{e:.2g} %"
+
+
 def M(s, size=40, color=INK):
     return MathTex(s, font_size=size, color=color)
 
@@ -55,9 +62,15 @@ class Narrated:
     """Mixin: ``say`` starts a narration clip, ``hold`` waits until it has ended."""
     CH = ""
 
+    def tear_down(self):
+        CUES.setdefault(type(self).__name__, []).append(("END", round(self.renderer.time, 4)))
+        json.dump(CUES, open(HERE / "cues" / f"{type(self).__name__}.json", "w"), indent=1)
+
     def say(self, key):
         name = f"{self.CH}_{key}"
-        self.add_sound(str(AUDIO / f"{name}.wav"))
+        # The voice track is mixed by build.sh from these cues, not by manim (its own mixing drops clips).
+        CUES.setdefault(type(self).__name__, []).append((name, round(self.renderer.time, 4)))
+        json.dump(CUES, open(HERE / "cues" / f"{type(self).__name__}.json", "w"), indent=1)
         self._end = self.renderer.time + DUR[name] + PAUSE
 
     def hold(self):
@@ -822,7 +835,7 @@ class C05_Correction(Chapter):
         self.say("e")
         h = self.header("A theorem, not an approximation")
         th = M(r"\Pi B_1 = B_2 \;\Rightarrow\; B_1^T f_m = (\Pi B_1)^T f_s = B_2^T f_s", 46)
-        sub = T("rigid modes reproduced  ⇒  resultant and moment exact, for every load", 28, GOOD).shift(DOWN * 1.3)
+        sub = fit(T("rigid modes reproduced  ⇒  resultant and moment exact, for every load", 28, GOOD), 12).shift(DOWN * 1.3)
         self.play(Write(th), run_time=2.5)
         self.play(FadeIn(sub))
         self.hold()
@@ -837,11 +850,11 @@ class C05_Correction(Chapter):
         self.play(Create(A.geom), FadeIn(A.sarrows))
         a0 = A.marrows(None, ACC)
         e0, e1 = A.out[None][1], A.out["rigid"][1]
-        t0 = T(f"moment error {e0:.1f} %", 36, ACC, weight=BOLD).to_corner(DR)
+        t0 = T(f"moment error {e0:.1f} %", 36, ACC, weight=BOLD).to_corner(UR).shift(DOWN * 1.5)
         self.play(FadeIn(a0), FadeIn(t0))
         self.wait(1.5)
         a1 = A.marrows("rigid", GOOD)
-        t1 = T(f"moment error {e1:.1e} %", 36, GOOD, weight=BOLD).to_corner(DR)
+        t1 = T(f"moment error {pct(e1)}", 36, GOOD, weight=BOLD).to_corner(UR).shift(DOWN * 1.5)
         self.play(Transform(a0, a1), Transform(t0, t1), run_time=2)
         self.hold()
         self.clear()
