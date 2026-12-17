@@ -19,7 +19,7 @@ CLIPS = {
     "projection": ("C03_Strategies", "p2", 0.0, 11),
     "projection_rows": ("C03_Strategies", "p3", 0.5, 11),
     "rbf": ("C03_Strategies", "r2", 0.0, 14),
-    "mortar": ("C03_Strategies", "m3", 0.0, 10),
+    "mortar": ("C03_Strategies", "m3b", 0.0, 24),
     "waca": ("C03_Strategies", "w2", 0.0, 11),
     "internodes": ("C03_Strategies", "i2", 0.0, 14),
     "moment": ("C04_Moment", "b", 0.0, 12),
