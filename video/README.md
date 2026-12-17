@@ -29,7 +29,7 @@ resultant and moment. It is embedded in `presentation/ncmproj_nastran_optistruct
 manim -qh deck_to_mpc.py DeckToMPC
 ```
 
-## Full narrated video (22.5 minutes)
+## Full narrated video (23.4 minutes)
 
 `full/ncmproj_full.mp4` (1080p30, narrated with Kokoro, voice `am_michael`) explains the whole
 work in ten chapters: the problem, the tie operator Π (rows and columns), the strategies

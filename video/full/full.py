@@ -337,6 +337,60 @@ class C02_Tie(Chapter):
         self.clear()
 
 
+# --------------------------------------------------------------------------- an interface surface (mortar)
+def quad_mesh(n, size, angle=0.0):
+    """Nodes and counter-clockwise faces of a square grid of n x n quads, centred at 0 and turned by angle."""
+    t = np.linspace(-size / 2, size / 2, n + 1)
+    x, y = np.meshgrid(t, t, indexing="xy")
+    c, s = np.cos(angle), np.sin(angle)
+    nodes = np.column_stack([c * x.ravel() - s * y.ravel(), s * x.ravel() + c * y.ravel()])
+    faces = [[j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i]
+             for j in range(n) for i in range(n)]
+    return nodes, np.array(faces)
+
+
+def clip_poly(subject, window):
+    """Sutherland-Hodgman: a convex polygon clipped by a convex counter-clockwise window."""
+    def side(p, a, b):
+        return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= -1e-12
+
+    def cut(p, q, a, b):
+        d1, d2 = q - p, b - a
+        t = ((a[0] - p[0]) * d2[1] - (a[1] - p[1]) * d2[0]) / (d1[0] * d2[1] - d1[1] * d2[0])
+        return p + t * d1
+    out = [np.asarray(p, float) for p in subject]
+    for k in range(len(window)):
+        a, b = np.asarray(window[k]), np.asarray(window[(k + 1) % len(window)])
+        src, out = out, []
+        for i in range(len(src)):
+            p, q = src[i], src[(i + 1) % len(src)]
+            if side(q, a, b):
+                if not side(p, a, b):
+                    out.append(cut(p, q, a, b))
+                out.append(q)
+            elif side(p, a, b):
+                out.append(cut(p, q, a, b))
+        if not out:
+            return []
+    return out
+
+
+def poly_area(p):
+    x, y = np.asarray(p).T
+    return 0.5 * abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+def overlap_polys(mn, mf, sn, sf, slave_faces):
+    """(slave face, master face, polygon) for every non-empty intersection."""
+    res = []
+    for s in slave_faces:
+        for m in range(len(mf)):
+            p = clip_poly(mn[mf[m]], sn[sf[s]])
+            if len(p) >= 3 and poly_area(p) > 1e-9:
+                res.append((s, m, np.array(p)))
+    return res
+
+
 # =========================================================================== 3
 def wendland(r):
     r = np.clip(r, 0, 1)
@@ -559,14 +613,90 @@ class C03_Strategies(Chapter):
         self.play(FadeIn(lab), FadeIn(lab2))
         self.hold()
 
+        self.play(FadeOut(VGroup(tm, ts, pieces, lab, lab2, ax)), FadeOut(f3))
+        self.mortar_surface()
+
         self.say("m4")
-        self.play(FadeOut(VGroup(tm, ts, pieces, lab, lab2, ax)))
         self.bullets([("the reference method, optimal in theory", GOOD),
                       ("Πᵀ integrates the tractions → local stresses converge", GOOD),
                       ("cost: the intersection of the two meshes", ACC),
                       ("lumped mortar avoids M₂⁻¹ but loses the accuracy", MUTED)], y=-0.6, size=28)
         self.hold()
         self.clear()
+
+    def mortar_surface(self):
+        """The mixed mass on an interface surface: one row needs the intersection of the two meshes."""
+        self.say("m3b")
+        mn, mf = quad_mesh(4, 4.0)
+        sn, sf = quad_mesh(5, 3.6, np.radians(9))
+        sc, org = 1.35, LEFT * 3.3 + DOWN * 0.45
+        P = lambda q: org + sc * np.array([q[0], q[1], 0.0])
+        mgrid = VGroup(*[Polygon(*[P(mn[i]) for i in f], color=MASTER, stroke_width=3) for f in mf])
+        sgrid = VGroup(*[DashedVMobject(Polygon(*[P(sn[i]) for i in f], color=SLAVE, stroke_width=2), num_dashes=16)
+                         for f in sf])
+        self.play(Create(mgrid), run_time=1.2)
+        self.play(Create(sgrid), run_time=1.2)
+        j = 3 * 6 + 2
+        sup = [k for k in range(len(sf)) if j in sf[k]]
+        dot = Dot(P(sn[j]), radius=0.11, color=SLAVE).set_z_index(5)
+        jl = T("j", 28, INK, weight=BOLD).next_to(dot, UR, buff=0.05).set_z_index(5)
+        supp = VGroup(*[Polygon(*[P(sn[i]) for i in sf[k]], color=SLAVE, stroke_width=4, fill_opacity=0.25)
+                        for k in sup])
+        self.play(FadeIn(dot, jl), FadeIn(supp))
+        t1 = T("support of ψ_j: 4 slave faces", 26, SLAVE).move_to(RIGHT * 3.4 + UP * 1.9)
+        self.play(FadeIn(t1))
+        polys = overlap_polys(mn, mf, sn, sf, sup)
+        cols = [ACC, GOOD, MASTER, BAD, "#B48EDB", "#5FC9C9", "#E8A0C8", SLAVE]
+        pg = VGroup(*[Polygon(*[P(q) for q in p], color=INK, stroke_width=1.5, fill_color=cols[k % len(cols)],
+                              fill_opacity=0.7) for k, (_, _, p) in enumerate(polys)])
+        self.play(mgrid.animate.set_stroke(opacity=0.5), sgrid.animate.set_stroke(opacity=0.4), FadeOut(supp))
+        self.play(LaggedStart(*[FadeIn(p, scale=0.8) for p in pg], lag_ratio=0.25), run_time=4)
+        t2 = T(f"cut by the master faces:\n{len(polys)} polygons", 26, ACC).next_to(t1, DOWN, buff=0.45)
+        self.play(FadeIn(t2))
+        tris, pts = VGroup(), VGroup()
+        for _, _, p in polys:
+            for i in range(1, len(p) - 1):
+                a, b, c = p[0], p[i], p[i + 1]
+                tris.add(Polygon(P(a), P(b), P(c), color=INK, stroke_width=0.8, stroke_opacity=0.8))
+                # 3-point Gauss rule of a triangle, exact for the product of two bilinear functions on a flat face
+                for w in ((2 / 3, 1 / 6, 1 / 6), (1 / 6, 2 / 3, 1 / 6), (1 / 6, 1 / 6, 2 / 3)):
+                    pts.add(Dot(P(w[0] * a + w[1] * b + w[2] * c), radius=0.03, color=INK))
+        self.play(Create(tris), run_time=2)
+        self.play(FadeIn(pts, lag_ratio=0.02), run_time=2)
+        t3 = T(f"{len(tris)} triangles, {len(pts)} quadrature points", 26, INK).next_to(t2, DOWN, buff=0.45)
+        t4 = T("for one single row", 26, MUTED).next_to(t3, DOWN, buff=0.45)
+        self.play(FadeIn(t3), FadeIn(t4))
+        self.hold()
+
+        self.say("m3c")
+        self.play(FadeOut(VGroup(mgrid, sgrid, dot, jl, pg, tris, pts, t1, t2, t3, t4)))
+        m12 = np.zeros((len(sn), len(mn)), bool)
+        for s_, m_, _ in overlap_polys(mn, mf, sn, sf, range(len(sf))):
+            m12[np.ix_(sf[s_], mf[m_])] = True
+        proj = np.zeros_like(m12)
+        for i, x in enumerate(sn):
+            k = int(np.argmin([np.linalg.norm(mn[f].mean(0) - x, ord=np.inf) for f in mf]))
+            proj[i, mf[k]] = True
+
+        def spy(mat, color, centre):
+            c = 0.11
+            frame = Rectangle(width=mat.shape[1] * c + 0.1, height=mat.shape[0] * c + 0.1, color=MUTED,
+                              stroke_width=1.5).move_to(centre)
+            tl = frame.get_corner(UL) + np.array([0.05 + c / 2, -0.05 - c / 2, 0])
+            sq = VGroup(*[Square(c * 0.8, stroke_width=0, fill_color=color, fill_opacity=1)
+                          .move_to(tl + np.array([cc * c, -r * c, 0])) for r, cc in zip(*np.nonzero(mat))])
+            return frame, sq
+        f1, s1 = spy(proj, GOOD, LEFT * 3.2 + DOWN * 0.5)
+        f2, s2 = spy(m12, "#B48EDB", RIGHT * 3.2 + DOWN * 0.5)
+        l1 = T(f"projection Π\n{proj.sum()} terms, 4 per row", 26, GOOD).next_to(f1, UP, buff=0.25)
+        l2 = T(f"mortar M₂₁\n{m12.sum()} terms, {m12.sum(1).mean():.1f} per row", 26, "#B48EDB").next_to(f2, UP, buff=0.25)
+        ax1 = T("master nodes →", 20, MUTED).next_to(f1, DOWN, buff=0.15)
+        ax2 = T("master nodes →", 20, MUTED).next_to(f2, DOWN, buff=0.15)
+        self.play(Create(f1), Create(f2), FadeIn(l1, l2, ax1, ax2))
+        self.play(FadeIn(s1, lag_ratio=0.01), run_time=1.5)
+        self.play(FadeIn(s2, lag_ratio=0.01), run_time=2)
+        self.hold()
+        self.play(FadeOut(VGroup(f1, f2, s1, s2, l1, l2, ax1, ax2)))
 
     # ------------------------------------------------------------------ WACA
     def waca(self):
